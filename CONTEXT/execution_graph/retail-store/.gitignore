@@ -1,0 +1,9 @@
+# Parlant's local state: caches, session store, logs, diagnostic reports.
+parlant-data/
+
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/

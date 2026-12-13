@@ -1,0 +1,11 @@
+# The code this project was generated with already meets these settings.
+# A project config wins over ruff's defaults and over your user-level settings.
+line-length = 100
+target-version = "py310"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "W293"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
