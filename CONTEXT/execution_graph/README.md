@@ -9,9 +9,10 @@ scaffold and synthetic order data. Order `1234` is the baseline for tracing.
 ### Turn preparation
 
 The customer message starts the turn. The policy and preference retrievers
-can run alongside context loading and rule matching. Purple marks the turn
-flow, green marks retrieval and tool steps, and orange marks rule matching
-and decisions.
+can run alongside context loading and initial rule matching. The diagram
+shows the default `MEDIUM` effort. Purple marks the turn flow, green marks
+retrieval and tool steps, and orange marks rule matching and decisions.
+Gray parallelograms are data sources. Dashed arrows show which step reads them.
 
 ```mermaid
 ---
@@ -19,26 +20,35 @@ config:
   flowchart:
     nodeSpacing: 12
     rankSpacing: 24
-    padding: 8
+    padding: 4
 ---
 flowchart TD
     message["Customer message"] --> prep["Begin turn preparation"]
-    prep --> policy["Retriever:<br/>retrieve_store_policies<br/>Read matching local files"]
-    prep --> memory["Retriever:<br/>recall_delivery_update_preference<br/>Read authorized customer metadata"]
-    prep --> current{"Is open_orders<br/>current?"}
+    prep --> policy["Retriever:<br/><u>retrieve_store_policies</u>"]
+    prep --> memory["Retriever:<br/><u>recall_delivery_update_preference</u>"]
+    policyFiles[/"Data: Local shipping<br/>and returns policies"/] -.-> policy
+    customerMetadata[/"Data: Customer metadata<br/>delivery_update_channel"/] -.-> memory
+    prep --> current{"Orders current?"}
     current -->|Yes| openOrders["Use open_orders"]
     current -->|Missing or stale| orderTool["Tool:<br/><u>list_open_orders</u>"]
     orderTool -->|Refresh value| openOrders
-    openOrders --> rules["Match rules<br/>and identify tools"]
-    policy -->|Policy text, if matched| prepared["Prepared turn inputs"]
-    memory -->|Preference, if available| prepared
-    rules -->|Context, rules, and tools| prepared
+    openOrders --> rules["Match initial rules<br/>and select tools"]
+    agentConfig[/"Data: Configured rules<br/>and tools"/] -.-> rules
+    policy --> results["Collect available<br/>retriever results"]
+    memory --> results
+    rules --> results
+    results --> refresh{"Results found?"}
+    refresh -->|Yes| update["Stage results and refresh<br/>applicable rules and tools"]
+    refresh -->|No| prepared["Prepared turn inputs"]
+    update --> prepared
 
     classDef default fill:#F3EBFF,stroke:#8056AF,color:#2F1847;
     classDef tool fill:#E5F5E8,stroke:#4D805A,color:#183C23;
     classDef decision fill:#FFEDD7,stroke:#AC6B36,color:#4C2A10;
+    classDef source fill:#F4F5F7,stroke:#6B7280,color:#252B36;
     class policy,memory,orderTool tool;
-    class current,rules decision;
+    class current,rules,refresh,update decision;
+    class policyFiles,customerMetadata,agentConfig source;
     linkStyle default stroke:#534265,stroke-width:2px;
 ```
 
@@ -62,11 +72,11 @@ config:
   flowchart:
     nodeSpacing: 12
     rankSpacing: 24
-    padding: 8
+    padding: 4
 ---
 flowchart TD
-    prepared["Prepared turn inputs"] --> compass{"Does Compass<br/>need a tool?"}
-    compass -->|Yes| batch
+    prepared["Prepared turn inputs"] --> compass{"Need a tool?"}
+    compass -->|Yes| dispatch
     subgraph batch["Example: two calls in one step"]
         direction TB
         dispatch["Start both calls concurrently"] --> orderTool["Tool:<br/><u>check_order_status</u><br/>Get order status"]
@@ -74,17 +84,19 @@ flowchart TD
         orderTool --> collect["Wait for both results"]
         shipmentTool --> collect
     end
-    batch -->|Add results to turn| compass
+    collect -->|Add results to turn| compass
     compass -->|No| draft["Draft reply"]
-    draft --> review{"Review<br/>draft"}
-    review -->|Revise| compass
+    draft --> review{"Review draft"}
+    review -->|Revise| retry{"Retries left?"}
+    retry -->|Yes| compass
+    retry -->|No| fallback["Send fallback reply"]
     review -->|Pass| reply["Send reply"]
 
     classDef default fill:#F3EBFF,stroke:#8056AF,color:#2F1847;
     classDef tool fill:#E5F5E8,stroke:#4D805A,color:#183C23;
     classDef decision fill:#FFEDD7,stroke:#AC6B36,color:#4C2A10;
     class orderTool,shipmentTool tool;
-    class compass,review decision;
+    class compass,review,retry decision;
     style batch fill:#F6FCF7,stroke:#4D805A,color:#183C23;
     linkStyle default stroke:#534265,stroke-width:2px;
 ```
@@ -109,7 +121,7 @@ config:
 ---
 flowchart TD
     selectTool["Choose as needed"] --> eligibilityTool["Tool:<br/><u>check_dispute_eligibility</u><br/>Check if a dispute is allowed"]
-    selectTool --> filingTool["Tool:<br/><u>file_dispute</u><br/>File a confirmed dispute"]
+    selectTool --> filingTool["Tool:<br/><u>file_dispute</u><br/>File a dispute"]
     selectTool --> disputeStatusTool["Tool:<br/><u>check_dispute_status</u><br/>Look up an existing dispute"]
     selectTool --> preferenceTool["Tool:<br/><u>save_delivery_update_preference</u><br/>Save email or SMS"]
 
@@ -120,8 +132,9 @@ flowchart TD
     linkStyle default stroke:#534265,stroke-width:2px;
 ```
 
-For a damage dispute, Compass checks eligibility, requests a photo, and gets
-the customer's confirmation before calling `file_dispute`.
+For a damage dispute, the agent policy tells Compass to check eligibility,
+request a photo, and get explicit customer confirmation before calling
+`file_dispute`. The tool rejects damage claims without an attached photo.
 `save_delivery_update_preference` writes to the customer metadata read by the
 preference retriever during preparation.
 
