@@ -33,7 +33,9 @@ def customer_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def send_turn(client: httpx.Client, prompt: str) -> tuple[str, list[dict]]:
+def send_turn(
+    client: httpx.Client, prompt: str, *, expected_status: str = "ready"
+) -> tuple[str, list[dict]]:
     customer = customer_headers()
     admin = {"Authorization": "Bearer " + os.environ["PARLANT_ADMIN_API_KEY"]}
     session = client.post("/sessions", headers=customer, json={"agent_id": "support"})
@@ -51,11 +53,17 @@ def send_turn(client: httpx.Client, prompt: str) -> tuple[str, list[dict]]:
         statuses = client.get(events_url, headers=admin, params={
             "kinds": "status", "min_offset": next_offset, "wait_for_data": remaining,
         }).raise_for_status().json()
-        status = statuses[-1]["data"]["status"]
-        if status == "ready":
+        if not statuses:
+            continue
+        terminal = next(
+            (event["data"]["status"] for event in statuses
+             if event["data"]["status"] in {"ready", "error", "cancelled"}),
+            None,
+        )
+        if terminal:
+            if terminal != expected_status:
+                raise RuntimeError(f"Session {session_id} ended with status {terminal}.")
             break
-        if status in {"error", "cancelled"}:
-            raise RuntimeError(f"Session {session_id} ended with status {status}.")
         next_offset = statuses[-1]["offset"] + 1
 
     events = client.get(events_url, headers=admin, params={

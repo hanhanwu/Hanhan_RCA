@@ -6,6 +6,8 @@ Keep them thin — the logic worth testing belongs in service.py.
 import parlant.sdk as p
 import services
 
+from runtime_tracing import record_data_event
+
 # What the customer allows when they sign in; the tools check it in code.
 READ_ORDERS = "orders:read"
 
@@ -56,6 +58,7 @@ async def list_open_orders(context: p.ToolContext) -> p.ToolResult:
     Backs the `open_orders` context variable, so it takes no conversation
     arguments and runs on a schedule for whoever the customer is.
     """
+    record_data_event("retail.open_orders_refresh_started", tool="list_open_orders", arguments={})
     orders = services.orders()
 
     open_orders = [
@@ -64,15 +67,16 @@ async def list_open_orders(context: p.ToolContext) -> p.ToolResult:
         if not order.delivered
     ]
 
-    if not open_orders:
-        return p.ToolResult(data="This customer has no open orders.")
-
-    return p.ToolResult(
-        data=[
+    data = (
+        [
             f"Order {order.id} ({order.item}): {order.status}, expected {order.expected_delivery}."
             for order in open_orders
         ]
+        if open_orders
+        else "This customer has no open orders."
     )
+    record_data_event("retail.open_orders_refreshed", tool="list_open_orders", result=data)
+    return p.ToolResult(data=data)
 
 
 @p.tool(narration="Tracking your shipment")

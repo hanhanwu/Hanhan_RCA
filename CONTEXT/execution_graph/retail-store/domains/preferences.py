@@ -4,6 +4,8 @@ from enum import StrEnum
 
 import parlant.sdk as p
 
+from runtime_tracing import record_data_event
+
 
 PREFERENCE_KEY = "delivery_update_channel"
 PREFERENCE_SCOPE = "preferences:delivery-updates"
@@ -23,6 +25,7 @@ async def save_delivery_update_preference(channel: DeliveryUpdateChannel) -> p.T
         )
 
     await p.Customer.current.metadata.set(PREFERENCE_KEY, channel.value)
+    record_data_event("retail.memory_write", key=PREFERENCE_KEY, value=channel.value)
     return p.ToolResult(
         data={"saved_delivery_update_channel": channel.value},
         canned_response_fields={"saved_delivery_update_channel": channel.value},
@@ -33,7 +36,9 @@ async def recall_delivery_update_preference(ctx: p.RetrieverContext) -> p.Retrie
     if not ctx.session.authorization.has_scope(PREFERENCE_SCOPE):
         return None
 
-    channel = await ctx.customer.metadata.get(PREFERENCE_KEY)
+    with ctx.tracer.span("retail.recall_delivery_update_preference"):
+        channel = await ctx.customer.metadata.get(PREFERENCE_KEY)
+        record_data_event("retail.memory_read", key=PREFERENCE_KEY, value=channel)
     if channel not in set(DeliveryUpdateChannel):
         return None
 

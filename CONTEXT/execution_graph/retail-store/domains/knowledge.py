@@ -5,6 +5,8 @@ from pathlib import Path
 
 import parlant.sdk as p
 
+from runtime_tracing import record_data_event
+
 
 POLICY_DIR = Path(__file__).resolve().parents[1] / "knowledge"
 POLICY_TOPICS = {
@@ -14,6 +16,11 @@ POLICY_TOPICS = {
 
 
 async def retrieve_store_policies(ctx: p.RetrieverContext) -> p.RetrieverResult | None:
+    with ctx.tracer.span("retail.retrieve_store_policies"):
+        return _retrieve_store_policies(ctx)
+
+
+def _retrieve_store_policies(ctx: p.RetrieverContext) -> p.RetrieverResult | None:
     message = ctx.interaction.last_customer_message
     if message is None:
         return None
@@ -21,16 +28,17 @@ async def retrieve_store_policies(ctx: p.RetrieverContext) -> p.RetrieverResult 
     words = set(re.findall(r"[a-z]+", message.content.lower()))
     sources = [filename for filename, topics in POLICY_TOPICS.items() if words & topics]
     if not sources:
+        record_data_event("retail.policy_retrieval", documents=[])
         return None
 
+    documents = [
+        {"source": filename, "text": (POLICY_DIR / filename).read_text(encoding="utf-8")}
+        for filename in sources
+    ]
+    record_data_event("retail.policy_retrieval", documents=documents)
     ctx.logger.info(f"Retrieved store policies for session {ctx.session.id}: {', '.join(sources)}")
     return p.RetrieverResult(
-        data={
-            "store_policies": [
-                {"source": filename, "text": (POLICY_DIR / filename).read_text(encoding="utf-8")}
-                for filename in sources
-            ],
-        },
+        data={"store_policies": documents},
         metadata={"sources": sources},
     )
 

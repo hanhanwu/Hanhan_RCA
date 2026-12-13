@@ -4,6 +4,8 @@
 """
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 import litellm
@@ -12,6 +14,7 @@ import services
 from dotenv import dotenv_values, load_dotenv
 from domains.disputes.service import DisputesAPI, FakeDisputes
 from domains.orders.service import FakeOrders, OrdersAPI
+from runtime_tracing import RuntimeTracing, install_hooks
 
 
 EMBEDDING_DIMENSIONS = {
@@ -20,7 +23,8 @@ EMBEDDING_DIMENSIONS = {
 }
 
 
-def create_server() -> p.Server:
+@asynccontextmanager
+async def create_server() -> AsyncIterator[p.Server]:
     """Build the server for the current environment."""
     demo_dir = Path(__file__).resolve().parent
     load_dotenv(demo_dir / ".env")
@@ -62,24 +66,33 @@ def create_server() -> p.Server:
         },
     )
 
-    services.use(_services_for(p.resolve_environment()))
-
-    return p.Server(
-        models={
-            "*": "litellm",
-            "react": chat,
-            "matching.*": chat,
-            "review.*": chat,
-            "indexing": chat,
-            "indexing.*": chat,
-            "compaction": chat,
-            "tokenizer": chat,
-            "embedding": embeddings,
-            "embedding.*": embeddings,
-        },
-        log_level=p.LogLevel.DEBUG,
-        auth=_auth(),
+    environment = p.resolve_environment()
+    services.use(_services_for(environment))
+    tracing = (
+        RuntimeTracing().recording()
+        if environment is not p.Environment.PRODUCTION and os.getenv("RETAIL_TRACE") == "1"
+        else nullcontext()
     )
+    with tracing as runtime:
+        async with p.Server(
+            models={
+                "*": "litellm",
+                "react": chat,
+                "matching.*": chat,
+                "review.*": chat,
+                "indexing": chat,
+                "indexing.*": chat,
+                "compaction": chat,
+                "tokenizer": chat,
+                "embedding": embeddings,
+                "embedding.*": embeddings,
+            },
+            log_level=p.LogLevel.DEBUG,
+            auth=_auth(),
+            configure_container=runtime.configure if runtime else None,
+            initialize_container=install_hooks if runtime else None,
+        ) as server:
+            yield server
 
 
 def _auth() -> p.AuthConfig | None:
