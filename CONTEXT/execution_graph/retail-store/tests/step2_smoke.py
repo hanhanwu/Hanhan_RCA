@@ -34,17 +34,22 @@ def customer_headers() -> dict[str, str]:
 
 
 def send_turn(
-    client: httpx.Client, prompt: str, *, expected_status: str = "ready"
+    client: httpx.Client, prompt: str, *, expected_status: str = "ready",
+    session_id: str | None = None,
 ) -> tuple[str, list[dict]]:
     customer = customer_headers()
     admin = {"Authorization": "Bearer " + os.environ["PARLANT_ADMIN_API_KEY"]}
-    session = client.post("/sessions", headers=customer, json={"agent_id": "support"})
-    session_id = session.raise_for_status().json()["id"]
+    if session_id is None:
+        session = client.post("/sessions", headers=customer, json={"agent_id": "support"})
+        session_id = session.raise_for_status().json()["id"]
     events_url = f"/sessions/{session_id}/events"
     posted = client.post(events_url, headers=customer, json={
         "kind": "message", "source": "customer", "message": prompt,
     })
-    next_offset = posted.raise_for_status().json()["offset"] + 1
+    customer_event = posted.raise_for_status().json()
+    message_offset = customer_event["offset"]
+    trace_id = customer_event["trace_id"]
+    next_offset = message_offset + 1
     deadline = time.monotonic() + 120
     while True:
         remaining = int(deadline - time.monotonic())
@@ -52,6 +57,7 @@ def send_turn(
             raise TimeoutError(f"Session {session_id} did not finish within two minutes.")
         statuses = client.get(events_url, headers=admin, params={
             "kinds": "status", "min_offset": next_offset, "wait_for_data": remaining,
+            "trace_id": trace_id,
         }).raise_for_status().json()
         if not statuses:
             continue
@@ -67,7 +73,7 @@ def send_turn(
         next_offset = statuses[-1]["offset"] + 1
 
     events = client.get(events_url, headers=admin, params={
-        "wait_for_data": 0,
+        "min_offset": message_offset, "wait_for_data": 0, "trace_id": trace_id,
     }).raise_for_status().json()
     return session_id, events
 

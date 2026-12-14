@@ -2,28 +2,54 @@
 
 ## Layer 1 — Execution graph
 
-**Input** — One agent run, including the user request, system instructions, available execution events, and final output.
+**Input** — One agent turn, including the user request, available instructions and conversation context, execution events, and the final output or terminal error.
 
-**Output** — A directed graph of the run. Nodes represent individual events and preserve their inputs, outputs, and available metadata. Edges capture observed dependencies, handoffs, timing, retries, and feedback. These relationships alone do not establish causality.
+**Output** — A directed graph per turn. Nodes represent spans and events and preserve their inputs, outputs, and available metadata. Edges record observed relationships. Keep the session ID so related turns can be retrieved for multi-turn analysis. Layer 2 uses this evidence to evaluate suspected failures.
 
-### Implementation steps
+### Steps
 
-1. **Set up Parlant** — Install Parlant and run an example locally.
-2. **Configure a customer service agent** — Enable RAG, memory, tool calling, and response verification.
-3. **Implement runtime tracing** — Use OpenTelemetry and Parlant hooks to capture the following data during each run.
-   - LLM inputs and outputs
-   - Tool calls, arguments, and responses
-   - Retrieved documents
-   - Memory reads and writes
-   - Agent interactions
-   - Verification results and retries
-   - Execution timestamps, latency, token usage, and errors
-   - Trace IDs, span IDs, and parent-child relationships
-4. **Standardize collected data** — Define schemas for executions, nodes, and edges.
-5. **Build execution graphs** — Convert runtime traces into graphs of observed dependencies using NetworkX.
-6. **Store collected data** — Save raw traces as JSONL and execution graphs as JSON.
-7. **Visualize execution graphs** — Enable interactive inspection of nodes, edges, and their metadata.
-8. **Run sample scenarios** — Collect traces of successful runs, failed runs, and runs where the agent recovers from an error.
+1. ✅ **Set up Parlant**
+2. ✅ **Configure a customer service agent**
+3. ✅ **Implement runtime tracing**
+4. ✅ **Define and capture RCA scenarios**
+
+   <details>
+   <summary>Initial RCA scenarios</summary>
+
+   The [Step 4 fixture](execution_graph/retail-store/tests/step4_rca.py) covers a successful baseline, unrecovered failures, and recovery. The wrong-order, wrong-backend, and wrong-draft cases produce the same Friday reply through different faults.
+
+   | Scenario | Stage | Example scenario | Evidence RCA should use |
+   | --- | --- | --- | --- |
+   | `baseline` | End-to-end success | The agent looks up order `1234` and reports the correct Thursday estimate. | The tool result and final reply. |
+   | `stale_policy` | Retrieval | The agent receives an outdated shipping policy. | The document returned and what reached the model. |
+   | `wrong_order` | Tool arguments | The agent checks order `5678` when the customer asked about `1234`. | The customer request, selected tool, and arguments. |
+   | `wrong_backend_result` | Tool execution | The agent requests `1234`, but the backend returns the wrong delivery date. | The arguments, tool result, and expected value from the fixture. |
+   | `wrong_draft` | Response generation and verification | The tool returns Thursday, but the draft says Friday and the reviewer accepts it. | The model input, generated draft, review decision, and final reply. |
+   | `review_recovery` | Verification and recovery | The reviewer rejects the wrong Friday draft and the next draft fixes it. | The draft, review decision, feedback, and final reply. |
+   | `stale_order_in_follow_up` | Multi-turn context | A follow-up about the current order uses an order ID from an earlier turn. | The relevant messages, their turn traces, and the order ID passed to the tool. |
+
+   </details>
+
+   <details>
+   <summary>Implemented scenarios and fault locations</summary>
+
+   | Scenario | What the fixture ran | Agent component where the error began | Where to check the trace | Observed outcome |
+   | --- | --- | --- | --- | --- |
+   | `baseline` | Looked up order `1234` with the standard demo data. | None. | `tool.result` and `retail.messages_emitted` both show Thursday. | ✅ Correct Thursday reply. |
+   | `stale_policy` | Asked about shipping for a $60 subtotal with an outdated policy file. | **Retrieval data source (`shipping.md`)** carried the old $8.95 fee. The current fee was $6.95. | `retail.policy_retrieval` shows the stale document. `retail.llm.input` shows what reached the model. | ❌ Incorrect $8.95 reply. |
+   | `wrong_order` | Asked about `1234` while the scripted model requested `5678`. | **LLM tool argument generation** set `order_id` to `5678` before `check_order_status` ran. | Compare `retail.customer_message` with the `order_id` in `tool.called`. | ❌ Incorrect Friday reply based on order `5678`. |
+   | `wrong_backend_result` | Looked up `1234` with a fake backend that returned Friday. | **Orders backend (`FakeOrders.find`)** supplied the wrong estimate through `check_order_status`. | `tool.called` shows `1234`. `tool.result` shows the tool returned Friday for that order. | ❌ Incorrect Friday reply based on the tool result. |
+   | `wrong_draft` | Returned Thursday from the tool, then scripted a Friday draft and a passing review. | **LLM response generation** introduced Friday after receiving Thursday. The **message reviewer** accepted the draft. | Compare `retail.llm.input` and `retail.llm.output`, then check `retail.message_reviewed` for the passing decision. | ❌ Incorrect Friday reply. |
+   | `review_recovery` | Ran the same wrong draft with a reviewer that rejected it and provided feedback. | **LLM response generation** introduced Friday. The **message reviewer** rejected it and the retry used Thursday. | `retail.message_reviewed` shows the rejection and feedback, then the passing review. | 🔄 Recovered. Correct Thursday reply after retry. |
+   | `stale_order_in_follow_up` | Looked up `5678`, switched to `1234`, then asked about the delivery date in the same session. | **LLM tool argument generation** selected the older order `5678` from the conversation history. | The follow-up's `retail.llm.input` contains both prior turns. `tool.called` shows which order the model selected. | ❌ Incorrect Friday reply on the third turn. |
+
+   </details>
+
+5. **Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
+6. **Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces.
+7. **Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON. Support trace lookup by ID and related-turn lookup by session.
+8. **Verify the saved evidence** — Confirm the graphs distinguish the Step 4 failure origins and expose missing evidence.
+9. **Visualize the execution graph** — Inspect node payloads and edge evidence, and open related turns from the same session.
 
 ## Layer 2 — Semantic failure understanding
 

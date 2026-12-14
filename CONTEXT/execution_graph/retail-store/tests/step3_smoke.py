@@ -20,7 +20,7 @@ FAILURE_QUESTION = "Show the status of order 1234 (trace failure fixture)."
 SHIPPING_QUESTION = "How much is standard shipping on a $60 merchandise subtotal?"
 
 
-def run_fixture_server():
+def run_fixture_server(*, stream_delta=None, review_result=None):
     """Use deterministic LiteLLM responses while running the real engine."""
     from contextvars import ContextVar
 
@@ -66,12 +66,15 @@ def run_fixture_server():
                 "RuleRankSchema": {"s": 5},
             }
             if schema.get() == "ReviewSchema":
-                rejected = not review_rejected and WRONG_DRAFT in str(messages)
-                review_rejected |= rejected
-                result = {
-                    "breaches_or_discrepancies": rejected,
-                    "adjusted_reasoning": "Use the order status result." if rejected else None,
-                }
+                if review_result is None:
+                    rejected = not review_rejected and WRONG_DRAFT in str(messages)
+                    review_rejected |= rejected
+                    result = {
+                        "breaches_or_discrepancies": rejected,
+                        "adjusted_reasoning": "Use the order status result." if rejected else None,
+                    }
+                else:
+                    result = review_result(messages)
             else:
                 result = outputs[schema.get()]
             return litellm.ModelResponse(
@@ -79,6 +82,9 @@ def run_fixture_server():
                 choices=[{"message": {"role": "assistant", "content": json.dumps(result)}}],
                 usage=usage,
             )
+
+        if stream_delta is not None:
+            return streamed_response(model, stream_delta(messages))
 
         prompt = next(message["content"] for message in reversed(messages) if message["role"] == "user")
         completed_tools = {
@@ -122,11 +128,14 @@ def run_fixture_server():
                 answer = WRONG_DRAFT
             delta = {"content": answer}
 
+        return streamed_response(model, delta)
+
+    def streamed_response(model, delta):
         async def chunks():
             yield ModelResponseStream(
                 model=model,
                 choices=[{"index": 0, "delta": delta,
-                          "finish_reason": "tool_calls" if calls else "stop"}],
+                          "finish_reason": "tool_calls" if "tool_calls" in delta else "stop"}],
                 usage=usage,
             )
 
@@ -153,13 +162,20 @@ def read_spans(path: Path) -> list[dict]:
     return spans
 
 
-def turn_spans(path: Path, session_id: str) -> list[dict]:
+def turn_spans(path: Path, session_id: str, *, prompt: str | None = None) -> list[dict]:
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         spans = read_spans(path)
         turn = next(
             (span for span in spans if span["name"] == "compass.engine.process"
-             and span["attributes"].get("session_id") == session_id),
+             and span["attributes"].get("session_id") == session_id
+             and (prompt is None or any(
+                 event["name"] == "retail.customer_message"
+                 and json.loads(event["attributes"]["content"]) == prompt
+                 for candidate in spans
+                 if candidate["context"]["trace_id"] == span["context"]["trace_id"]
+                 for event in candidate["events"]
+             ))),
             None,
         )
         if turn:
