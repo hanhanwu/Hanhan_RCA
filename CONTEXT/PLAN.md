@@ -22,8 +22,11 @@
    | --- | --- | --- | --- |
    | `baseline` | End-to-end success | The agent looks up order `1234` and reports the correct Thursday estimate. | The tool result and final reply. |
    | `stale_policy` | Retrieval | The agent receives an outdated shipping policy. | The document returned and what reached the model. |
+   | `stale_memory` | Cross-session memory | The customer changes email to SMS, but a new session recalls email. | Both writes, the later read, and the value passed to the model. |
    | `wrong_order` | Tool arguments | The agent checks order `5678` when the customer asked about `1234`. | The customer request, selected tool, and arguments. |
    | `wrong_backend_result` | Tool execution | The agent requests `1234`, but the backend returns the wrong delivery date. | The arguments, tool result, and expected value from the fixture. |
+   | `tool_timeout` | Tool execution | The agent requests `1234`, but the backend stalls past the tool deadline. | The arguments, tool timeout event, and error delivered to the model. |
+   | `missing_tool_result` | Tool-to-model handoff | The tool returns Thursday, but the model receives an empty tool response. | The successful tool result and the empty model input for the same call. |
    | `wrong_draft` | Response generation and verification | The tool returns Thursday, but the draft says Friday and the reviewer accepts it. | The model input, generated draft, review decision, and final reply. |
    | `review_recovery` | Verification and recovery | The reviewer rejects the wrong Friday draft and the next draft fixes it. | The draft, review decision, feedback, and final reply. |
    | `stale_order_in_follow_up` | Multi-turn context | A follow-up about the current order uses an order ID from an earlier turn. | The relevant messages, their turn traces, and the order ID passed to the tool. |
@@ -37,11 +40,26 @@
    | --- | --- | --- | --- | --- |
    | `baseline` | Looked up order `1234` with the standard demo data. | None. | `tool.result` and `retail.messages_emitted` both show Thursday. | ✅ Correct Thursday reply. |
    | `stale_policy` | Asked about shipping for a $60 subtotal with an outdated policy file. | **Retrieval data source (`shipping.md`)** carried the old $8.95 fee. The current fee was $6.95. | `retail.policy_retrieval` shows the stale document. `retail.llm.input` shows what reached the model. | ❌ Incorrect $8.95 reply. |
+   | `stale_memory` | Saved email, changed it to SMS, and asked for the preference in a fresh session. | **Customer metadata read (`CustomerMetadata.get`)** returned the old email value after SMS was saved. | `retail.memory_write` shows both saves. The later `retail.memory_read` and `retail.llm.input` show email. | ❌ Incorrect email reply in the new session. |
    | `wrong_order` | Asked about `1234` while the scripted model requested `5678`. | **LLM tool argument generation** set `order_id` to `5678` before `check_order_status` ran. | Compare `retail.customer_message` with the `order_id` in `tool.called`. | ❌ Incorrect Friday reply based on order `5678`. |
    | `wrong_backend_result` | Looked up `1234` with a fake backend that returned Friday. | **Orders backend (`FakeOrders.find`)** supplied the wrong estimate through `check_order_status`. | `tool.called` shows `1234`. `tool.result` shows the tool returned Friday for that order. | ❌ Incorrect Friday reply based on the tool result. |
+   | `tool_timeout` | Looked up `1234` with a fake backend that stalled longer than the tool timeout. | **Orders backend (`FakeOrders.find`)** stalled. The **Parlant tool runner** recorded the timeout. | `tool.called` shows `1234`. `tool.error` records the timeout, and `retail.llm.input` contains the timeout response. | ❌ The lookup timed out and the agent gave no estimate. |
+   | `missing_tool_result` | Looked up `1234` successfully and stripped the result payload while encoding the model request. | **LiteLLM adapter tool-result encoding** cleared the payload while preserving the call ID. | `tool.result` contains Thursday. In `retail.llm.input`, the tool message with the same call ID has empty content. | ❌ The agent could not confirm a delivery date. |
    | `wrong_draft` | Returned Thursday from the tool, then scripted a Friday draft and a passing review. | **LLM response generation** introduced Friday after receiving Thursday. The **message reviewer** accepted the draft. | Compare `retail.llm.input` and `retail.llm.output`, then check `retail.message_reviewed` for the passing decision. | ❌ Incorrect Friday reply. |
    | `review_recovery` | Ran the same wrong draft with a reviewer that rejected it and provided feedback. | **LLM response generation** introduced Friday. The **message reviewer** rejected it and the retry used Thursday. | `retail.message_reviewed` shows the rejection and feedback, then the passing review. | 🔄 Recovered. Correct Thursday reply after retry. |
    | `stale_order_in_follow_up` | Looked up `5678`, switched to `1234`, then asked about the delivery date in the same session. | **LLM tool argument generation** selected the older order `5678` from the conversation history. | The follow-up's `retail.llm.input` contains both prior turns. `tool.called` shows which order the model selected. | ❌ Incorrect Friday reply on the third turn. |
+
+   </details>
+
+   <details>
+   <summary>stale_policy — Workflow comparison</summary>
+
+   | Workflow step | ✅ Unmodified run | ❌ Fault-injected run |
+   | --- | --- | --- |
+   | Customer request | Shipping cost for a $60 subtotal | Same request |
+   | Policy retrieval | Current `shipping.md` supplies **$6.95** | Fixture copy of `shipping.md` supplies **$8.95** |
+   | Model input | Live model receives $6.95 | Scripted model receives $8.95 |
+   | Final reply | $6.95 | $8.95 |
 
    </details>
 
