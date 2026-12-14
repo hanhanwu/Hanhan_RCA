@@ -16,7 +16,7 @@
    <details>
    <summary>Initial RCA scenarios</summary>
 
-   The [Step 4 fixture](execution_graph/retail-store/tests/step4_rca.py) covers a successful baseline, unrecovered failures, and recovery. The wrong-order, wrong-backend, and wrong-draft cases produce the same Friday reply through different faults.
+   The [Step 4 fixture](../execution_graph/retail-store/tests/step4_rca.py) covers a successful baseline, unrecovered failures, and recovery. The wrong-order, wrong-backend, and wrong-draft cases produce the same Friday reply through different faults.
 
    | Scenario | Stage | Example scenario | Evidence RCA should use |
    | --- | --- | --- | --- |
@@ -63,8 +63,8 @@
 
    </details>
 
-5. **Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
-6. **Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces.
+5. ✅ **Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
+6. ✅ **Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces. Generate a standalone HTML preview from the saved traces.
 7. **Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON. Support trace lookup by ID and related-turn lookup by session.
 8. **Verify the saved evidence** — Confirm the graphs distinguish the Step 4 failure origins and expose missing evidence.
 9. **Visualize the execution graph** — Inspect node payloads and edge evidence, and open related turns from the same session.

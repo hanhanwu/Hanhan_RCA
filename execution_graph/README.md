@@ -1,6 +1,6 @@
 # Layer 1 — Execution graph
 
-The [Layer 1 plan](../PLAN.md#layer-1--execution-graph) begins with a
+The [Layer 1 plan](../CONTEXT/PLAN.md#layer-1--execution-graph) begins with a
 repeatable Parlant run. `retail-store/` contains Parlant's retail support
 scaffold and synthetic order data. Order `1234` is the baseline for tracing.
 

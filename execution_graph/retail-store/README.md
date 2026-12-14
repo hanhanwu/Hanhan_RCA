@@ -120,6 +120,22 @@ exactly the tools it owns.
   can be talked around, so the requirement that protects the claim lives in
   code.
 
+## View the execution graphs
+
+From this directory, generate a standalone HTML report from a saved Step 4
+capture. This runs offline.
+
+```sh
+../.venv/bin/python -m execution_graph parlant-data/rca-step4-reference-regression \
+  --console-trace parlant-data/live-traces.log 0xf508a9c11f8a445b86a98cd127b805c4 \
+  --output parlant-data/rca-step6/execution-graphs.html
+```
+
+Use a Step 4 fixture capture directory containing `scenarios.json`. The
+`--console-trace` option adds the saved live trace with parallel tool calls.
+Open the generated HTML in a browser and select a step to see its payload,
+relationships, and raw trace reference.
+
 ## Tests
 
 ```sh

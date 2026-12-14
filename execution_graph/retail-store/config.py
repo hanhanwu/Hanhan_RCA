@@ -28,7 +28,7 @@ async def create_server() -> AsyncIterator[p.Server]:
     """Build the server for the current environment."""
     demo_dir = Path(__file__).resolve().parent
     load_dotenv(demo_dir / ".env")
-    root_env = dotenv_values(demo_dir.parents[2] / ".env")
+    root_env = dotenv_values(demo_dir.parents[1] / ".env")
 
     api_key = (
         os.getenv("DEEPINFRA_API_KEY")

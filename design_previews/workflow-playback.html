@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow playback · Design preview</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f8f4;
+  --surface: #fff;
+  --ink: #172820;
+  --muted: #4c6055;
+  --line: #d9e3da;
+  --active: #146548;
+  --active-fill: #d9f4e5;
+  --complete: #dceade;
+  --idle: #f1f3ed;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+main { max-width: 1180px; margin: auto; padding: 35px 24px 54px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; margin: 0 0 20px; }
+h1, h2, p { margin: 0; }
+h1 { font-weight: 670; font-size: clamp(2rem, 4.6vw, 3rem); line-height: 1.08; letter-spacing: -.045em; }
+h2 { font-size: 1rem; font-weight: 675; }
+.subtitle { margin-top: 7px; color: var(--muted); }
+.clock { font-variant-numeric: tabular-nums; font-weight: 640; font-size: 1.04rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 15px; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 15px 17px 10px; gap: 8px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.controls { padding: 13px 16px; display: grid; gap: 11px; }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.cluster { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select { color: var(--ink); font: inherit; border: 1px solid #b7c9ba; border-radius: 6px; background: white; padding: 6px 10px; cursor: pointer; }
+button:hover, select:hover { background: #edf5ee; }
+.primary { color: white; background: var(--active); border-color: var(--active); min-width: 82px; font-weight: 650; }
+.primary:hover { background: #0c523a; }
+button[aria-pressed="true"] { background: var(--complete); border-color: #86a691; font-weight: 650; }
+:focus-visible { outline: 2px solid var(--active); outline-offset: 3px; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--active); cursor: pointer; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: .82rem; }
+.key { display: inline-flex; gap: 5px; align-items: center; }
+.swatch { width: 11px; height: 11px; border: 1px solid #96ad9d; border-radius: 3px; background: var(--idle); }
+.swatch.active { background: var(--active); border-color: var(--active); }
+.swatch.complete { background: var(--complete); }
+.scroll { overflow-x: auto; }
+.graph { display: block; width: 100%; min-width: 920px; height: auto; }
+.node { cursor: pointer; }
+.node rect { fill: var(--idle); stroke: #bdccbf; stroke-width: 1.2; }
+.node[data-state="complete"] rect { fill: var(--complete); stroke: #a6bbab; }
+.node[data-state="active"] rect { fill: var(--active-fill); stroke: var(--active); stroke-width: 2.4; }
+.node:hover rect, .node:focus-visible rect { stroke: var(--active); stroke-width: 2.6; }
+.node-label { fill: var(--ink); font-size: 11.9px; font-weight: 675; pointer-events: none; }
+.node-duration { fill: var(--muted); font-size: 11.4px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.node[data-state="active"] .node-duration { fill: #15563d; font-weight: 675; }
+.edge { fill: none; stroke: #9db1a2; stroke-width: 1.6; }
+.edge[data-state="complete"] { stroke: #698e77; }
+.edge[data-state="active"] { stroke: var(--active); stroke-width: 2.6; }
+.parallel-label { font-size: 10.8px; fill: var(--muted); }
+.caption { display: flex; gap: 8px; align-items: baseline; border-top: 1px solid var(--line); min-height: 42px; padding: 10px 17px; }
+.caption span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline { min-width: 625px; padding: 0 17px 15px; }
+.timeline-axis, .lane { display: grid; grid-template-columns: 150px 1fr; gap: 9px; align-items: center; }
+.timeline-axis { margin-bottom: 7px; }
+.lane + .lane { margin-top: 2px; }
+.ticks { position: relative; height: 22px; color: var(--muted); font-size: .77rem; font-variant-numeric: tabular-nums; }
+.tick { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tick:first-child { transform: none; }
+.tick:nth-last-child(2) { transform: translateX(-100%); }
+.lane-label { padding: 3px 6px; text-align: left; border: 1px solid transparent; font-size: .88rem; white-space: nowrap; }
+.lane-label[data-state="active"] { color: var(--active); font-weight: 680; background: var(--active-fill); }
+.track { height: 19px; position: relative; cursor: crosshair; background: #f0f4ef; border-radius: 4px; }
+.mark { position: absolute; left: var(--left); width: max(var(--width), 3px); height: 10px; top: 4px; border-radius: 3px; background: #b6c5b7; pointer-events: none; }
+.mark.event { width: 7px; height: 7px; top: 6px; transform: translateX(-50%) rotate(45deg); border-radius: 1px; }
+.mark[data-state="complete"] { background: #6b987a; }
+.mark[data-state="active"] { background: var(--active); }
+.playhead { position: absolute; top: -1px; bottom: -3px; left: var(--playhead); width: 1px; background: #172820; pointer-events: none; z-index: 1; }
+.ticks .playhead { top: auto; height: 6px; bottom: -7px; width: 5px; transform: translateX(-2px); border-radius: 3px 3px 0 0; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 600px) { main { padding: 22px 12px 38px; } .clock { font-size: .9rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Workflow playback</h1>
+    <p class="subtitle">Order status and shipment tracking · Saved trace</p>
+  </div>
+  <output id="clock" class="clock" for="seek"></output>
+</header>
+
+<section class="panel controls" aria-label="Playback controls">
+  <div class="control-row">
+    <fieldset class="cluster">
+      <legend class="sr-only">Playback</legend>
+      <button type="button" id="play" class="primary">Play</button>
+      <button type="button" id="previous">Previous step</button>
+      <button type="button" id="next">Next step</button>
+      <label for="speed">Speed</label>
+      <select id="speed">
+        <option value="0.01">0.01×</option>
+        <option value="0.25">0.25×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+      </select>
+    </fieldset>
+    <fieldset class="cluster">
+      <legend class="sr-only">Timeline range</legend>
+      <button type="button" id="full" aria-pressed="true">Full turn</button>
+      <button type="button" id="zoom" aria-pressed="false">Tool overlap</button>
+    </fieldset>
+  </div>
+  <label class="sr-only" for="seek">Trace time</label>
+  <input id="seek" type="range" min="0" max="5031.5" step="0.1" value="2441">
+</section>
+
+<section class="panel" aria-labelledby="workflow-title">
+  <div class="panel-head">
+    <h2 id="workflow-title">Workflow</h2>
+    <div class="legend" aria-label="Step state">
+      <span class="key"><i aria-hidden="true" class="swatch active"></i> In progress</span>
+      <span class="key"><i aria-hidden="true" class="swatch complete"></i> Complete</span>
+      <span class="key"><i aria-hidden="true" class="swatch"></i> Upcoming</span>
+    </div>
+  </div>
+  <div class="scroll">
+    <svg class="graph" viewBox="0 0 1132 184" role="group" aria-labelledby="svg-title svg-desc">
+      <title id="svg-title">Retail turn workflow</title>
+      <desc id="svg-desc">The model requests two tools in parallel, then drafts, reviews, and sends the reply. Rules are prefilled after the reply.</desc>
+      <defs>
+        <marker id="arrow" viewBox="0 0 7 7" refX="6" refY="3.5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0 0l7 3.5L0 7z" fill="context-stroke"/>
+        </marker>
+      </defs>
+      <g aria-hidden="true" marker-end="url(#arrow)">
+        <path class="edge" data-target="match" d="M134 91H153"/>
+        <path class="edge" data-target="plan" d="M269 91H288"/>
+        <path class="edge" data-target="order" d="M404 91H415Q423 91 423 83V55Q423 47 431 47H441"/>
+        <path class="edge" data-target="shipment" d="M404 91H415Q423 91 423 99V128Q423 136 431 136H441"/>
+        <path class="edge" data-target="draft" d="M572 47H582Q590 47 590 55V83Q590 91 598 91H608"/>
+        <path class="edge" data-target="draft" d="M572 136H582Q590 136 590 128V99Q590 91 598 91H608"/>
+        <path class="edge" data-target="review" d="M713 91H734"/>
+        <path class="edge" data-target="reply" d="M857 91H878"/>
+        <path class="edge" data-target="prefill" d="M974 91H994"/>
+      </g>
+
+      <g class="node" data-id="request" role="button" tabindex="0" aria-label="Customer request" transform="translate(20 65)">
+        <rect width="114" height="52" rx="8"/><text class="node-label" x="57" y="22" text-anchor="middle">Customer request</text>
+        <text class="node-duration" x="57" y="39" text-anchor="middle">Event</text>
+      </g>
+      <g class="node" data-id="match" role="button" tabindex="0" aria-label="Match rules" transform="translate(155 65)">
+        <rect width="114" height="52" rx="8"/><text class="node-label" x="57" y="22" text-anchor="middle">Match rules</text>
+        <text class="node-duration" x="57" y="39" text-anchor="middle"></text>
+      </g>
+      <g class="node" data-id="plan" role="button" tabindex="0" aria-label="Choose tools" transform="translate(290 65)">
+        <rect width="114" height="52" rx="8"/><text class="node-label" x="57" y="22" text-anchor="middle">Choose tools</text>
+        <text class="node-duration" x="57" y="39" text-anchor="middle"></text>
+      </g>
+      <text class="parallel-label" x="506" y="94" text-anchor="middle">Parallel calls</text>
+      <g class="node" data-id="order" role="button" tabindex="0" aria-label="Check order status" transform="translate(443 21)">
+        <rect width="129" height="52" rx="8"/><text class="node-label" x="64.5" y="22" text-anchor="middle">Check order status</text>
+        <text class="node-duration" x="64.5" y="39" text-anchor="middle"></text>
+      </g>
+      <g class="node" data-id="shipment" role="button" tabindex="0" aria-label="Track shipment" transform="translate(443 110)">
+        <rect width="129" height="52" rx="8"/><text class="node-label" x="64.5" y="22" text-anchor="middle">Track shipment</text>
+        <text class="node-duration" x="64.5" y="39" text-anchor="middle"></text>
+      </g>
+      <g class="node" data-id="draft" role="button" tabindex="0" aria-label="Draft reply" transform="translate(610 65)">
+        <rect width="103" height="52" rx="8"/><text class="node-label" x="51.5" y="22" text-anchor="middle">Draft reply</text>
+        <text class="node-duration" x="51.5" y="39" text-anchor="middle"></text>
+      </g>
+      <g class="node" data-id="review" role="button" tabindex="0" aria-label="Automated review" transform="translate(736 65)">
+        <rect width="121" height="52" rx="8"/><text class="node-label" x="60.5" y="22" text-anchor="middle">Automated review</text>
+        <text class="node-duration" x="60.5" y="39" text-anchor="middle"></text>
+      </g>
+      <g class="node" data-id="reply" role="button" tabindex="0" aria-label="Send reply" transform="translate(880 65)">
+        <rect width="94" height="52" rx="8"/><text class="node-label" x="47" y="22" text-anchor="middle">Send reply</text>
+        <text class="node-duration" x="47" y="39" text-anchor="middle">Event</text>
+      </g>
+      <g class="node" data-id="prefill" role="button" tabindex="0" aria-label="Prefill rules" transform="translate(996 65)">
+        <rect width="114" height="52" rx="8"/><text class="node-label" x="57" y="22" text-anchor="middle">Prefill rules</text>
+        <text class="node-duration" x="57" y="39" text-anchor="middle"></text>
+      </g>
+    </svg>
+  </div>
+  <div class="caption"><strong id="readout">In progress</strong><span id="detail"></span></div>
+</section>
+
+<section class="panel" aria-labelledby="timeline-title">
+  <div class="panel-head"><h2 id="timeline-title">Timeline</h2><span class="subtitle">Elapsed time (ms)</span></div>
+  <div class="scroll">
+    <div id="timeline" class="timeline">
+      <div class="timeline-axis" aria-hidden="true"><div></div><div id="ticks" class="ticks"></div></div>
+      <div id="lanes"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const steps = [
+  {id: "request", label: "Customer request", start: 310.9},
+  {id: "match", label: "Match rules", start: 316.4, end: 1901.8},
+  {id: "plan", label: "Choose tools", start: 1905.7, end: 2431.5},
+  {id: "order", label: "Check order status", start: 2435.7, end: 2445.5},
+  {id: "shipment", label: "Track shipment", start: 2435.9, end: 2447.5},
+  {id: "draft", label: "Draft reply", start: 2453.5, end: 2868.0},
+  {id: "review", label: "Automated review", start: 2871.1, end: 4521.0},
+  {id: "reply", label: "Send reply", start: 4526.1},
+  {id: "prefill", label: "Prefill rules", start: 4530.1, end: 5029.8},
+];
+
+const el = id => document.getElementById(id);
+const graph = new Map([...document.querySelectorAll(".node")].map(node => [node.dataset.id, node]));
+const edges = [...document.querySelectorAll(".edge")];
+const seek = el("seek");
+const play = el("play");
+const speed = el("speed");
+const zoomStart = 2428;
+const zoomEnd = 2462;
+const overlap = 2441;
+const turnEnd = 5031.5;
+const format = new Intl.NumberFormat("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+
+let time = overlap;
+let left = 0;
+let right = turnEnd;
+let frame = null;
+let selected = null;
+
+function create(tag, className, parent) {
+  const element = document.createElement(tag);
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function status(step) {
+  if (step.end === undefined && Math.abs(time - step.start) < 0.05) return "active";
+  if (time < step.start) return "upcoming";
+  return time < (step.end ?? step.start) ? "active" : "complete";
+}
+
+function percent(value) {
+  return 100 * (value - left) / (right - left);
+}
+
+function paint() {
+  seek.value = time;
+  seek.setAttribute("aria-valuetext", format.format(time) + " milliseconds");
+  el("clock").textContent = format.format(time) + " / " + format.format(turnEnd) + " ms";
+  el("timeline").style.setProperty("--playhead", percent(time) + "%");
+  const active = [];
+  const states = new Map();
+  for (const step of steps) {
+    const state = status(step);
+    states.set(step.id, state);
+    step.node.dataset.state = state;
+    step.laneLabel.dataset.state = state;
+    step.mark.dataset.state = state;
+    if (state === "active") active.push(step.label);
+  }
+  for (const edge of edges) edge.dataset.state = states.get(edge.dataset.target);
+  const info = steps.find(step => step.id === selected);
+  el("readout").textContent = info ? info.label : (active.length ? "In progress" : "Playhead");
+  el("detail").textContent = info
+    ? format.format(info.start) + (info.end === undefined ? " ms" : "–" + format.format(info.end) + " ms")
+    : (active.join(" + ") || format.format(time) + " ms");
+}
+
+function redrawTimeline() {
+  const ticks = el("ticks");
+  ticks.replaceChildren();
+  const values = left === 0 ? [0, 1000, 2000, 3000, 4000, turnEnd] : [2428, 2435, 2442, 2449, 2456, 2462];
+  for (const value of values) {
+    const tick = create("span", "tick", ticks);
+    tick.style.left = percent(value) + "%";
+    tick.textContent = new Intl.NumberFormat("en-US", {maximumFractionDigits: 1}).format(value);
+  }
+  create("span", "playhead", ticks);
+  for (const step of steps) {
+    const end = step.end ?? step.start;
+    step.lane.hidden = end < left || step.start > right;
+    const startPercent = Math.max(0, percent(step.start));
+    step.mark.style.setProperty("--left", startPercent + "%");
+    step.mark.style.setProperty("--width", (Math.min(100, percent(end)) - startPercent) + "%");
+  }
+  seek.min = left;
+  seek.max = right;
+}
+
+function stop() {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+  play.textContent = "Play";
+}
+
+function move(value) {
+  stop();
+  selected = null;
+  time = Math.min(right, Math.max(left, value));
+  paint();
+}
+
+function setMode(zoomed, startTime = zoomed ? overlap : 0) {
+  stop();
+  selected = null;
+  left = zoomed ? zoomStart : 0;
+  right = zoomed ? zoomEnd : turnEnd;
+  time = startTime;
+  speed.value = zoomed ? "0.01" : "1";
+  el("zoom").setAttribute("aria-pressed", String(zoomed));
+  el("full").setAttribute("aria-pressed", String(!zoomed));
+  redrawTimeline();
+  paint();
+}
+
+function inspect(step) {
+  const target = step.end === undefined ? step.start : (step.start + step.end) / 2;
+  if (target < left || target > right) setMode(false);
+  move(target);
+  selected = step.id;
+  paint();
+}
+
+for (const step of steps) {
+  step.node = graph.get(step.id);
+  if (step.end !== undefined) {
+    step.node.querySelector(".node-duration").textContent = format.format(step.end - step.start) + " ms";
+  }
+  const select = () => inspect(step);
+  step.node.addEventListener("click", select);
+  step.node.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      select();
+    }
+  });
+  step.lane = create("div", "lane", el("lanes"));
+  step.laneLabel = create("button", "lane-label", step.lane);
+  step.laneLabel.type = "button";
+  step.laneLabel.textContent = step.label;
+  step.laneLabel.addEventListener("click", select);
+  const track = create("div", "track", step.lane);
+  track.setAttribute("aria-hidden", "true");
+  step.mark = create("span", step.end === undefined ? "mark event" : "mark", track);
+  create("span", "playhead", track);
+  track.addEventListener("click", event => {
+    const bounds = track.getBoundingClientRect();
+    move(left + (event.clientX - bounds.left) * (right - left) / bounds.width);
+  });
+}
+
+function adjacent(forward) {
+  const times = [left, ...steps.map(step => step.start).filter(start => start > left && start < right), right];
+  const target = forward
+    ? times.find(point => point > time + 0.05)
+    : times.findLast(point => point < time - 0.05);
+  move(target ?? time);
+}
+
+play.addEventListener("click", () => {
+  if (frame !== null) {
+    stop();
+    return;
+  }
+  selected = null;
+  if (time >= right) time = left;
+  play.textContent = "Pause";
+  let previous = null;
+  function advance(now) {
+    if (previous !== null) time = Math.min(right, time + (now - previous) * Number(speed.value));
+    previous = now;
+    paint();
+    if (time >= right) stop();
+    else frame = requestAnimationFrame(advance);
+  }
+  frame = requestAnimationFrame(advance);
+});
+
+seek.addEventListener("input", () => move(Number(seek.value)));
+el("previous").addEventListener("click", () => adjacent(false));
+el("next").addEventListener("click", () => adjacent(true));
+el("full").addEventListener("click", () => setMode(false));
+el("zoom").addEventListener("click", () => setMode(true));
+
+redrawTimeline();
+paint();
+</script>
+</body>
+</html>
