@@ -1,4 +1,6 @@
-<!doctype html>
+"""HTML source for the standalone execution reports."""
+
+REPORT_TEMPLATE = r'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -351,3 +353,4 @@ selectTrace(picker.value);
 </script>
 </body>
 </html>
+'''

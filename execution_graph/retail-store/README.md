@@ -122,6 +122,13 @@ exactly the tools it owns.
 
 ## View the execution graphs
 
+The [standalone public demo](../demo/index.html) uses synthetic examples.
+Rebuild it from this directory with the command below.
+
+```sh
+../.venv/bin/python -m execution_demo --output ../demo/index.html
+```
+
 From this directory, generate a standalone HTML report from a saved Step 4
 capture. This runs offline.
 

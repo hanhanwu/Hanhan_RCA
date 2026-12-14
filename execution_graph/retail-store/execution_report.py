@@ -3,10 +3,10 @@
 import json
 from collections import defaultdict
 from html import escape
-from pathlib import Path
 
 from execution_graph import COMPLETION, decode, drafts, model_messages, timed_nodes
 from execution_playback import render_workflow, timeline_records
+from execution_report_template import REPORT_TEMPLATE
 
 COMPARISON_ERROR_STEPS = {
     "wrong_order": "Tool call",
@@ -206,7 +206,7 @@ def record_index(graphs):
     return json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def write_report(graphs, output):
+def write_report(graphs, output, *, note=None):
     scenarios = defaultdict(list)
     for name, number, graph in graphs:
         scenarios[name].append((number, graph))
@@ -234,7 +234,6 @@ def write_report(graphs, output):
                 f'{render_workflow(graph, records, index)}'
                 f'{render_timeline(graph, records)}</div>'
             )
-    template = Path(__file__).with_name("execution_report.html").read_text()
     sections = [
         ("comparison", "Friday comparison", comparison),
         ("recovery", title("review_recovery"), recovery),
@@ -244,8 +243,11 @@ def write_report(graphs, output):
          f'{render_playback_controls()}{"".join(panels)}</section>'),
     ]
     nav = "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label, body in sections if body)
-    html = template.replace("<!-- BODY -->", f'<nav aria-label="Report sections">{nav}</nav>' +
-                            "".join(body for _, _, body in sections), 1)
+    caption = f'<p class="meta">{escape(note)}</p>' if note else ""
+    html = REPORT_TEMPLATE.replace(
+        "<!-- BODY -->", f'{caption}<nav aria-label="Report sections">{nav}</nav>' +
+        "".join(body for _, _, body in sections), 1,
+    )
     document = html.replace("<!-- RECORDS -->", record_index(graphs), 1)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(document, encoding="utf-8")

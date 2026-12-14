@@ -1,5 +1,8 @@
 # Layer 1 — Execution graph
 
+[Open the standalone execution graph demo](demo/index.html) for synthetic
+examples of the Friday comparison, automated review, and full trace playback.
+
 The [Layer 1 plan](../CONTEXT/PLAN.md#layer-1--execution-graph) begins with a
 repeatable Parlant run. `retail-store/` contains Parlant's retail support
 scaffold and synthetic order data. Order `1234` is the baseline for tracing.
