@@ -335,6 +335,13 @@ nextButton.addEventListener("click", () => seekTo(
 ));
 
 document.querySelector("#traces").addEventListener("click", event => {
+  const related = event.target.closest("[data-related-turn]");
+  if (related) {
+    picker.value = related.dataset.relatedTurn;
+    selectTrace(picker.value);
+    picker.focus();
+    return;
+  }
   const node = event.target.closest(".workflow-node");
   if (node) {
     seekTo((Number(node.dataset.start) + Number(node.dataset.end)) / 2);

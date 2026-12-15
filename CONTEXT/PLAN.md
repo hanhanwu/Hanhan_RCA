@@ -65,9 +65,34 @@
 
 5. ✅ **Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
 6. ✅ **Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces. Generate a standalone HTML preview from the saved traces.
-7. **Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON. Support trace lookup by ID and related-turn lookup by session.
-8. **Verify the saved evidence** — Confirm the graphs distinguish the Step 4 failure origins and expose missing evidence.
-9. **Visualize the execution graph** — Inspect node payloads and edge evidence, and open related turns from the same session.
+7. ✅ **Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON in a local bundle. Look up a trace by ID or list turns in a session. Existing Step 4 captures can be used to build the bundle.
+8. ✅ **Verify the saved evidence** — Check the reloaded graphs against raw spans and the Step 4 fixture expectations. Cover partial captures and missing evidence in the graph tests.
+
+   <details>
+   <summary>Verification results</summary>
+
+   All 15 saved graphs matched the graphs rebuilt from their raw spans and passed trace and session lookup checks. The 14 scripted turns also passed the scenario checks below. [Verifier](../execution_graph/retail-store/tests/step8_verify.py)
+
+   | Scenario | Evidence confirmed in the saved graph | Result |
+   | --- | --- | --- |
+   | `baseline` | Order `1234` returned Thursday, and the reply said Thursday. | Pass |
+   | `stale_policy` | The outdated $8.95 policy reached the model. | Pass |
+   | `stale_memory` | Both preference writes were preserved, and the later session received the old email value. | Pass |
+   | `wrong_order` | The tool was called with `5678` for a request about `1234`. | Pass |
+   | `wrong_backend_result` | The tool was called with `1234` and returned Friday. | Pass |
+   | `tool_timeout` | The timeout was recorded and reached the model. | Pass |
+   | `missing_tool_result` | The tool returned Thursday, and the model received an empty message for the same call. | Pass |
+   | `wrong_draft` | The model received Thursday, drafted Friday, and the reviewer accepted it. | Pass |
+   | `review_recovery` | The reviewer rejected Friday, its feedback reached the retry, and the final reply said Thursday. | Pass |
+   | `stale_order_in_follow_up` | All three turns were retrievable in order, and the follow-up used the older order ID. | Pass |
+
+   The graph tests passed checks for parallel tool calls and partial captures, including that an unrecorded tool handoff produces no edge. [Graph tests](../execution_graph/retail-store/tests/test_execution_graph.py)
+
+   </details>
+
+9. ✅ **Visualize the execution graph** — Generate the [standalone execution graph](../execution_graph/demo/index.html) from the saved Step 4 graphs. Inspect node payloads and edge evidence, and open other turns from the same session.
+
+See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-and-verify-the-evidence) to reproduce the bundle, verification, and report.
 
 ## Layer 2 — Semantic failure understanding
 

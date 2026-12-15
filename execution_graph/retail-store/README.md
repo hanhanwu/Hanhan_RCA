@@ -122,26 +122,34 @@ exactly the tools it owns.
 
 ## View the execution graphs
 
-The [standalone public demo](../demo/index.html) uses synthetic examples.
-Rebuild it from this directory with the command below.
+Open the [standalone execution graph](../demo/index.html) in a browser to
+inspect all 14 Step 4 fixture turns offline. Select a step to see its payload,
+relationships, and raw trace reference. Select **Stale order in follow up ·
+turn 3** to jump to the two earlier turns in that session.
+
+## Save, query, and verify the evidence
+
+From this directory, build a new evidence bundle from the Step 4 capture.
+Omit `--console-trace` to use only the scripted scenarios. Each trace has a
+raw span file under `traces/` and a NetworkX graph under `graphs/`. The
+graph's `raw_ref.span_index` is the zero-based line index in its JSONL file.
+`index.json` maps trace and session IDs to the saved evidence.
 
 ```sh
-../.venv/bin/python -m execution_demo --output ../demo/index.html
+../.venv/bin/python -m execution_evidence build \
+  parlant-data/rca-step4-reference-regression parlant-data/layer-1 \
+  --console-trace parlant-data/live-traces.log 0xf508a9c11f8a445b86a98cd127b805c4
+../.venv/bin/python -m execution_evidence query parlant-data/layer-1 \
+  --trace-id 0xf508a9c11f8a445b86a98cd127b805c4
+../.venv/bin/python -m tests.step8_verify parlant-data/layer-1
+../.venv/bin/python -m execution_evidence report parlant-data/layer-1 \
+  --fixture-only --output ../demo/index.html
 ```
 
-From this directory, generate a standalone HTML report from a saved Step 4
-capture. This runs offline.
-
-```sh
-../.venv/bin/python -m execution_graph parlant-data/rca-step4-reference-regression \
-  --console-trace parlant-data/live-traces.log 0xf508a9c11f8a445b86a98cd127b805c4 \
-  --output parlant-data/rca-step6/execution-graphs.html
-```
-
-Use a Step 4 fixture capture directory containing `scenarios.json`. The
-`--console-trace` option adds the saved live trace with parallel tool calls.
-Open the generated HTML in a browser and select a step to see its payload,
-relationships, and raw trace reference.
+Replace `--trace-id TRACE_ID` with `--session-id SESSION_ID` to list the turns
+in a session in chronological order. The report command rebuilds the
+standalone page from the saved fixture graphs. The console trace is
+available for local lookup in the evidence bundle.
 
 ## Tests
 

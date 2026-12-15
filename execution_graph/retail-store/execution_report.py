@@ -212,28 +212,41 @@ def write_report(graphs, output, *, note=None):
         scenarios[name].append((number, graph))
     comparison = render_comparison(graphs)
     recovery = next((render_recovery(graph) for case, _, graph in graphs if case == "review_recovery"), "")
-    options = []
-    panels = []
+    turns_for_report = []
+    sessions = defaultdict(list)
     for name, turns in scenarios.items():
         for number, graph in turns:
-            index = len(panels)
             label = title(name)
             if len(turns) > 1:
                 label += f" · turn {number}"
-            options.append(f'<option value="{index}">{escape(label)}</option>')
-            trace = escape(graph.graph["trace_id"])
-            session = escape(graph.graph["session_id"] or "Unknown")
-            spans = sum(data["kind"] == "span" for _, data in graph.nodes(data=True))
-            events = sum(data["kind"] == "event" for _, data in graph.nodes(data=True))
-            hidden = " hidden" if index else ""
-            records = timeline_records(graph)
-            duration = max((record.end for record in records), default=0)
-            panels.append(
-                f'<div data-trace="{index}" data-duration="{duration}"{hidden}>'
-                f'<p class="meta">{spans} spans · {events} events · Session {session}<br>Trace {trace}</p>'
-                f'{render_workflow(graph, records, index)}'
-                f'{render_timeline(graph, records)}</div>'
-            )
+            if session := graph.graph["session_id"]:
+                sessions[session].append((len(turns_for_report), label))
+            turns_for_report.append((label, graph))
+
+    options = []
+    panels = []
+    for index, (label, graph) in enumerate(turns_for_report):
+        options.append(f'<option value="{index}">{escape(label)}</option>')
+        trace = escape(graph.graph["trace_id"])
+        session = graph.graph["session_id"]
+        spans = sum(data["kind"] == "span" for _, data in graph.nodes(data=True))
+        events = sum(data["kind"] == "event" for _, data in graph.nodes(data=True))
+        hidden = " hidden" if index else ""
+        records = timeline_records(graph)
+        duration = max((record.end for record in records), default=0)
+        related = "".join(
+            f' <button type="button" data-related-turn="{target}">{escape(target_label)}</button>'
+            for target, target_label in sessions.get(session, ()) if target != index
+        )
+        if related:
+            related = f'<p class="related-turns">Other turns in this session{related}</p>'
+        panels.append(
+            f'<div data-trace="{index}" data-duration="{duration}"{hidden}>'
+            f'<p class="meta">{spans} spans · {events} events · Session {escape(session or "Unknown")}'
+            f'<br>Trace {trace}</p>{related}'
+            f'{render_workflow(graph, records, index)}'
+            f'{render_timeline(graph, records)}</div>'
+        )
     sections = [
         ("comparison", "Friday comparison", comparison),
         ("recovery", title("review_recovery"), recovery),

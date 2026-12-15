@@ -1,7 +1,9 @@
 import json
 
+from execution_evidence import load_graph, lookup, save_bundle
 from execution_graph import build_graph, span_node
 from execution_playback import timeline_records, workflow_columns, workflow_steps
+from execution_report import write_report
 
 TRACE = "trace"
 
@@ -105,3 +107,33 @@ def test_partial_workflow_uses_only_observed_timed_records():
     assert [(record.node, record.start, record.end, label) for record, label, _ in steps] == [
         (span_node(TRACE, "child"), 0, 2000, "observed operation"),
     ]
+
+
+def test_saved_partial_traces_and_report_respect_session_boundaries(tmp_path):
+    capture = tmp_path / "capture"
+    capture.mkdir()
+    case = {"name": "follow_up", "turns": []}
+    for trace_id, session_id, start in (("later", "s", 5), ("earlier", "s", 1), ("isolated", "other", 3)):
+        record = span("turn", parent="uncaptured", start=start, name="compass.engine.process",
+                      attributes={"session_id": session_id})
+        record["context"]["trace_id"] = trace_id
+        raw = f"{trace_id}.json"
+        (capture / raw).write_text(json.dumps([record]))
+        case["turns"].append({"trace_id": trace_id, "session_id": session_id, "raw_trace": raw})
+    (capture / "scenarios.json").write_text(json.dumps([case]))
+    bundle = tmp_path / "bundle"
+    save_bundle(capture, bundle)
+
+    assert [turn["trace_id"] for turn in lookup(bundle, session_id="s")] == ["earlier", "later"]
+    entry, = lookup(bundle, trace_id="later")
+    graph = load_graph(bundle, entry)
+    turn = graph.nodes[span_node("later", "turn")]
+    assert turn["raw_ref"] == {"file": "traces/later.jsonl", "span_index": 0}
+    assert graph.nodes[span_node("later", "uncaptured")]["kind"] == "missing"
+
+    report = bundle / "report.html"
+    write_report([(row["scenario"], row["turn"], load_graph(bundle, row)) for row in lookup(bundle)], report)
+    html = report.read_text()
+    assert html.count("Other turns in this session") == 2
+    assert 'data-related-turn="0"' in html and 'data-related-turn="1"' in html
+    assert 'data-related-turn="2"' not in html

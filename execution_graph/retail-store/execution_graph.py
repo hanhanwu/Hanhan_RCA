@@ -258,25 +258,27 @@ def link_reviews(graph):
                 add_edge(graph, candidates[0], node, "reviewed_draft_emitted", message_index=index)
 
 
-def capture_graphs(capture):
-    """Yield (scenario name, turn number, graph). Labels stay outside the graph."""
+def capture_turns(capture):
     manifest = json.loads((capture / "scenarios.json").read_text())
     for case in manifest:
         for turn_number, turn in enumerate(case["turns"], start=1):
-            path = capture / turn["raw_trace"]
-            spans = json.loads(path.read_text())
-            yield case["name"], turn_number, build_graph(
-                enumerate(spans), source=turn["raw_trace"], trace_id=turn["trace_id"],
-                session_id=turn["session_id"],
-            )
+            yield case["name"], turn_number, turn
 
 
-def console_graph(path, trace_id):
-    """Read a trace from the existing OpenTelemetry console exporter."""
+def capture_graphs(capture):
+    """Yield (scenario name, turn number, graph). Labels stay outside the graph."""
+    for case, number, turn in capture_turns(capture):
+        spans = json.loads((capture / turn["raw_trace"]).read_text())
+        yield case, number, build_graph(
+            enumerate(spans), source=turn["raw_trace"], trace_id=turn["trace_id"],
+            session_id=turn["session_id"],
+        )
+
+
+def console_records(path, trace_id):
+    """Yield matching spans with their original record indices and line numbers."""
     output = path.read_text()
     decoder = json.JSONDecoder()
-    records = []
-    lines = {}
     previous_offset = 0
     line_number = 1
     for index, match in enumerate(re.finditer(r'^\{\n    "name":', output, re.MULTILINE)):
@@ -287,8 +289,14 @@ def console_graph(path, trace_id):
         except json.JSONDecodeError:
             continue
         if span["context"]["trace_id"] == trace_id:
-            records.append((index, span))
-            lines[index] = line_number
+            yield index, line_number, span
+
+
+def console_graph(path, trace_id):
+    """Read a trace from the existing OpenTelemetry console exporter."""
+    matches = list(console_records(path, trace_id))
+    records = [(index, span) for index, _, span in matches]
+    lines = {index: line for index, line, _ in matches}
     graph = build_graph(records, source=path.name, trace_id=trace_id)
     for _, data in graph.nodes(data=True):
         if ref := data.get("raw_ref"):

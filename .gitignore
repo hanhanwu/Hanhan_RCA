@@ -221,6 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-.DS_Store
+*.DS_Store*
 execution_graph/.DS_Store
 execution_graph/retail-store/.DS_Store
+.DS_Store
