@@ -1,6 +1,37 @@
 # Agentic system root cause analysis
 
-## Layer 1 — Execution graph
+## Goals
+
+| Objective | Question to answer |
+| --- | --- |
+| **Detection** | What went wrong? |
+| **Root cause identification** | Where and why did it go wrong? |
+| **Explainability** | How can we demonstrate the cause to people with convincing evidence? |
+| **Resolution** | How can we fix the underlying problem and verify that the fix works? |
+
+**Every root cause diagnosis should be explainable, evidence-backed, actionable, and verifiable.**
+
+## Design principles
+
+- Keep observed execution records separate from inferred causes. Link every finding and hypothesis back to the evidence.
+- Evaluate task success separately from runtime completion. Record intermediate errors even when the agent recovers.
+- Distinguish originating faults, propagation, failed safeguards, user-visible symptoms, and recovery. Allow multiple causes.
+- State what remains unknown and which observation or experiment could distinguish competing explanations.
+- Verify the proposed correction against the original incident and related tasks. A workaround can prevent a symptom while the defect remains.
+
+## Architecture overview
+
+| Layer | Question | Output |
+| --- | --- | --- |
+| 1. Execution evidence graph | What happened? | Queryable execution records and observed relationships |
+| 2. Semantic failure detection | What went wrong? | Findings and task impact |
+| 3. Root cause inference | Where and why might it have gone wrong? | Ranked hypotheses and suspected propagation paths |
+| 4. Causal validation | Which suspected causes contributed to the failure? | Intervention results and qualified causal conclusions |
+| 5. Resolution and verification | Which fix works and how do we know? | Corrective actions and regression results |
+
+Each layer contributes to the RCA report and is evaluated independently. If an experiment contradicts a hypothesis or a fix fails, revisit Layer 3 and collect any missing evidence.
+
+## Layer 1 — Execution evidence graph
 
 **Input** — One agent turn, including the user request, available instructions and conversation context, execution events, and the final output or terminal error.
 
@@ -94,11 +125,33 @@
 
 See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-and-verify-the-evidence) to reproduce the bundle, verification, and report.
 
-## Layer 2 — Semantic failure understanding
+### Open tasks for Layers 2–5
+
+Keep one graph per turn and add explicit links across graphs. Preserve the existing raw records and support older bundles that lack the new fields.
+
+- [ ] **10. Link turns and sessions.** Record trace and event references for follow-ups and memory writes and reads. Use stable entity and version identifiers where available. Verify that the three follow-up turns and the preference change across sessions can be retrieved without linking unrelated customers. Mark ambiguous matches as unresolved.
+- [ ] **11. Capture state changes and snapshots.** Record the state key, scope, version, timestamp, and relevant before and after values or snapshot references. Verify that the email-to-SMS update can be reconstructed and compared with the later read. Preserve unknown values when a snapshot is missing.
+- [ ] **12. Record component and configuration versions.** Capture available model identifiers, generation settings, prompt versions, tool and adapter versions, policy revisions, and deployment identifiers. Verify that two runs differing in one configuration setting expose that difference without recording secrets.
+- [ ] **13. Track evidence completeness.** Record which sources were instrumented and which records were missing, truncated, redacted, or unavailable. Test an empty captured tool message alongside an uncaptured handoff. Only the former establishes an empty payload.
+- [ ] **14. Attach independent reference data.** Store the source, version, effective time, and snapshot reference for authoritative order, policy, and state data. Keep these separate from what the model saw and from private benchmark labels. Verify that a lookup uses the reference valid at execution time and flags unavailable or conflicting references.
+- [ ] **15. Trace multi-agent relationships.** Record agent identities, task and parent task IDs, and correlation IDs for delegation, messages, results, and retries. Test parallel delegations, a missing response, and a retry. Verify that each observed result links to the correct task and attempt.
+
+**Verification** — Extend graph, persistence, and lookup tests for each task. Rebuild the existing graphs from raw spans, rerun the Step 8 checks, and confirm older captures remain inspectable with coverage gaps clearly marked.
+
+## Layer 2 — Semantic failure detection
 
 **Input** — The Layer 1 graph and any available criteria for judging the run, such as user constraints, tool specifications, or an expected answer.
 
 **Output** — Findings linked to the relevant graph nodes. Each finding describes the expected and observed behavior, the evidence, and whether it supports or rules out a suspected failure or leaves it unresolved.
+
+### Planned steps
+
+1. Derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions, and available authoritative references. Record the source of each expectation.
+2. Combine deterministic checks for arguments, payloads, and timeouts with semantic evaluation of intent and groundedness. Compare state history and execution structure to detect stale reads, missing work, and skipped checks.
+3. Assess individual steps and the overall task separately. Classify the task as successful, recovered, degraded, failed, or unresolved. For example, a rejected Friday draft followed by a correct Thursday reply is a recovered error.
+4. Record the category, expected and observed behavior, node references, impact, supporting and contradictory evidence, missing information, and confidence for each finding. Evaluate without access to scenario names or injected fault labels.
+
+### Failure categories
 
 | Category | Example symptom |
 | --- | --- |
@@ -116,8 +169,95 @@ See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-
 | Generation | The final answer introduces an unsupported claim. |
 | Termination | Execution stops with required work unfinished. |
 
-## Layer 3 — Probabilistic root cause inference
+## Layer 3 — Root cause inference
 
-**Input** — The Layer 1 graph, Layer 2 findings, and any available historical data on how often candidate causes and symptoms occur together.
+**Input** — Execution graphs, semantic findings, task expectations, and any relevant historical evidence.
 
-**Output** — A ranked list of possible root causes for the observed outcome. Each candidate includes an estimated probability, the implicated execution steps, and evidence for and against it. The result highlights missing evidence that makes competing explanations hard to distinguish.
+1. Trace each symptom backward through observed dependencies. Locate where the execution first diverged from expectations and where the error could have been caught.
+2. Generate competing explanations, including interacting faults. For an incorrect delivery date, consider order selection, backend data, handoff integrity, draft generation, and review.
+3. Build a separate graph of suspected causal relationships. Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
+4. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them. Compare rules, graph traversal, LLM reasoning, probabilistic inference, and combinations of these methods. Report numerical probabilities only after evaluating their calibration on held-out cases.
+
+**Output** — Ranked hypotheses with implicated steps, component boundaries, evidence for and against each explanation, and unresolved questions. If the tool and reply agree on Friday and independent order data is unavailable, leave backend correctness unresolved.
+
+## Layer 4 — Causal validation
+
+**Input** — Ranked hypotheses, original execution evidence, and a reproducible test environment where available.
+
+1. Reproduce the original outcome using captured state, configuration, and tool responses. Record any differences from the original environment. Isolate external side effects.
+2. Compare an unchanged replay with a targeted intervention. Keep other conditions consistent and let downstream steps respond to the change. Test individual changes first, then combinations for interacting faults.
+3. Repeat nondeterministic runs and report trial counts, success rates, effect sizes, and uncertainty. Check whether the predicted intermediate behavior changed as well as the final outcome.
+4. Classify each hypothesis as confirmed under tested conditions, strongly supported, plausible, contradicted, or unresolved. Document replay limitations and revisit competing explanations when results disagree.
+
+| Suspected cause | Intervention | What to verify |
+| --- | --- | --- |
+| Wrong order selection | Supply the requested order ID | The correct order is queried and its estimate reaches the customer. |
+| Incorrect backend data | Substitute an authoritative result for the requested order | The reply follows the corrected estimate. |
+| Lost tool result | Restore the payload for the same call ID | The model receives and uses the estimate. |
+| Unsupported draft and missed review | Correct the draft and separately test rejection of the bad draft | Each intervention's effect on the emitted answer is measurable. |
+| Stale policy or memory | Restore the applicable policy or latest committed preference | The corrected context reaches the model and changes the reply as expected. |
+
+**Output** — A record of interventions, outcomes, and causal conclusions with their limits. Replacing a bad payload can demonstrate its effect. Locating the defect that produced it may require additional evidence.
+
+## Layer 5 — Resolution and verification
+
+**Input** — Validated findings, remaining uncertainty, and available source code, configuration, deployment history, or service logs.
+
+1. Locate the actionable defect as precisely as evidence permits. Distinguish a failing component boundary from a verified code or configuration defect.
+2. Separate immediate mitigation, underlying fixes, defensive improvements, and recurrence prevention. Prioritize actions by expected effectiveness, severity, affected executions, effort, and regression risk.
+3. Reproduce the incident, apply the proposed fix in isolation, and rerun the original workflow without substituting intermediate answers. Check the affected component, user outcome, and related regression cases.
+4. Record remaining risks and monitor recurrence where possible. If the fix fails, return to the competing hypotheses.
+
+**Output** — Recommended actions, the evidence behind each recommendation, and before-and-after results. Clearly distinguish proposed fixes from verified resolutions.
+
+## Explainability and RCA reporting
+
+Extend the execution graph viewer with a concise incident summary and a detailed investigation view.
+
+- Summarize the affected task, user impact, likely causes, confidence, and recommended action.
+- Highlight the relevant execution steps, expected and observed values, suspected propagation paths, missed safeguards, and recovery. Let readers inspect the original records behind each claim.
+- Show competing explanations, evidence gaps, and what would resolve them. Distinguish observations from inferences and experimental results.
+- Compare the original execution, controlled interventions, and actual fix verification side by side. Include unresolved risks and regression results.
+
+## Benchmark and evaluation framework
+
+### First end-to-end milestone
+
+Diagnose three identical Friday replies using blinded execution evidence. Keep scenario names, injection metadata, and expected diagnoses in the scoring harness. Give each method the same permitted task criteria and independent references.
+
+| Scoring case | Expected localization | Verification target |
+| --- | --- | --- |
+| `wrong_order` | Tool argument generation selected 5678 instead of 1234. | Correct selection retrieves the requested order. |
+| `wrong_backend_result` | The backend supplied Friday for 1234 despite an authoritative Thursday estimate. | Correcting the result changes the reply. Without the reference, the diagnosis remains unresolved. |
+| `wrong_draft` | Generation changed Thursday to Friday and review accepted the draft. | Test generation and review separately, then verify the fix end to end. |
+
+For each case, require an evidence-linked explanation, a targeted correction, and a verification result or explicit reason validation is unavailable. Include a successful baseline and a recovered run to measure false alarms.
+
+### Benchmark expansion
+
+Start with the existing fixtures. Hold out variations in wording, values, and execution paths. Add interacting faults, incomplete evidence, unscripted model failures, multi-agent workflows, other frameworks, and independently investigated real incidents. Keep related variants together when splitting development and evaluation data to avoid leakage.
+
+### Method comparison
+
+Compare final-answer-only evaluation, LLM analysis of raw traces, graph rules, hybrid semantic and graph analysis, probabilistic inference, and hybrid analysis with controlled interventions. Use the same blinded cases and document differences in evidence access, replay budget, cost, and latency.
+
+| Objective | Measures |
+| --- | --- |
+| Detection | Precision, recall, F1, false positive rate, recovery recognition |
+| Root cause identification | Top-1 accuracy, top-3 recall, component localization accuracy, recall across multiple causes |
+| Explainability | Evidence correctness, explanation completeness, human ability to identify the cause and next action |
+| Resolution | Fix success rate, regression rate, recurrence rate, time to resolution |
+| Trustworthiness | Appropriate abstention on insufficient evidence, coverage, confidence calibration |
+| Efficiency | Analysis latency, tokens, replay count, computational cost |
+
+## Research and implementation roadmap
+
+1. ✅ Build and verify the initial execution graph. Track remaining evidence capabilities in Layer 1 tasks 10–15.
+2. Establish blinded scoring, reference data, and baseline measurements for the first milestone. Extend Layer 1 alongside the benchmark, starting with evidence completeness and independent references.
+3. Implement Layer 2 checks for the three Friday cases, baseline, and recovery.
+4. Rank competing causes and distinguish generation errors from missed safeguards.
+5. Produce a human-readable report with links to the supporting execution records.
+6. Test the suspected causes through controlled replay.
+7. Verify actual fixes against the original cases and regression tests.
+8. Expand the benchmark and compare methods on accuracy, explanatory value, cost, and resolution outcomes.
+9. Evaluate portability beyond Parlant using additional frameworks and real incidents.
