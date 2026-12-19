@@ -125,11 +125,11 @@ Each layer contributes to the RCA report and is evaluated independently. If an e
 
 See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-and-verify-the-evidence) to reproduce the bundle, verification, and report.
 
-### Open tasks for Layers 2–5
+### Evidence tasks for Layers 2–5
 
 Keep one graph per turn and add explicit links across graphs. Preserve the existing raw records and support older bundles that lack the new fields.
 
-- [ ] **10. Link turns and sessions.** Record trace and event references for follow-ups and memory writes and reads. Use stable entity and version identifiers where available. Verify that the three follow-up turns and the preference change across sessions can be retrieved without linking unrelated customers. Mark ambiguous matches as unresolved.
+- [x] **10. Link turns and sessions.** Record trace and event references for follow-ups and memory writes and reads. Use stable entity and version identifiers where available. Verify that the three follow-up turns and the preference change across sessions can be retrieved without linking unrelated customers. Mark ambiguous matches as unresolved.
 - [ ] **11. Capture state changes and snapshots.** Record the state key, scope, version, timestamp, and relevant before and after values or snapshot references. Verify that the email-to-SMS update can be reconstructed and compared with the later read. Preserve unknown values when a snapshot is missing.
 - [ ] **12. Record component and configuration versions.** Capture available model identifiers, generation settings, prompt versions, tool and adapter versions, policy revisions, and deployment identifiers. Verify that two runs differing in one configuration setting expose that difference without recording secrets.
 - [ ] **13. Track evidence completeness.** Record which sources were instrumented and which records were missing, truncated, redacted, or unavailable. Test an empty captured tool message alongside an uncaptured handoff. Only the former establishes an empty payload.
@@ -252,7 +252,7 @@ Compare final-answer-only evaluation, LLM analysis of raw traces, graph rules, h
 
 ## Research and implementation roadmap
 
-1. ✅ Build and verify the initial execution graph. Track remaining evidence capabilities in Layer 1 tasks 10–15.
+1. ✅ Build and verify the initial execution graph. Track remaining evidence capabilities in Layer 1 tasks 11–15.
 2. Establish blinded scoring, reference data, and baseline measurements for the first milestone. Extend Layer 1 alongside the benchmark, starting with evidence completeness and independent references.
 3. Implement Layer 2 checks for the three Friday cases, baseline, and recovery.
 4. Rank competing causes and distinguish generation errors from missed safeguards.
