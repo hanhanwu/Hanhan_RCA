@@ -130,10 +130,54 @@ See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-
 
 Keep one graph per turn and add explicit links across graphs. Preserve the existing raw records and support older bundles that lack the new fields.
 
-- [x] **10. Link turns and sessions.** Record trace and event references for follow-ups and memory writes and reads. Use stable entity and version identifiers where available. Verify that the three follow-up turns and the preference change across sessions can be retrieved without linking unrelated customers. Mark ambiguous matches as unresolved.
-- [x] **11. Capture state changes and snapshots.** Record the state key, scope, version, timestamp, and relevant before and after values or snapshot references. Verify that the email-to-SMS update can be reconstructed and compared with the later read. Preserve unknown values when a snapshot is missing.
-  - The [state adapter](../execution_graph/retail-store/state_evidence.py) records attempts, acknowledged writes, failures, observed prior snapshots, and storage and retrieval values. Each preference and its opaque write ID are stored together. Concurrent updates may intervene after the prior snapshot. Legacy values have unknown versions.
-  - A fresh run verified 17 graphs across 11 scenarios. The transformed read links to the SMS write and the stale snapshot links to the email write. Both produce the same incorrect email response.
+- [x] **10. Link turns and sessions.** Connect earlier messages and memory events by session, customer, key, and version. Leave ambiguous matches unresolved.
+
+  <details>
+  <summary><strong>Saved SMS, got Email — Which turn supplied the answer?</strong></summary>
+
+  ```mermaid
+  flowchart TD
+      subgraph S1["Session A"]
+          subgraph T1["Turn 1"]
+              M1["Request Email"] --> A["Write Email"]
+          end
+          subgraph T2["Turn 2"]
+              M2["Switch to SMS"] --> B["Write SMS"]
+          end
+          M1 -. earlier_session_message .-> M2
+      end
+      subgraph S2["Session B · Turn 3"]
+          C["Read Email ❌"]
+      end
+      A -->|prior_memory_write| C
+      B -->|prior_memory_write| C
+      A ==>|same_memory_version| C
+      style B fill:#dcfce7,stroke:#15803d,color:#111
+      style C fill:#fee2e2,stroke:#b91c1c,color:#111
+  ```
+
+  The [labeled arrows](../execution_graph/retail-store/execution_evidence.py#L85) show recorded event links. In `stale_version`, both writes preceded the read. Only **Turn 1** matches the selected version.
+
+  </details>
+
+- [x] **11. Capture state changes and snapshots.** Record each update and compare stored, selected, and returned values. Preserve unknowns when evidence is missing.
+
+  <details>
+  <summary><strong>Saved SMS, got Email — Where did Turn 3 go wrong?</strong></summary>
+
+  ```mermaid
+  flowchart LR
+      A["Stored<br/>SMS ✅"] --> B["Selected<br/>Email ❌"]
+      B --> C["Model received<br/>Email"]
+      C --> D["Reply<br/>Email ❌"]
+      style A fill:#dcfce7,stroke:#15803d,color:#111
+      style B fill:#fee2e2,stroke:#b91c1c,color:#111
+  ```
+
+  In the same `stale_version` turn, the [read snapshots](../execution_graph/retail-store/state_evidence.py#L49) show that storage returned SMS. **Snapshot selection** picked the older Email value.
+
+  </details>
+
 - [ ] **12. Record component and configuration versions.** Capture available model identifiers, generation settings, prompt versions, tool and adapter versions, policy revisions, and deployment identifiers. Verify that two runs differing in one configuration setting expose that difference without recording secrets.
 - [ ] **13. Track evidence completeness.** Record which sources were instrumented and which records were missing, truncated, redacted, or unavailable. Test an empty captured tool message alongside an uncaptured handoff. Only the former establishes an empty payload.
 - [ ] **14. Attach independent reference data.** Store the source, version, effective time, and snapshot reference for authoritative order, policy, and state data. Keep these separate from what the model saw and from private benchmark labels. Verify that a lookup uses the reference valid at execution time and flags unavailable or conflicting references.
