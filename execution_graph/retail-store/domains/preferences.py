@@ -4,6 +4,8 @@ from enum import StrEnum
 
 import parlant.sdk as p
 
+import state_evidence
+
 from runtime_tracing import record_data_event
 
 
@@ -24,12 +26,20 @@ async def save_delivery_update_preference(channel: DeliveryUpdateChannel) -> p.T
             scopes=[PREFERENCE_SCOPE], reason="save your delivery-update preference"
         )
 
-    await p.Customer.current.metadata.set(PREFERENCE_KEY, channel.value)
-    record_data_event("retail.memory_write", key=PREFERENCE_KEY, value=channel.value)
+    customer = p.Customer.current
+    await state_evidence.save(customer.metadata, customer.id, PREFERENCE_KEY, channel.value, record_data_event)
     return p.ToolResult(
         data={"saved_delivery_update_channel": channel.value},
         canned_response_fields={"saved_delivery_update_channel": channel.value},
     )
+
+
+def select_snapshot(snapshot):
+    return snapshot
+
+
+def decode_channel(value):
+    return value if value in set(DeliveryUpdateChannel) else None
 
 
 async def recall_delivery_update_preference(ctx: p.RetrieverContext) -> p.RetrieverResult | None:
@@ -37,9 +47,11 @@ async def recall_delivery_update_preference(ctx: p.RetrieverContext) -> p.Retrie
         return None
 
     with ctx.tracer.span("retail.recall_delivery_update_preference"):
-        channel = await ctx.customer.metadata.get(PREFERENCE_KEY)
-        record_data_event("retail.memory_read", key=PREFERENCE_KEY, value=channel)
-    if channel not in set(DeliveryUpdateChannel):
+        channel = await state_evidence.recall(
+            ctx.customer.metadata, ctx.customer.id, PREFERENCE_KEY, record_data_event,
+            select=select_snapshot, transform=decode_channel,
+        )
+    if channel is None:
         return None
 
     return p.RetrieverResult(data={"saved_delivery_update_channel": channel})

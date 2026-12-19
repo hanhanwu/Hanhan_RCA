@@ -134,6 +134,26 @@ Omit `--console-trace` to use only the scripted scenarios. Each trace has a
 raw span file under `traces/` and a NetworkX graph under `graphs/`. The
 graph's `raw_ref.span_index` is the zero-based line index in its JSONL file.
 `index.json` maps trace and session IDs to the saved evidence.
+Use `../.venv/bin/python -m execution_evidence history BUNDLE --trace-id TRACE_ID`
+to inspect earlier customer messages in the same session and prior memory writes
+for the same customer and key across sessions. Each endpoint identifies a trace
+and graph node. Earlier observations do not establish which information was used.
+Only a unique matching recorded version produces a `same_memory_version` link.
+New preference writes store a JSON string containing the channel and a unique
+write ID in the same metadata key. Other readers of this key must decode that
+format. Legacy plain channels remain readable with unknown provenance. The ID
+identifies an application write and carries no ordering guarantee. A successful
+set acknowledges that write. The earlier snapshot is a separate read, so it
+can miss concurrent updates. A failed set leaves the commit outcome unknown.
+
+Compare `storage` (metadata returned by the SDK), `retrieved` (snapshot selected),
+and `value` (channel passed to the retriever) in `retail.memory_read`. Inspect
+the linked model input to confirm delivery. A `same_memory_version` link refers
+to the selected snapshot even if its channel was transformed afterward.
+
+New bundles save `history.json`. Older
+bundles compute it on demand and leave missing customer identities unresolved.
+Keep each bundle within one customer ID namespace and protect it as customer data.
 
 ```sh
 ../.venv/bin/python -m execution_evidence build \

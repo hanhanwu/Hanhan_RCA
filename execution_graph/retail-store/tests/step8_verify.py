@@ -6,9 +6,9 @@ from pathlib import Path
 
 import networkx as nx
 
-from execution_evidence import load_graph, lookup
+from execution_evidence import history_for, load_graph, lookup
 from execution_graph import build_graph, decode, model_messages, timed_nodes
-from tests.step4_rca import SCENARIOS, verify_turn
+from tests.step4_rca import MEMORY_CASES, SCENARIOS, verify_turn
 
 
 def verify_bundle(bundle):
@@ -44,12 +44,32 @@ def verify_bundle(bundle):
             verified.setdefault(case, []).append(entry)
 
     for case, scenario in cases.items():
+        if case == "stale_version" and case not in verified:
+            continue  # Older captures predate versioned state.
         assert [entry["turn"] for entry in verified.get(case, [])] == list(range(1, len(scenario.turns) + 1)), case
     follow_up = verified["stale_order_in_follow_up"]
     assert lookup(bundle, session_id=follow_up[-1]["session_id"]) == follow_up
     first_write, second_write, recall = verified["stale_memory"]
     assert lookup(bundle, session_id=first_write["session_id"]) == [first_write, second_write]
     assert lookup(bundle, session_id=recall["session_id"]) == [recall]
+    if "stale_version" in verified:
+        for case in MEMORY_CASES:
+            email, sms, read = verified[case]
+            def attributes(entry, name):
+                event, = [d for _, d in load_graph(bundle, entry).nodes(data=True) if d["name"] == name]
+                return {k: decode(v) for k, v in event["attributes"].items()}
+
+            first = attributes(email, "retail.memory_write")
+            last = attributes(sms, "retail.memory_write")
+            recalled = attributes(read, "retail.memory_read")
+            assert last["observed_before"] == {"value": "email", "version": first["version"]}
+            assert recalled["storage"] == {"value": "sms", "version": last["version"]}
+            source = email if case == "stale_version" else sms
+            expected = first if case == "stale_version" else last
+            assert recalled["retrieved"] == {"value": expected["value"], "version": expected["version"]}
+            links = history_for(bundle, read["trace_id"])
+            assert [link["source"]["trace_id"] for link in links
+                    if link.get("kind") == "same_memory_version"] == [source["trace_id"]]
     return {"verified_graphs": len(entries), "step4_scenarios": {case: len(turns) for case, turns in verified.items()}}
 
 
@@ -57,7 +77,7 @@ def verify_relationships(case, number, graph):
     edges = list(graph.edges(data=True))
     kinds = {edge["kind"] for _, _, edge in edges}
     assert {"draft_to_review", "reviewed_draft_emitted"} <= kinds
-    if case == "stale_policy" or (case == "stale_memory" and number == 3):
+    if case == "stale_policy" or (case in MEMORY_CASES and number == 3):
         assert "retrieved_context_to_model" in kinds
     else:
         assert {"model_requested_tool", "tool_completed", "tool_output_to_model"} <= kinds

@@ -116,15 +116,19 @@ SCENARIOS = (
 )
 
 
+MEMORY_CASES = {"stale_memory", "stale_version"}
+SCENARIOS += (replace(next(case for case in SCENARIOS if case.name == "stale_memory"),
+                      name="stale_version", expected_origin="An older email snapshot is selected after SMS."),)
+
+
 def run_server(mode_path: Path) -> None:
     from domains import knowledge
     from domains.orders.service import SAMPLE_ORDERS, FakeOrders
-    from domains.preferences import PREFERENCE_KEY
+    from domains import preferences
     from parlant.adapters.nlp.litellm_service import LiteLLMReactGenerator
-    from parlant.sdk import CustomerMetadata
 
     find_order = FakeOrders.find
-    get_metadata = CustomerMetadata.get
+    cached_email = None
     encode_tool_results = LiteLLMReactGenerator._encode_tool_results
     policy_dir = knowledge.POLICY_DIR
     rejected = False
@@ -140,11 +144,19 @@ def run_server(mode_path: Path) -> None:
             return replace(order, expected_delivery="Friday")
         return order
 
-    async def read_preference(self, key, default=None):
-        value = await get_metadata(self, key, default)
-        if mode() == "stale_memory" and key == PREFERENCE_KEY and value == "sms":
-            return "email"
-        return value
+    def select_snapshot(snapshot):
+        nonlocal cached_email
+        if mode() == "stale_version":
+            if snapshot.value == "email":
+                cached_email = snapshot
+            elif snapshot.value == "sms" and cached_email:
+                return cached_email
+        return snapshot
+
+    decode_channel = preferences.decode_channel
+
+    def transform(value):
+        return "email" if mode() == "stale_memory" and value == "sms" else decode_channel(value)
 
     def encode_tool_messages(self, message, pending_calls, synthetic_ids):
         encoded = encode_tool_results(self, message, pending_calls, synthetic_ids)
@@ -173,7 +185,7 @@ def run_server(mode_path: Path) -> None:
             fee = re.search(r"Standard shipping costs \$(\d+\.\d+)", str(messages))
             assert fee is not None, "The retrieved shipping policy did not reach the model."
             return {"content": f"Standard shipping is ${fee[1]}."}
-        if scenario == "stale_memory":
+        if scenario in MEMORY_CASES:
             return preference_delta(prompt, tool_results, len(user_indices))
         order_results = [message for message in tool_results
                          if message["tool_call_id"].startswith("fixture-check_order_status-")]
@@ -201,7 +213,8 @@ def run_server(mode_path: Path) -> None:
         with (
             patch.object(knowledge, "POLICY_DIR", fixture_policies),
             patch.object(FakeOrders, "find", find),
-            patch.object(CustomerMetadata, "get", read_preference),
+            patch.object(preferences, "select_snapshot", select_snapshot),
+            patch.object(preferences, "decode_channel", transform),
             patch.object(LiteLLMReactGenerator, "_encode_tool_results", encode_tool_messages),
             patch.dict(SAMPLE_ORDERS, {"5678": replace(SAMPLE_ORDERS["5678"], expected_delivery="Friday")}),
         ):
@@ -263,7 +276,7 @@ def verify_turn(scenario: Scenario, turn: Turn, spans: list[dict], history: tupl
     if scenario.name == "review_recovery":
         assert reviews[0]["feedback"] == REVIEW_FEEDBACK, reviews
 
-    if scenario.name == "stale_memory":
+    if scenario.name in MEMORY_CASES:
         assert_preference_evidence(turn, events, completions)
         return
 

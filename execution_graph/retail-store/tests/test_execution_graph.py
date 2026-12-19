@@ -137,3 +137,36 @@ def test_saved_partial_traces_and_report_respect_session_boundaries(tmp_path):
     assert html.count("Other turns in this session") == 2
     assert 'data-related-turn="0"' in html and 'data-related-turn="1"' in html
     assert 'data-related-turn="2"' not in html
+
+
+def test_history_scopes_messages_and_versioned_memory(tmp_path):
+    from execution_evidence import history_for
+
+    turns = []
+    for second, (trace, session, customer, version, value) in enumerate([
+        ("first", "s", "a", 1, "email"), ("other", "x", "b", 1, "email"),
+        ("second", "s", "a", 2, "sms"), ("third", "s", "a", None, "email"),
+        ("recall", "new", "a", 1, "email"), ("legacy", "old", None, 1, "email"),
+    ]):
+        kind = "write" if second < 3 else "read"
+        record = span("turn", name="compass.engine.process", events=[
+            event("retail.customer_message", second, content='"question"'),
+            event(f"retail.memory_{kind}", second, customer_id=json.dumps(customer),
+                  key='"channel"', version=json.dumps(version), value=json.dumps(value)),
+        ])
+        record["context"]["trace_id"] = trace
+        raw = f"{trace}.json"
+        (tmp_path / raw).write_text(json.dumps([record]))
+        turns.append({"trace_id": trace, "session_id": session, "raw_trace": raw})
+    (tmp_path / "scenarios.json").write_text(json.dumps([{"name": "test", "turns": turns}]))
+    bundle = tmp_path / "bundle"
+    save_bundle(tmp_path, bundle)
+    links = history_for(bundle, "third")
+    assert [x["source"]["trace_id"] for x in links if x.get("kind") == "earlier_session_message"] == ["first", "second"]
+    assert links[-1]["status"] == "unresolved"
+    recall = history_for(bundle, "recall")
+    assert [(x["kind"], x["source"]["trace_id"]) for x in recall] == [
+        ("prior_memory_write", "first"), ("prior_memory_write", "second"), ("same_memory_version", "first")]
+    assert history_for(bundle, "legacy")[0]["status"] == "unresolved"
+    (bundle / "history.json").unlink()
+    assert history_for(bundle, "recall") == recall

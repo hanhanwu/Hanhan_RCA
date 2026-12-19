@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 import networkx as nx
 
-from execution_graph import build_graph, capture_turns, console_records
+from execution_graph import build_graph, capture_turns, console_records, decode
 
 
 def read_json(path):
@@ -64,6 +64,7 @@ def save_bundle(capture, output, *, console_trace=None):
         for turns in sessions.values():
             turns.sort(key=lambda trace_id: (starts[trace_id], trace_id))
         write_json(bundle / "index.json", {"traces": traces, "sessions": sessions})
+        write_json(bundle / "history.json", build_history(bundle))
         bundle.rename(output)
 
 
@@ -81,6 +82,67 @@ def load_graph(bundle, entry):
     return nx.node_link_graph(read_json(bundle / entry["graph"]), edges="edges")
 
 
+def build_history(bundle):
+    """Index earlier observations without asserting that the agent used them."""
+    from collections import defaultdict
+
+    sessions = defaultdict(list)
+    writes = defaultdict(list)
+    reads = []
+    history = {}
+    for entry in lookup(bundle):
+        trace = entry["trace_id"]
+        graph = load_graph(bundle, entry)
+        history[trace] = []
+        for node, data in graph.nodes(data=True):
+            name = data["name"]
+            if name not in {"retail.customer_message", "retail.memory_read", "retail.memory_write"}:
+                continue
+            ref = {"trace_id": trace, "node": node}
+            attrs = data["attributes"]
+            time = datetime.fromisoformat(data["start"]) if data.get("start") else None
+            if name == "retail.customer_message":
+                if entry["session_id"]:
+                    sessions[entry["session_id"]].append((time, ref))
+                continue
+            customer, key, version = (decode(attrs.get(k)) for k in ("customer_id", "key", "version"))
+            scope = (decode(attrs.get("scope", "customer")), customer, key)
+            if not customer or not key or not time:
+                history[trace].append({"target": ref, "status": "unresolved", "reason": "missing identity, key or time"})
+            elif name == "retail.memory_write":
+                writes[scope].append((time, ref, version))
+            else:
+                reads.append((time, ref, scope, version))
+
+    for messages in sessions.values():
+        for time, target in messages:
+            result = history[target["trace_id"]]
+            for earlier, source in messages:
+                if source["trace_id"] == target["trace_id"]:
+                    continue
+                if not time or not earlier or time == earlier:
+                    result.append({"target": target, "status": "unresolved", "reason": "ambiguous turn order"})
+                elif earlier < time:
+                    result.append({"kind": "earlier_session_message", "source": source, "target": target})
+
+    for time, target, scope, version in reads:
+        result = history[target["trace_id"]]
+        prior = sorted((w for w in writes[scope] if w[0] < time), key=lambda w: w[0])
+        matches = [ref for _, ref, v in prior if version is not None and v == version]
+        for _, source, _ in prior:
+            result.append({"kind": "prior_memory_write", "source": source, "target": target})
+        if len(matches) == 1:
+            result.append({"kind": "same_memory_version", "source": matches[0], "target": target})
+        else:
+            result.append({"target": target, "status": "unresolved", "reason": "no unique write version"})
+    return history
+
+
+def history_for(bundle, trace_id):
+    path = bundle / "history.json"
+    return (read_json(path) if path.exists() else build_history(bundle))[trace_id]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -88,6 +150,9 @@ def main():
     build.add_argument("capture", type=Path)
     build.add_argument("bundle", type=Path)
     build.add_argument("--console-trace", nargs=2, metavar=("LOG", "TRACE_ID"))
+    history = commands.add_parser("history", help="Show earlier session messages and memory evidence.")
+    history.add_argument("bundle", type=Path)
+    history.add_argument("--trace-id", required=True)
     query = commands.add_parser("query", help="Find the raw and graph files for a trace or session.")
     query.add_argument("bundle", type=Path)
     filters = query.add_mutually_exclusive_group(required=True)
@@ -104,6 +169,8 @@ def main():
             console = (Path(args.console_trace[0]), args.console_trace[1]) if args.console_trace else None
             save_bundle(args.capture, args.bundle, console_trace=console)
             print(f"Saved evidence to {args.bundle}")
+        elif args.command == "history":
+            print(json.dumps(history_for(args.bundle, args.trace_id), indent=2))
         elif args.command == "query":
             entries = lookup(args.bundle, trace_id=args.trace_id, session_id=args.session_id)
             print(json.dumps(entries, indent=2))
