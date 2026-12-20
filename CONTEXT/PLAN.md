@@ -56,11 +56,15 @@ See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-
 
 ### Layer 2 — Semantic failure detection
 
+Use a configurable DeepInfra-hosted LLM for all semantic judgments. Run three separate calls per turn for Steps 2–4 so each stage can be evaluated independently. Python prepares blinded evidence, retrieves independent references, validates structured outputs and citations, and calculates metrics. If a call fails or its output fails validation, report the evaluation error separately from the agent's outcome. Never substitute a rule-based assessment.
+
+Keep prompts reusable across domains. Supply case-specific values only through evidence and references. Exclude private scenario names, injected fault labels, expected diagnoses and reviewer assessments. Keep the deterministic answer-only baseline separate from the Layer 2 evaluator.
+
 0. ✅ **Prepare the blinded benchmark.** Separate evaluation from private scoring and count intermediate failures, including recovery.
 1. ✅ **Define expectations and findings.** [Layer 2 schemas](../failure_detection/README.md) cover citations, evidence gaps, findings, task assessments, and conversion to benchmark predictions.
-2. Derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions, and available authoritative references. Record the source of each expectation.
-3. Combine deterministic checks for arguments, payloads, and timeouts with semantic evaluation of intent and groundedness. Compare state history and execution structure to detect stale reads, missing work, and skipped checks.
-4. Assess individual steps and the overall task separately. Classify the task as successful, recovered, degraded, failed, or unresolved.
+2. **Extract expectations.** Configure DeepInfra using the existing credential and model settings. Ask the LLM to derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions and applicable independent references. Cite each source and preserve missing or conflicting evidence.
+3. **Detect failures.** Give the LLM the validated expectations and observed graph. Assess arguments, payloads, timeouts, groundedness, state history and skipped work. For each finding, cite supporting and contradictory evidence, describe gaps and state confidence. Leave unsupported conclusions unresolved.
+4. **Assess the task.** Give the LLM the evidence, expectations and findings. Judge answer correctness separately from execution outcome. Classify the task as successful, recovered, degraded, failed or unresolved. Preserve intermediate failures and cite evidence for recovery.
 5. Score graph-based predictions against the blinded benchmark. Verify that each finding links to evidence and evaluate without access to scenario names or injected fault labels.
 
 ### Layer 3 — Root cause inference
