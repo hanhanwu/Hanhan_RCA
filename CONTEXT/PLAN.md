@@ -56,10 +56,12 @@ See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-
 
 ### Layer 2 — Semantic failure detection
 
-1. Derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions, and available authoritative references. Record the source of each expectation.
-2. Combine deterministic checks for arguments, payloads, and timeouts with semantic evaluation of intent and groundedness. Compare state history and execution structure to detect stale reads, missing work, and skipped checks.
-3. Assess individual steps and the overall task separately. Classify the task as successful, recovered, degraded, failed, or unresolved.
-4. Record the category, expected and observed behavior, node references, impact, supporting and contradictory evidence, missing information, and confidence for each finding. Evaluate without access to scenario names or injected fault labels.
+0. ✅ **Prepare the blinded benchmark.** Separate evaluation from private scoring and count intermediate failures, including recovery.
+1. ✅ **Define expectations and findings.** [Layer 2 schemas](../failure_detection/README.md) cover citations, evidence gaps, findings, task assessments, and conversion to benchmark predictions.
+2. Derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions, and available authoritative references. Record the source of each expectation.
+3. Combine deterministic checks for arguments, payloads, and timeouts with semantic evaluation of intent and groundedness. Compare state history and execution structure to detect stale reads, missing work, and skipped checks.
+4. Assess individual steps and the overall task separately. Classify the task as successful, recovered, degraded, failed, or unresolved.
+5. Score graph-based predictions against the blinded benchmark. Verify that each finding links to evidence and evaluate without access to scenario names or injected fault labels.
 
 ### Layer 3 — Root cause inference
 
