@@ -93,7 +93,35 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 
 ### Iteration 1 acceptance criteria
 
-Measure performance using final answers alone, then repeat with the execution graphs. Keep scenario names, injection metadata, and expected diagnoses in the scoring harness. Give each method the same permitted task criteria and independent references.
+- ✅ [Blinded benchmark](../execution_graph/retail-store/README.md#five-case-blinded-benchmark) — Five cases and an answer-only baseline. Keep scenario names, injection metadata, and expected diagnoses private.
+
+  <details>
+  <summary><strong>Expected benchmark results after each layer</strong></summary>
+
+  The answer-only baseline shows measured results. Layer columns show cumulative targets. A dash marks a capability outside the evaluation scope.
+
+  | Metric | Answer-only baseline | Layer 1 | Layer 2 | Layer 3 | Layer 4 | Layer 5 |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | Required execution evidence available | — | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+  | Answer correctness assessment | 5/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
+  | Execution outcome identification | 3/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
+  | Intermediate failure detection | — | — | 4/4 | 4/4 | 4/4 | 4/4 |
+  | Recovery recognition | 0/1 | — | 1/1 | 1/1 | 1/1 | 1/1 |
+  | Root cause localization | 0/3 | — | — | 3/3 | 3/3 | 3/3 |
+  | Causal validation | — | — | — | — | 3/3 | 3/3 |
+  | Resolution verification | — | — | — | — | — | 3/3 |
+
+  | Layer | Expected deliverable |
+  | --- | --- |
+  | 1 | Complete, queryable execution evidence and independent references. |
+  | 2 | Evidence-linked failure findings, task outcomes, and recovery detection. |
+  | 3 | Ranked root causes, propagation paths, and failed safeguards. |
+  | 4 | Controlled intervention results supporting or contradicting suspected causes. |
+  | 5 | Verified corrections, regression results, and remaining risks. |
+
+  </details>
+
+- [ ] Score graph-based diagnosis using the same cases, criteria, and references.
 
 | Scoring case | Expected localization | Verification target |
 | --- | --- | --- |

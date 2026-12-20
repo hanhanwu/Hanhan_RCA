@@ -194,6 +194,19 @@ values without selecting a winner. The demo order and policy snapshots use a
 synthetic January 1, 2026 start date. Supply independent state history for
 customer-specific lookups.
 
+### Five-case blinded benchmark
+
+Build a fixture bundle with the demo references above, then choose a new output directory.
+
+```sh
+../.venv/bin/python -m tests.blinded_benchmark parlant-data/with-references parlant-data/benchmark-run
+```
+
+Give each evaluator only its input file. `answers/cases.json` includes the request,
+reply and reference. `graphs/cases.json` adds order-related nodes and observed
+edges. Case IDs change each run. Keep the source bundle and `private/` with
+the scorer. Open `private/review.md` for results and evidence after evaluation.
+
 ## Tests
 
 ```sh
