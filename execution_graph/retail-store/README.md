@@ -171,6 +171,29 @@ in a session in chronological order. The report command rebuilds the
 standalone page from the saved fixture graphs. The console trace is
 available for local lookup in the evidence bundle.
 
+### Coverage and independent references
+
+```sh
+../.venv/bin/python -m execution_evidence build parlant-data/rca-step4-extended \
+  parlant-data/with-references --references tests/retail_references.json
+../.venv/bin/python -m execution_evidence coverage parlant-data/with-references --trace-id TRACE_ID
+../.venv/bin/python -m execution_evidence reference parlant-data/with-references \
+  --trace-id TRACE_ID --key order/1234/expected_delivery
+```
+
+Replace `TRACE_ID` with a turn ID from the capture. Coverage links to graph node IDs.
+An absent field is missing. A handoff without a matching edge is unknown.
+Only captured message content can establish an empty string. Older bundles
+derive coverage from observed records and leave undeclared sources unknown.
+
+The optional reference file is a JSON array stored separately from traces.
+Use a scoped key (for example `state/customer-a/channel`), source, version,
+snapshot, value and timezone-aware `effective_from`. Optional `effective_until`
+is exclusive. Lookup uses turn start time and reports unavailable or conflicting
+values without selecting a winner. The demo order and policy snapshots use a
+synthetic January 1, 2026 start date. Supply independent state history for
+customer-specific lookups.
+
 ## Tests
 
 ```sh

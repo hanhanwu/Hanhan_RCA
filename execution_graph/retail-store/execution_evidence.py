@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 
 import networkx as nx
 
+from evidence_coverage import coverage
+from reference_data import resolve, validate
 from execution_graph import build_graph, capture_turns, console_records, decode
 
 
@@ -29,15 +31,17 @@ def source_turns(capture, console_trace):
         yield "live_trace", 1, trace_id, None, spans
 
 
-def save_bundle(capture, output, *, console_trace=None):
+def save_bundle(capture, output, *, console_trace=None, references=None):
     """Publish a complete new bundle without replacing an existing capture."""
     if output.exists():
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
         bundle = Path(temp) / "bundle"
-        for name in ("traces", "graphs"):
+        for name in ("traces", "graphs", "coverage"):
             (bundle / name).mkdir(parents=True)
+        if references is not None:
+            write_json(bundle / "references.json", validate(read_json(references)))
         traces = {}
         sessions = {}
         starts = {}
@@ -55,7 +59,10 @@ def save_bundle(capture, output, *, console_trace=None):
                 for span in spans:
                     stream.write(json.dumps(span, ensure_ascii=False) + "\n")
             write_json(bundle / graph_path, nx.node_link_data(graph, edges="edges"))
+            coverage_path = f"coverage/{trace_id}.json"
+            write_json(bundle / coverage_path, coverage(graph))
             traces[trace_id] = {
+                "coverage": coverage_path,
                 "trace_id": trace_id, "session_id": session_id, "scenario": case, "turn": number,
                 "start": start, "raw_trace": raw_path, "graph": graph_path,
             }
@@ -80,6 +87,19 @@ def lookup(bundle, *, trace_id=None, session_id=None):
 
 def load_graph(bundle, entry):
     return nx.node_link_graph(read_json(bundle / entry["graph"]), edges="edges")
+
+
+def coverage_for(bundle, trace_id):
+    entry, = lookup(bundle, trace_id=trace_id)
+    if "coverage" in entry:
+        return read_json(bundle / entry["coverage"])
+    return coverage(load_graph(bundle, entry))
+
+
+def reference_for(bundle, trace_id, key):
+    entry, = lookup(bundle, trace_id=trace_id)
+    path = bundle / "references.json"
+    return resolve(read_json(path) if path.exists() else [], key, entry.get("start"))
 
 
 def build_history(bundle):
@@ -150,6 +170,13 @@ def main():
     build.add_argument("capture", type=Path)
     build.add_argument("bundle", type=Path)
     build.add_argument("--console-trace", nargs=2, metavar=("LOG", "TRACE_ID"))
+    build.add_argument("--references", type=Path)
+    for name in ("coverage", "reference"):
+        command = commands.add_parser(name)
+        command.add_argument("bundle", type=Path)
+        command.add_argument("--trace-id", required=True)
+        if name == "reference":
+            command.add_argument("--key", required=True)
     history = commands.add_parser("history", help="Show earlier session messages and memory evidence.")
     history.add_argument("bundle", type=Path)
     history.add_argument("--trace-id", required=True)
@@ -167,8 +194,12 @@ def main():
     try:
         if args.command == "build":
             console = (Path(args.console_trace[0]), args.console_trace[1]) if args.console_trace else None
-            save_bundle(args.capture, args.bundle, console_trace=console)
+            save_bundle(args.capture, args.bundle, console_trace=console, references=args.references)
             print(f"Saved evidence to {args.bundle}")
+        elif args.command == "coverage":
+            print(json.dumps(coverage_for(args.bundle, args.trace_id), indent=2))
+        elif args.command == "reference":
+            print(json.dumps(reference_for(args.bundle, args.trace_id, args.key), indent=2))
         elif args.command == "history":
             print(json.dumps(history_for(args.bundle, args.trace_id), indent=2))
         elif args.command == "query":

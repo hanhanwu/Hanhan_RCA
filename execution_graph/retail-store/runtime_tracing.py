@@ -53,7 +53,10 @@ class RuntimeTracing(OpenTelemetryTracer):
                     escaped = json.dumps(escaped)[1:-1]
             return output + "\n"
 
-        provider = TracerProvider(resource=Resource.create({"service.name": TRACE_SCOPE}))
+        provider = TracerProvider(resource=Resource.create({
+            "service.name": TRACE_SCOPE,
+            "retail.capture.sources": ["retail.llm.completion"],
+        }))
         provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter(formatter=format_span)))
         self._tracer_provider = provider
         self._tracer = provider.get_tracer(TRACE_SCOPE)
@@ -148,7 +151,8 @@ def _trace_completions(completion, tracer):
                 "gen_ai.operation.name": "chat",
                 "gen_ai.request.model": kwargs.get("model", ""),
                 "retail.llm.streaming": streaming,
-                "retail.llm.input": _json(kwargs.get("messages", [])),
+                **({"retail.llm.input": _json(kwargs["messages"])} if "messages" in kwargs
+                   else {"retail.capture.retail.llm.input": "unavailable"}),
                 "retail.llm.tools": _json(kwargs.get("tools", [])),
                 "retail.llm.tool_choice": _json(kwargs.get("tool_choice")),
             },
@@ -174,6 +178,7 @@ def _trace_completions(completion, tracer):
 
 async def _trace_stream(response, span):
     output = []
+    complete = False
     try:
         async for chunk in response:
             choices = chunk.model_dump().get("choices")
@@ -181,9 +186,12 @@ async def _trace_stream(response, span):
                 output.extend(choices)
             _record_usage(span, getattr(chunk, "usage", None))
             yield chunk
+        complete = True
     except (Exception, asyncio.CancelledError) as error:
         _record_failure(span, error)
         raise
     finally:
+        if not complete:
+            span.set_attribute("retail.capture.retail.llm.output", "truncated")
         span.set_attribute("retail.llm.output", _json(output))
         span.end()

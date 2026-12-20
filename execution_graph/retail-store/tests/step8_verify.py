@@ -6,7 +6,8 @@ from pathlib import Path
 
 import networkx as nx
 
-from execution_evidence import history_for, load_graph, lookup
+from evidence_coverage import coverage
+from execution_evidence import coverage_for, history_for, load_graph, lookup
 from execution_graph import build_graph, decode, model_messages, timed_nodes
 from tests.step4_rca import MEMORY_CASES, SCENARIOS, verify_turn
 
@@ -23,6 +24,8 @@ def verify_bundle(bundle):
         session_id = entry["session_id"]
         rebuilt = build_graph(enumerate(raw_spans), source=path, trace_id=trace_id, session_id=session_id)
         assert nx.utils.graphs_equal(graph, rebuilt), f"{trace_id}: saved graph differs from raw evidence"
+        if "coverage" in entry:
+            assert coverage_for(bundle, trace_id) == coverage(rebuilt), f"{trace_id}: coverage differs"
         assert lookup(bundle, trace_id=trace_id) == [entry]
         if session_id:
             assert entry in lookup(bundle, session_id=session_id)
