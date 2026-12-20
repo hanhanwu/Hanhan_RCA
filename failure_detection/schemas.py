@@ -117,43 +117,18 @@ class TaskAssessment(Contract):
         return self
 
 
-class DetectionResult(Contract):
-    """One complete assessment with local identifiers scoped to a single execution."""
-
+class ExpectationSet(Contract):
     expectations: list[Expectation]
-    findings: list[Finding]
-    assessment: TaskAssessment
 
     @model_validator(mode="after")
-    def check_links(self):
-        expectations = {e.expectation_id: e for e in self.expectations}
-        ids = {f.finding_id for f in self.findings}
-        if len(expectations) != len(self.expectations) or len(ids) != len(self.findings):
+    def unique_ids(self):
+        if len({item.expectation_id for item in self.expectations}) != len(self.expectations):
             raise ValueError("Duplicate expectation or finding ID")
-        linked = self.assessment.finding_ids
-        if ids != set(linked) or len(ids) != len(linked):
-            raise ValueError("Assessment must link every finding exactly once")
-        for finding in self.findings:
-            expectation = expectations.get(finding.expectation_id)
-            if expectation is None:
-                raise ValueError("Unknown expectation ID")
-            if finding.status == "detected" and expectation.status != "established":
-                raise ValueError("Detection requires an established expectation")
-            if finding.expected_value is not None and finding.expected_value != expectation.expected_value:
-                raise ValueError("Finding disagrees with its expectation")
-        if self.assessment.outcome == "recovered" and not any(
-            f.status == "detected" for f in self.findings
-        ):
-            raise ValueError("Recovery requires an earlier detected failure")
         return self
 
     def citations(self):
         for expectation in self.expectations:
             yield from expectation.evidence_refs
-        for finding in self.findings:
-            yield from finding.supporting_evidence
-            yield from finding.contradictory_evidence
-        yield from self.assessment.recovery_evidence
 
     def validate_evidence(self, case: dict) -> None:
         """Missing records are allowed. Only claimed links must resolve."""
@@ -195,6 +170,43 @@ class DetectionResult(Contract):
                         record = record[int(index) if index else key]
                 except (KeyError, IndexError, TypeError) as exc:
                     raise ValueError(f"Unknown field {ref.field_path}") from exc
+
+
+class DetectionResult(ExpectationSet):
+    """One complete assessment with local identifiers scoped to a single execution."""
+
+    findings: list[Finding]
+    assessment: TaskAssessment
+
+    @model_validator(mode="after")
+    def check_links(self):
+        expectations = {e.expectation_id: e for e in self.expectations}
+        ids = {f.finding_id for f in self.findings}
+        if len(ids) != len(self.findings):
+            raise ValueError("Duplicate expectation or finding ID")
+        linked = self.assessment.finding_ids
+        if ids != set(linked) or len(ids) != len(linked):
+            raise ValueError("Assessment must link every finding exactly once")
+        for finding in self.findings:
+            expectation = expectations.get(finding.expectation_id)
+            if expectation is None:
+                raise ValueError("Unknown expectation ID")
+            if finding.status == "detected" and expectation.status != "established":
+                raise ValueError("Detection requires an established expectation")
+            if finding.expected_value is not None and finding.expected_value != expectation.expected_value:
+                raise ValueError("Finding disagrees with its expectation")
+        if self.assessment.outcome == "recovered" and not any(
+            f.status == "detected" for f in self.findings
+        ):
+            raise ValueError("Recovery requires an earlier detected failure")
+        return self
+
+    def citations(self):
+        yield from super().citations()
+        for finding in self.findings:
+            yield from finding.supporting_evidence
+            yield from finding.contradictory_evidence
+        yield from self.assessment.recovery_evidence
 
     def prediction(self, case: dict) -> dict:
         self.validate_evidence(case)
