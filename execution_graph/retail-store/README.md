@@ -207,6 +207,20 @@ reply and reference. `graphs/cases.json` adds order-related nodes and observed
 edges. Case IDs change each run. Keep the source bundle and `private/` with
 the scorer. Open `private/review.md` for results and evidence after evaluation.
 
+The private scorer accepts one [prediction](tests/benchmark_evaluation.py) per case ID.
+Use `correct` (true, false or null), `outcome` and `faults`. The answer-only
+baseline uses null for `faults`. Graph predictions use a list of unique categories
+per turn, including an empty list when no failures were detected.
+
+- `intermediate_failures` counts affected turns with any reported failure (4 possible,
+  including the recovered turn). `exact_categories` requires an exact category match.
+- `false_positives` counts healthy turns with any reported failure (1 possible).
+- Precision, recall and F1 count individual (turn, category) pairs across all turns.
+  The five expected pairs include two on the incorrect draft that passed review.
+  A zero denominator scores zero.
+- Outcome and recovery are scored independently. Root cause localization is deferred
+  to Layer 3. The answer-only score retains its original zero for localization.
+
 ## Tests
 
 ```sh

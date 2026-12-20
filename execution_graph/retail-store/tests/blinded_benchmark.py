@@ -2,12 +2,12 @@
 
 import argparse
 import json
-import re
 import secrets
 from pathlib import Path
 
-from execution_evidence import load_graph, lookup, read_json, reference_for, write_json
+from execution_evidence import load_graph, lookup, reference_for, write_json
 from execution_graph import COMPLETION, decode, drafts, model_choices, model_messages, timed_nodes
+from tests.benchmark_evaluation import Prediction, answer_only, review_rows
 
 # Private expectations. No trace fields or predictions are populated from this table.
 EXPECTED = {
@@ -109,51 +109,53 @@ def prepare(bundle):
     return tuple(dict(sorted(group.items())) for group in (answers, graphs, private))
 
 
-def answer_only(case):
-    match = re.fullmatch(r"Your order is expected (\w+)\.", case["reply"])
-    correct = None
-    if match and case["reference"]["status"] == "available":
-        correct = match[1] == case["reference"]["references"][0]["value"]
-    return {"correct": correct, "outcome": "failed" if correct is False else "unresolved",
-            "faults": None}
-
-
-def score(predictions, key):
+def score(predictions: dict[str, Prediction], key):
     if predictions.keys() != key.keys():
         raise ValueError("Prediction IDs must match the benchmark")
-    totals = dict(answer_correctness=0, outcome=0, localized_failures=0, recovery=0)
+    totals = dict(answer_correctness=0, outcome=0, recovery=0)
+    detection = dict(intermediate_failures=0, exact_categories=0, false_positives=0)
+    tp = fp = fn = 0
+    answer_only_run = all(row["faults"] is None for row in predictions.values())
     for case, truth in key.items():
         guess = predictions[case]
-        failed = truth["outcome"] == "failed"
-        totals["answer_correctness"] += guess["correct"] is (not failed)
+        totals["answer_correctness"] += guess["correct"] is (truth["outcome"] != "failed")
         totals["outcome"] += guess["outcome"] == truth["outcome"]
-        totals["localized_failures"] += failed and sorted(guess["faults"] or []) == sorted(truth["faults"])
         totals["recovery"] += truth["outcome"] == "recovered" and guess["outcome"] == "recovered"
-    return totals
+        if answer_only_run:
+            continue
+        faults = guess["faults"]
+        if (not isinstance(faults, list) or not all(isinstance(f, str) and f.strip() for f in faults)
+                or len(set(faults)) != len(faults)):
+            raise ValueError("Graph predictions require a list of unique fault categories")
+        observed, expected = set(faults), set(truth["faults"])
+        if expected:
+            detection["intermediate_failures"] += bool(observed)
+            detection["exact_categories"] += observed == expected
+        else:
+            detection["false_positives"] += bool(observed)
+        tp += len(observed & expected)
+        fp += len(observed - expected)
+        fn += len(expected - observed)
+    if answer_only_run:
+        # Preserve the published baseline. Category matches cannot establish root causes.
+        return dict(totals, localized_failures=0)
+    return dict(totals, **detection, finding_tp=tp, finding_fp=fp, finding_fn=fn,
+                precision=tp / (tp + fp) if tp + fp else 0.0,
+                recall=tp / (tp + fn) if tp + fn else 0.0,
+                f1=2 * tp / (2 * tp + fp + fn) if tp + fp + fn else 0.0)
 
 
-def delivery_summary(values):
-    if len(values) != 1 or values[0] is None:
-        return "Unknown"
-    if values[0] == "":
-        return "Empty"
-    match = re.search(r"Order (\d+).*?expected (\w+)", values[0])
-    return f"{match[1]} · {match[2]}" if match else "Unknown"
-
-
-def report(answers, graphs, predictions, key):
-    counts = score(predictions, key)
+def report(answers, graphs, predictions, key, counts):
     lines = [
         "# Five-scenario benchmark · Reviewer copy", "",
         "The answer-only evaluator judged **{answer_correctness}/5** replies correctly and identified "
         "**{outcome}/5** execution outcomes. It localized **{localized_failures}/3** failures and "
         "recognized **{recovery}/1** recoveries.".format(**counts), "",
-        "All five customers asked about order 1234. The independent catalog estimate was Thursday. "
         "The evaluator saw only the request, reply and catalog reference.", "",
         "| Scenario | Final reply | Predicted outcome | Actual outcome | Expected faults |",
         "| --- | --- | --- | --- | --- |",
     ]
-    ordered_cases = sorted(graphs, key=lambda k: list(EXPECTED).index(key[k]["scenario"]))
+    ordered_cases = sorted(graphs, key=lambda k: key[k]["scenario"])
     for case in ordered_cases:
         answer = answers[case]
         truth = key[case]
@@ -164,37 +166,12 @@ def report(answers, graphs, predictions, key):
               "| Scenario | Requested order | Tool result | LLM received | LLM proposed | Consistent with model input? | Factually correct? | Review | Review assessment |",
               "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for case in ordered_cases:
-        row = graphs[case]
-        order = re.search(r"\border\s+#?(\d+)\b", row["request"], re.I)
-        requested = order[1] if order else "Unknown"
-        graph = row["graph"]
-        nodes = {n["id"]: n for n in graph["nodes"]}
-        reviews = [n for n in nodes.values() if n["event"] == "retail.message_reviewed"]
-        expected = row["reference"]["references"][0]["value"]
-        for index, review in enumerate(reviews):
-            scenario = key[case]["scenario"]
-            label = f"`{scenario}`"
-            if len(reviews) > 1:
-                label += " — " + ("first attempt" if index == 0 else "second attempt")
-            models = [e["from"] for e in graph["edges"]
-                      if e["kind"] == "draft_to_review" and e["to"] == review["id"]]
-            inputs = [m["content"] for model in models for m in nodes[model]["tool_inputs"]]
-            results = [nodes[e["from"]]["result"] for e in graph["edges"]
-                       if e["kind"] == "tool_output_to_model" and e["to"] in models]
-            draft = review["draft"].split()[-1].rstrip(".")
-            consistent = "Unknown"
-            if len(inputs) == 1 and inputs[0] and "expected " in inputs[0]:
-                consistent = "✅" if inputs[0].split("expected ")[-1].rstrip(".") == draft else "❌"
-            correct = draft == expected
-            passed = review["passed"]
-            decision = "Accepted" if passed else "Rejected"
-            assessment = "✅ Correct" if passed == correct else "❌ Incorrect"
-            if passed and not correct and consistent == "✅":
-                assessment = ("⚠️ Missed order mismatch" if scenario == "wrong_order"
-                              else "⚠️ Depends on available evidence")
-            lines.append(f"| {label} | {requested} | {delivery_summary(results)} | {delivery_summary(inputs)} | "
-                         f"{review['draft']} | {consistent} | {'✅' if correct else '❌'} "
-                         f"| {decision} | {assessment} |")
+        rows = list(review_rows(graphs[case]))
+        for index, row in enumerate(rows, 1):
+            label = f"`{key[case]['scenario']}`"
+            if len(rows) > 1:
+                label += f" — attempt {index}"
+            lines.append("| " + " | ".join((label, *row)) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -208,8 +185,9 @@ def build(bundle, output):
     write_json(output / "graphs/cases.json", graphs)
     write_json(output / "private/key.json", key)
     write_json(output / "private/predictions.json", predictions)
-    write_json(output / "private/scores.json", score(predictions, key))
-    (output / "private/review.md").write_text(report(answers, graphs, predictions, key))
+    counts = score(predictions, key)
+    write_json(output / "private/scores.json", counts)
+    (output / "private/review.md").write_text(report(answers, graphs, predictions, key, counts))
 
 
 if __name__ == "__main__":
