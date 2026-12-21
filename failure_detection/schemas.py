@@ -314,3 +314,67 @@ class DetectionResult(FindingSet):
             "outcome": self.assessment.outcome,
             "faults": sorted({f.category for f in self.findings if f.status == "detected"}),
         }
+
+
+class VerdictEvidence(Contract):
+    comparison_basis: Text
+    justification: Text
+    confidence: Literal["high", "medium", "low"]
+    supporting_evidence: list[EvidenceReference] = Field(min_length=1)
+    contradictory_evidence: list[EvidenceReference] = Field(default_factory=list)
+    judgment_ids: list[Text] = Field(min_length=1)
+    finding_ids: list[Text] = Field(default_factory=list)
+    missing_information: list[Text] = Field(default_factory=list)
+
+
+class ExplainedAssessment(TaskAssessment):
+    answer: VerdictEvidence
+    execution: VerdictEvidence
+
+    @model_validator(mode="after")
+    def check_verdicts(self):
+        if self.answer_correct is False and self.outcome != "failed":
+            raise ValueError("Incorrect answer requires failed outcome")
+        if self.outcome in ("successful", "recovered") and self.answer_correct is not True:
+            raise ValueError("Successful completion requires a verified answer")
+        if self.answer_correct is None and not self.answer.missing_information:
+            raise ValueError("Unknown correctness requires an evidence gap")
+        if self.outcome == "unresolved" and not self.execution.missing_information:
+            raise ValueError("Unresolved outcome requires an evidence gap")
+        if self.recovery_evidence and self.outcome != "recovered":
+            raise ValueError("Recovery evidence requires a recovered outcome")
+        return self
+
+
+class AssessedTurn(DetectionResult):
+    """Strict Step 4 contract. DetectionResult remains usable for legacy rows."""
+
+    assessment: ExplainedAssessment
+
+    @model_validator(mode="after")
+    def check_verdict_links(self):
+        judgments = {j.judgment_id for j in self.judgments or []}
+        findings = {f.finding_id for f in self.findings}
+        for verdict in (self.assessment.answer, self.assessment.execution):
+            for links, known in ((verdict.judgment_ids, judgments), (verdict.finding_ids, findings)):
+                if len(set(links)) != len(links) or not set(links) <= known:
+                    raise ValueError("Unknown or duplicate verdict link")
+        if set(self.assessment.execution.finding_ids) != findings:
+            raise ValueError("Execution verdict must account for all findings")
+        detected = [f for f in self.findings if f.status == "detected"]
+        if self.assessment.outcome == "successful" and detected:
+            raise ValueError("Successful outcome conflicts with detected failure")
+        if self.assessment.outcome == "recovered":
+            if not any(f.judgment_id in self.assessment.execution.judgment_ids for f in detected):
+                raise ValueError("Recovery must link the earlier failure")
+            nodes = {ref.node_id for ref in self.assessment.recovery_evidence
+                     if isinstance(ref, NodeReference)}
+            if len(nodes) < 2:
+                raise ValueError("Cite the correction and corrected result")
+        return self
+
+    def citations(self):
+        yield from super().citations()
+        for verdict in (self.assessment.answer, self.assessment.execution):
+            yield from verdict.supporting_evidence
+            yield from verdict.contradictory_evidence

@@ -170,3 +170,19 @@ def test_judgment_projection(data):
     payload["judgments"][0]["decision"] = "PASS"
     with pytest.raises(ValidationError, match="disagree"):
         FindingSet.model_validate(payload)
+
+
+@pytest.mark.parametrize("correct,outcome", [(True, "unresolved"), (None, "unresolved"),
+                                              (True, "degraded"), (False, "failed")])
+def test_independent_verdicts(correct, outcome):
+    from failure_detection.schemas import ExplainedAssessment
+
+    reason = dict(comparison_basis="reference", justification="Evidence reviewed",
+                  confidence="medium", supporting_evidence=[NodeReference(node_id="n1")],
+                  judgment_ids=["j1"], missing_information=["Capture incomplete"])
+    result = ExplainedAssessment(answer_correct=correct, outcome=outcome, summary="Reviewed",
+                                 answer=reason, execution=reason)
+    assert result.answer_correct is correct
+    if outcome == "unresolved":
+        with pytest.raises(ValidationError):
+            ExplainedAssessment(**{**result.model_dump(), "execution": dict(reason, missing_information=[])})

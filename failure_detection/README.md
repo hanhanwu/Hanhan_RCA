@@ -1,7 +1,7 @@
 # Layer 2 contracts
 
 [DetectionResult](schemas.py) describes a single turn. It groups expectations, judgments, findings
-and a task assessment. Expectation extraction runs independently. Detection consumes its validated output. Task assessment is pending.
+and a task assessment. Expectation extraction runs independently. Detection consumes its validated output. Task assessment adds two independently explained verdicts.
 
 Use one entry from the [blinded graph input](../execution_graph/retail-store/README.md#five-case-blinded-benchmark)
 as `case`. Keep the private answer key and source traces outside the evaluator.
@@ -125,3 +125,39 @@ opaque ID in both files and run the same command with the variant paths.
 Keep the private answer key outside this process. Compare detected category sets
 per turn only after evaluation. Inspect field support separately from citation
 resolution. These checks do not measure task outcomes or establish causation.
+
+## Assess the task
+
+Use the same blinded export and the complete Step 3 JSONL. Choose a new prefix
+for each run. The two examples below use the saved benchmark and variant inputs.
+
+```sh
+graphs=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m failure_detection.assessment \
+  "$graphs/cases.json" "$graphs/step3-judgments.jsonl" "$graphs/step4-assessments"
+execution_graph/.venv/bin/python -m failure_detection.assessment \
+  "$graphs/step3-variant-cases.json" "$graphs/step3-judgments-variants.jsonl" "$graphs/step4-variants"
+```
+
+One DeepInfra request per valid turn returns only an assessment. Python joins
+it to the original expectations, judgments and findings. The JSONL and formatted
+JSON array include model, usage and elapsed seconds. An `evaluation_error` row
+has no verdict. Keep it separate from a valid unresolved assessment.
+
+Read `assessment.answer_correct` alongside `assessment.answer` for the independent
+comparison of the emitted reply with user intent and authoritative facts. Null
+means correctness could not be established. Read `assessment.outcome` alongside
+`assessment.execution` for execution quality. Each explanation records its basis,
+confidence, supporting and opposing citations, relevant IDs and gaps.
+
+| Outcome | Interpretation |
+| --- | --- |
+| successful | Requirements satisfied without detected failures or material uncertainty |
+| recovered | An observed error was corrected before a correct reply |
+| degraded | A useful result with a confirmed defect still present |
+| failed | A material requirement was violated |
+| unresolved | Missing or conflicting evidence prevents a verdict |
+
+Inspect `recovery_evidence` for the error, intervention, corrected attempt and
+final reply. Validation checks record existence and links. Review semantic
+support independently. The private key is only used after inference.

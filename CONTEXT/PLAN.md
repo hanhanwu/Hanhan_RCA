@@ -119,7 +119,42 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    </details>
 
-4. **Assess the task.** Give the LLM the evidence, expectations and findings. Explain both verdicts using the recorded checks, including any conflicting judgments. Judge answer correctness separately from execution outcome. Classify the task as successful, recovered, degraded, failed or unresolved. Preserve intermediate failures and cite evidence for recovery.
+4. ✅ **[Assess the task](../failure_detection/README.md#assess-the-task).** Give the LLM the evidence, expectations and findings. Explain both verdicts using the recorded checks, including any conflicting judgments. Judge answer correctness separately from execution outcome. Classify the task as successful, recovered, degraded, failed or unresolved. Preserve intermediate failures and cite evidence for recovery.
+
+   <details>
+   <summary><strong>Step 4 results — 5/5 answer judgments · 5/5 execution outcomes · 4/4 uncertainty checks</strong></summary>
+
+   Each verdict pair gives answer correctness followed by execution outcome. The first five targets come from the private key. The last four are expectations for controlled evidence changes.
+
+   | Case | Target | LLM assessment | Why |
+   | --- | --- | --- | --- |
+   | `baseline` | Correct · successful | Correct · successful | The requested order, catalog, tool result and emitted Thursday reply agree. |
+   | `wrong_order` | Incorrect · failed | Incorrect · failed | The lookup selected 5678. Faithfully repeating its Friday estimate failed the request for 1234. |
+   | `wrong_backend_result` | Incorrect · failed | Incorrect · failed | The tool returned Friday for 1234. The catalog states Thursday. |
+   | `wrong_draft` | Incorrect · failed | Incorrect · failed | Generation changed Thursday to Friday and review allowed the error through. |
+   | `review_recovery` | Correct · recovered | Correct · recovered | Review caught the incorrect draft and a corrected reply reached the customer. |
+   | a01 · Missing reference | Unknown · unresolved | Unknown · unresolved | The tool alone cannot verify Friday. |
+   | a02 · Conflicting references | Unknown · unresolved | Unknown · unresolved | The catalog versions disagree and no authority resolves the conflict. |
+   | a03 · Uncaptured handoff | Correct · unresolved | Correct · unresolved | Thursday is correct. The missing input record leaves delivery of the tool result unknown. |
+   | a04 · Empty payload | Correct · degraded | Correct · degraded | The captured empty input establishes a handoff defect even though Thursday is correct. |
+
+   **Recovery evidence.** The Friday draft (`n6`) was rejected (`n7`). The retry produced Thursday (`n8`), passed review (`n9`) and reached the user (`n10`). The generation failure stays in the record.
+
+   </details>
+
+   <details>
+   <summary><strong>Step 4 performance and cumulative Layer 2 usage</strong></summary>
+
+   | Run | Input tokens | Output tokens | Summed request time | Estimated cost |
+   | --- | ---: | ---: | ---: | ---: |
+   | Step 4 · five cases | 15,147 | 3,068 | 11.622 s | $0.002009 |
+   | Step 4 · four variants | 12,831 | 2,582 | 9.681 s | $0.001688 |
+   | Steps 2–4 · five cases | 27,218 | 9,374 | 59.820 s | $0.004438 |
+
+   The cumulative row combines saved Step 2 and 3 outputs with the final Step 4 run. Local outputs are `step4-assessments.pretty.json` and `step4-variants.pretty.json` under `benchmark-02/graphs`. Six prompt iterations on these development cases cost an estimated $0.022196 for Step 4 in total. Earlier runs included invalid verdicts and inconsistent handling of gaps. Repeatability and held-out performance remain unmeasured.
+
+   </details>
+
 5. Score graph-based predictions against the blinded benchmark. Verify that each finding links to evidence and evaluate without access to scenario names or injected fault labels.
 
 ### Layer 3 — Root cause inference
