@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from .llm import DeepInfra
 from .prompts import EXTRACT
-from .schemas import ExpectationSet, check_metadata
+from .schemas import ExplainedExpectations, check_metadata
 
 
 def sources(case):
@@ -40,9 +40,7 @@ def extract(case, client):
         choice = reply["choices"][0]
         if choice.get("finish_reason", "stop") != "stop":
             raise ValueError("Incomplete model response")
-        result = ExpectationSet.model_validate_json(choice["message"]["content"])
-        if not result.expectations:
-            raise ValueError("Empty extraction")
+        result = ExplainedExpectations.model_validate_json(choice["message"]["content"])
         result.validate_evidence(evidence)
         row.update(result.model_dump())
     except ValidationError as exc:
@@ -60,11 +58,18 @@ def main():
     args = parser.parse_args()
     client = DeepInfra()
     cases = json.loads(args.cases.read_text())
+    pretty = args.output.with_suffix(".pretty.json")
+    if pretty.exists() or pretty == args.output:
+        raise FileExistsError(pretty)
+    results = []
     with args.output.open("x") as output:
         for key, case in cases.items():
             row = extract(case, client)
-            print(json.dumps({"case": key, **row}), file=output, flush=True)
+            results.append({"case": key, **row})
+            print(json.dumps(results[-1]), file=output, flush=True)
             print(key, row.get("evaluation_error", "validated"), flush=True)
+    with pretty.open("x") as stream:
+        print(json.dumps(results, indent=2), file=stream)
 
 
 if __name__ == "__main__":

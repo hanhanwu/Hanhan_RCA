@@ -1,7 +1,7 @@
 # Layer 2 contracts
 
-[DetectionResult](schemas.py) describes a single turn. It groups expectations, findings
-and a task assessment. Expectation extraction runs independently. Detection and task assessment are pending.
+[DetectionResult](schemas.py) describes a single turn. It groups expectations, judgments, findings
+and a task assessment. Expectation extraction runs independently. Detection consumes its validated output. Task assessment is pending.
 
 Use one entry from the [blinded graph input](../execution_graph/retail-store/README.md#five-case-blinded-benchmark)
 as `case`. Keep the private answer key and source traces outside the evaluator.
@@ -62,7 +62,7 @@ time-scoped reference lookup. The current retail export supplies a customer
 message and a lookup. It has no explicit tool contracts or state rules.
 The model receives no case ID, reply, tool observations, drafts or reviews.
 
-Each JSONL row contains the opaque case ID, configured model, elapsed seconds,
+Both stages save JSONL and a matching formatted JSON array. Each JSONL row contains the opaque case ID, configured model, elapsed seconds,
 provider token counts and estimated cost when available, plus either validated
 expectations or an evaluation_error. Check for errors before consuming rows.
 Validate citations against the filtered input. Review whether each cited field
@@ -73,3 +73,55 @@ lookup with unavailable and an empty references list, then with conflicting
 and two distinct snapshots for the same key with different values. Check
 that neither run selects an authoritative value and both conflicting sources
 are cited. Keep these checks separate from the five benchmark scores.
+
+## Detect failures
+
+Run from the repository root. Supply the blinded graph export and the matching
+Step 2 JSONL from the same export. Use a fresh output prefix for each run.
+
+```sh
+graphs=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m failure_detection.detection \
+  "$graphs/cases.json" "$graphs/expectations.jsonl" "$graphs/detection"
+```
+
+The command produces JSONL and an indented `.pretty.json` array. Case IDs must
+match exactly once. Each valid input gets one paid request. Check `evaluation_error`
+before consuming a row. Older rows remain readable with ExpectationSet and
+FindingSet. Rerun Step 2 before detection if the old rows lack explanations.
+
+### Inspect judgments
+
+Step 2 requires a justification and confidence for each expectation. Review
+`evidence_refs`, `contradictory_evidence` and `missing_information` alongside
+the explanation. Confidence describes the model's assessment, with no calibration.
+
+Step 3 indexes observed calls, results, draft inputs, drafts and reviews by
+node ID. Missing or empty draft inputs also require accuracy and grounding
+checks. The inventory checks coverage of these captured boundaries. The model
+can add judgments for other obligations. Every judgment carries a comparison
+basis, local target, observation, decision, justification, confidence and citations.
+A local target may differ from the task expectation when an upstream fact is wrong.
+
+| Decision | Meaning | Saved finding |
+| --- | --- | --- |
+| PASS | Evidence supports compliance | None |
+| SKIP | Comparison does not apply | None |
+| FAIL | Evidence establishes a discrepancy | detected |
+| GAP | Evidence is insufficient or conflicting | unresolved |
+
+The model chooses the decision. Python projects findings from FAIL and GAP
+and verifies their links by `judgment_id`. A finding retains the linked task
+expectation's value. Inspect its judgment for the local comparison values.
+The full result keeps PASS and SKIP records even when findings are empty.
+Neither stage determines overall task success.
+
+For separate uncertainty trials, copy a turn with an incorrect tool result and
+use the two Step 2 reference variants with their matching expectations. For
+handoff trials, copy a clean turn and reuse its Step 2 expectations. In one copy
+remove the downstream tool_inputs field and tool_output_to_model edge. In another
+set the captured tool input content to an empty string. Give each copy a unique
+opaque ID in both files and run the same command with the variant paths.
+Keep the private answer key outside this process. Compare detected category sets
+per turn only after evaluation. Inspect field support separately from citation
+resolution. These checks do not measure task outcomes or establish causation.

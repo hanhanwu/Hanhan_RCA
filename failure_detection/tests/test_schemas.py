@@ -152,3 +152,21 @@ def test_catalog_expectation_requires_available_snapshot(data, case):
     case["reference"]["status"] = "unavailable"
     with pytest.raises(ValueError, match="available snapshot"):
         result.validate_evidence(case)
+
+
+def test_judgment_projection(data):
+    from failure_detection.schemas import FindingSet, JudgmentResponse
+
+    response = JudgmentResponse(judgments=[dict(
+        judgment_id="j1", expectation_id="e1", category="generation",
+        decision="FAIL", justification="Draft contradicts input", comparison_basis="input",
+        expected_value="Thursday", observed_value="Friday", confidence="high",
+        supporting_evidence=[NodeReference(node_id="n6", field_path="drafts[0]")])])
+    expectations = DetectionResult.model_validate(data).expectations
+    findings = response.project(expectations)
+    result = FindingSet(expectations=expectations, judgments=response.judgments, findings=findings)
+    assert result.findings[0].judgment_id == "j1"
+    payload = result.model_dump()
+    payload["judgments"][0]["decision"] = "PASS"
+    with pytest.raises(ValidationError, match="disagree"):
+        FindingSet.model_validate(payload)

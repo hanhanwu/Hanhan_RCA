@@ -26,7 +26,7 @@ def client_for(items):
 
 
 def intent(node="n1"):
-    return dict(expectation_id="e1", subject="item", description="Find A", expected_value="A",
+    return dict(expectation_id="e1", subject="item", description="Find A", justification="User specified A", confidence="high", expected_value="A",
                 source_type="user_intent", status="established",
                 evidence_refs=[dict(source_type="execution_node", node_id=node, field_path="content")])
 
@@ -49,7 +49,7 @@ def test_reference_gap(case, status):
     case["reference"] = {"status": status, "references": records if status == "conflicting" else []}
     refs = [dict(source_type="external_reference", reference_key="item", version=r["version"],
                  snapshot=r["snapshot"], field_path="value") for r in case["reference"]["references"]]
-    item = dict(expectation_id="e2", subject="value", description="Check value",
+    item = dict(expectation_id="e2", subject="value", description="Check value", justification="No unique source", confidence="low",
                 status=status, evidence_refs=refs, source_type="authoritative_reference",
                 missing_information=["No unique value"])
     assert extract(case, client_for([item]))["expectations"][0]["expected_value"] is None
@@ -85,3 +85,16 @@ def test_truncated_response_and_ambiguous_ids(case):
     case["graph"]["nodes"][1]["id"] = "n1"
     assert "evaluation_error" in extract(case, client)
     client.complete.assert_called_once()
+
+
+@pytest.mark.parametrize("field", ["justification", "confidence"])
+def test_require_explanation(case, field):
+    item = intent()
+    del item[field]
+    assert "evaluation_error" in extract(case, client_for([item]))
+
+
+def test_validate_opposing_citation(case):
+    item = intent()
+    item["contradictory_evidence"] = intent("unknown")["evidence_refs"]
+    assert "evaluation_error" in extract(case, client_for([item]))

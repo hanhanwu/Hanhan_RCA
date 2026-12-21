@@ -63,6 +63,9 @@ class Expectation(Contract):
     expected_value: JsonValue = None
     source_type: Literal["user_intent", "instruction", "business_rule", "tool_contract",
                          "state_transition", "authoritative_reference"]
+    justification: Text | None = None
+    confidence: Literal["high", "medium", "low"] | None = None
+    contradictory_evidence: list[EvidenceReference] = Field(default_factory=list)
     evidence_refs: list[EvidenceReference] = Field(default_factory=list)
     status: Literal["established", "conflicting", "unavailable"]
     missing_information: list[Text] = Field(default_factory=list)
@@ -79,6 +82,7 @@ class Expectation(Contract):
 
 class Finding(Contract):
     finding_id: Text
+    judgment_id: Text | None = None
     category: Category
     expectation_id: Text
     description: Text
@@ -129,6 +133,7 @@ class ExpectationSet(Contract):
     def citations(self):
         for expectation in self.expectations:
             yield from expectation.evidence_refs
+            yield from expectation.contradictory_evidence
 
     def validate_evidence(self, case: dict) -> None:
         """Missing records are allowed. Only claimed links must resolve."""
@@ -172,21 +177,95 @@ class ExpectationSet(Contract):
                     raise ValueError(f"Unknown field {ref.field_path}") from exc
 
 
-class DetectionResult(ExpectationSet):
-    """One complete assessment with local identifiers scoped to a single execution."""
+class ExplainedExpectations(ExpectationSet):
+    """Require explanations on new runs while keeping historical rows readable."""
+
+    @model_validator(mode="after")
+    def explained(self):
+        if not self.expectations:
+            raise ValueError("Empty extraction")
+        for item in self.expectations:
+            if not item.justification or not item.confidence:
+                raise ValueError("Missing expectation explanation")
+            if item.status != "established" and not item.missing_information:
+                raise ValueError("Unresolved expectation needs a gap")
+        return self
+
+
+class Judgment(Contract):
+    judgment_id: Text
+    expectation_id: Text
+    category: Category
+    comparison_basis: Text
+    expected_value: JsonValue
+    observed_value: JsonValue
+    decision: Literal["PASS", "FAIL", "SKIP", "GAP"]
+    justification: Text
+    confidence: Literal["high", "medium", "low"]
+    impact: Literal["intermediate", "user_visible", "unknown"] = "unknown"
+    supporting_evidence: list[EvidenceReference] = Field(min_length=1)
+    contradictory_evidence: list[EvidenceReference] = Field(default_factory=list)
+    missing_information: list[Text] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_decision(self):
+        check_metadata(self.expected_value)
+        check_metadata(self.observed_value)
+        if self.decision == "GAP" and not self.missing_information:
+            raise ValueError("GAP requires missing information")
+        return self
+
+    def finding(self, expectation):
+        """Project the model's decision without reassessing it."""
+        if self.decision in ("PASS", "SKIP"):
+            return None
+        return Finding(
+            finding_id=f"finding-{self.judgment_id}", judgment_id=self.judgment_id,
+            expectation_id=self.expectation_id, category=self.category,
+            status="detected" if self.decision == "FAIL" else "unresolved",
+            description=self.justification, expected_value=expectation.expected_value,
+            observed_value=self.observed_value, confidence=self.confidence, impact=self.impact,
+            supporting_evidence=self.supporting_evidence,
+            contradictory_evidence=self.contradictory_evidence,
+            missing_information=self.missing_information,
+        )
+
+
+class JudgmentResponse(Contract):
+    judgments: list[Judgment] = Field(min_length=1)
+
+    def project(self, expectations):
+        by_id = {e.expectation_id: e for e in expectations}
+        findings = []
+        for item in self.judgments:
+            if item.expectation_id not in by_id:
+                raise ValueError("Unknown expectation ID")
+            finding = item.finding(by_id[item.expectation_id])
+            if finding:
+                findings.append(finding)
+        return findings
+
+
+class FindingSet(ExpectationSet):
+    """Step 3 links observed discrepancies to the supplied expectations."""
 
     findings: list[Finding]
-    assessment: TaskAssessment
+    judgments: list[Judgment] | None = None
 
     @model_validator(mode="after")
     def check_links(self):
         expectations = {e.expectation_id: e for e in self.expectations}
+        if self.judgments is not None:
+            response = JudgmentResponse(judgments=self.judgments)
+            if len({j.judgment_id for j in self.judgments}) != len(self.judgments):
+                raise ValueError("Duplicate judgment ID")
+            if response.project(self.expectations) != self.findings:
+                raise ValueError("Findings disagree with judgments")
+        elif any(f.judgment_id for f in self.findings):
+            raise ValueError("Missing linked judgments")
         ids = {f.finding_id for f in self.findings}
         if len(ids) != len(self.findings):
             raise ValueError("Duplicate expectation or finding ID")
-        linked = self.assessment.finding_ids
-        if ids != set(linked) or len(ids) != len(linked):
-            raise ValueError("Assessment must link every finding exactly once")
         for finding in self.findings:
             expectation = expectations.get(finding.expectation_id)
             if expectation is None:
@@ -195,6 +274,29 @@ class DetectionResult(ExpectationSet):
                 raise ValueError("Detection requires an established expectation")
             if finding.expected_value is not None and finding.expected_value != expectation.expected_value:
                 raise ValueError("Finding disagrees with its expectation")
+        return self
+
+    def citations(self):
+        yield from super().citations()
+        for judgment in self.judgments or []:
+            yield from judgment.supporting_evidence
+            yield from judgment.contradictory_evidence
+        for finding in self.findings:
+            yield from finding.supporting_evidence
+            yield from finding.contradictory_evidence
+
+
+class DetectionResult(FindingSet):
+    """One complete assessment with local identifiers scoped to a single execution."""
+
+    assessment: TaskAssessment
+
+    @model_validator(mode="after")
+    def check_assessment(self):
+        ids = {f.finding_id for f in self.findings}
+        linked = self.assessment.finding_ids
+        if ids != set(linked) or len(ids) != len(linked):
+            raise ValueError("Assessment must link every finding exactly once")
         if self.assessment.outcome == "recovered" and not any(
             f.status == "detected" for f in self.findings
         ):
@@ -203,9 +305,6 @@ class DetectionResult(ExpectationSet):
 
     def citations(self):
         yield from super().citations()
-        for finding in self.findings:
-            yield from finding.supporting_evidence
-            yield from finding.contradictory_evidence
         yield from self.assessment.recovery_evidence
 
     def prediction(self, case: dict) -> dict:

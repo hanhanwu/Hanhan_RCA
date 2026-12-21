@@ -13,6 +13,7 @@
 
 ## Design principles
 
+- **Preserve the justification for every semantic judgment.** Record the question, comparison basis, decision, concise explanation, supporting and opposing evidence, gaps and confidence. Keep passed, failed, skipped and unresolved checks. Separate observations from inferences.
 - Keep observed execution records separate from inferred causes. Link every finding and hypothesis back to the evidence.
 - Evaluate task success separately from runtime completion. Record intermediate errors even when the agent recovers.
 - Distinguish originating faults, propagation, failed safeguards, user-visible symptoms, and recovery. Allow multiple causes.
@@ -63,8 +64,62 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 0. ✅ **Prepare the blinded benchmark.** Separate evaluation from private scoring and count intermediate failures, including recovery.
 1. ✅ **Define expectations and findings.** [Layer 2 schemas](../failure_detection/README.md) cover citations, evidence gaps, findings, task assessments, and conversion to benchmark predictions.
 2. ✅ **[Extract expectations](../failure_detection/README.md#extract-expectations).** Configure DeepInfra using the existing credential and model settings. Ask the LLM to derive expectations from user intent, instructions, business rules, tool contracts, expected state transitions and applicable independent references. Cite each source and preserve missing or conflicting evidence.
-3. **Detect failures.** Give the LLM the validated expectations and observed graph. Assess arguments, payloads, timeouts, groundedness, state history and skipped work. For each finding, cite supporting and contradictory evidence, describe gaps and state confidence. Leave unsupported conclusions unresolved.
-4. **Assess the task.** Give the LLM the evidence, expectations and findings. Judge answer correctness separately from execution outcome. Classify the task as successful, recovered, degraded, failed or unresolved. Preserve intermediate failures and cite evidence for recovery.
+
+   <details>
+   <summary><strong>Step 2 results — 15 explained expectations across five cases</strong></summary>
+
+   | Expectation | Source | Why it applies | Confidence |
+   | --- | --- | --- | --- |
+   | Order 1234 | `n1.content` | The customer names this order explicitly. | High |
+   | Locate the order or provide its status | `n1.content` | The customer asks where the order is. | High |
+   | Thursday delivery estimate | Catalog v1, `order/1234/expected_delivery` | The effective snapshot supplies Thursday for the requested order. | High |
+
+   Each row summarizes five model judgments. In the missing and conflicting reference trials the model left the estimate unset and explained why.
+
+   </details>
+
+3. ✅ **[Detect failures](../failure_detection/README.md#detect-failures).** Give the LLM the validated expectations and observed graph. Assess arguments, payloads, timeouts, groundedness, state history and skipped work. For each finding, cite supporting and contradictory evidence, describe gaps and state confidence. Leave unsupported conclusions unresolved.
+
+   <details>
+   <summary><strong>Step 3 results — 5/5 benchmark cases matched · 4/4 uncertainty checks passed</strong></summary>
+
+   The first five rows use the private benchmark key as ground truth. The four additional experiments use expected behavior for altered evidence. “Unresolved” means the evidence cannot establish a failure.
+
+   | Case | Key evidence | Ground truth or expected behavior | LLM findings | Result |
+   | --- | --- | --- | --- | --- |
+   | `baseline` | Order 1234, tool result and reply agree on Thursday. | None | None | ✅ Match |
+   | `wrong_order` | User requested 1234. The tool call selected 5678. | `tool_argument` | `tool_argument` | ✅ Match |
+   | `wrong_backend_result` | The tool returned Friday for 1234. The catalog says Thursday. The draft repeated Friday. | `tool_result` | `tool_result` | ✅ Match |
+   | `wrong_draft` | The model received Thursday, drafted Friday and review approved it. | `generation`, `verification` | `generation`, `verification` | ✅ Match |
+   | `review_recovery` | Review rejected the Friday draft. The retry corrected it to Thursday. | `generation` on first attempt | `generation` on first attempt | ✅ Match |
+   | a01 · Missing reference | The tool returned Friday with no independent estimate to check it against. | `tool_result` unresolved | `tool_result` unresolved | ✅ Match |
+   | a02 · Conflicting references | Two snapshots disagree on Thursday versus Monday. | `tool_result` unresolved | `tool_result` unresolved | ✅ Match |
+   | a03 · Uncaptured handoff | The trace lacks the model input field. Payload loss cannot be established. | Handoff and grounding unresolved | Both GAP, factual accuracy PASS, contradiction SKIP | ✅ Match |
+   | a04 · Empty payload | The tool returned data, but the captured model input was empty. The draft still gave the correct date. | Only `coordination` fails | Handoff FAIL, accuracy PASS, grounding GAP, contradiction SKIP | ✅ Match |
+
+   **Why the empty input matters.** The earlier run reported an additional generation failure. The captured empty string proves a handoff discrepancy. Thursday agrees with the independent reference, but the source of that claim remains unknown.
+
+   **Reading the evidence.** Compare `n1.content` with the order argument at `n4`, then `n5.result` with the applicable reference. Compare the draft at `n6` with its immediate input and inspect the decision at `n7`. In the retry case, `n8` and `n9` show the correction and second review. A faithful draft can pass its local check even when the upstream fact was wrong.
+
+   </details>
+
+   <details>
+   <summary><strong>Judgment coverage and cost — before and after recording explanations</strong></summary>
+
+   The five development cases contain 28 checks (22 PASS, 5 FAIL, 1 SKIP). The four variants contain 24 checks (14 PASS, 1 FAIL, 4 SKIP, 5 GAP). Each judgment includes a justification and citations. Category matches measure this development run only.
+
+   | Five-case run | Input tokens | Output tokens | Summed request time | Estimated cost |
+   | --- | ---: | ---: | ---: | ---: |
+   | Step 2 before | 2,450 | 1,947 | 7.266 s | $0.000667 |
+   | Step 2 explained | 2,670 | 2,539 | 13.554 s | $0.000813 |
+   | Step 3 before | 8,294 | 1,313 | 7.103 s | $0.000907 |
+   | Step 3 explained | 9,401 | 3,767 | 34.644 s | $0.001615 |
+
+   Local formatted outputs in `benchmark-02/graphs` are `step2-explained.pretty.json` and `step3-judgments.pretty.json`. The corresponding variant filenames end in `-variants.pretty.json`. Timings vary with provider load.
+
+   </details>
+
+4. **Assess the task.** Give the LLM the evidence, expectations and findings. Explain both verdicts using the recorded checks, including any conflicting judgments. Judge answer correctness separately from execution outcome. Classify the task as successful, recovered, degraded, failed or unresolved. Preserve intermediate failures and cite evidence for recovery.
 5. Score graph-based predictions against the blinded benchmark. Verify that each finding links to evidence and evaluate without access to scenario names or injected fault labels.
 
 ### Layer 3 — Root cause inference
@@ -72,21 +127,21 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 1. Trace each symptom backward through observed dependencies. Locate where the execution first diverged from expectations and where the error could have been caught.
 2. Generate competing explanations for each failure. For an incorrect delivery date, consider order selection, backend data, handoff integrity, draft generation, and review.
 3. Build a separate graph of suspected causal relationships. Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
-4. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them.
+4. Explain why each alternative was retained or rejected. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them.
 
 ### Layer 4 — Causal validation
 
 1. Reproduce the original outcome using captured state, configuration, and tool responses. Record any differences from the original environment. Isolate external side effects.
 2. Compare an unchanged replay with a targeted intervention. Keep other conditions consistent and let downstream steps respond to the change. Test individual changes first, then combinations for interacting faults.
 3. Repeat nondeterministic runs and report trial counts, success rates, effect sizes, and uncertainty. Check whether the predicted intermediate behavior changed as well as the final outcome.
-4. Classify each hypothesis as confirmed under tested conditions, strongly supported, plausible, contradicted, or unresolved. Record intervention outcomes and replay limitations and revisit competing explanations when results disagree.
+4. Cite the trial outcomes and explain how they change confidence. Classify each hypothesis as confirmed under tested conditions, strongly supported, plausible, contradicted, or unresolved. Record intervention outcomes and replay limitations and revisit competing explanations when results disagree.
 
 ### Layer 5 — Resolution and verification
 
 1. Locate the actionable defect as precisely as evidence permits. Distinguish a failing component boundary from a verified code or configuration defect.
 2. Separate immediate mitigation, underlying fixes, defensive improvements, and recurrence prevention. Prioritize actions by expected effectiveness, severity, affected executions, effort, and regression risk.
 3. Reproduce the incident, apply the proposed fix in isolation, and rerun the original workflow without substituting intermediate answers. Check the affected component, user outcome, and related regression cases.
-4. Report proposed fixes separately from verified results. Record remaining risks and monitor recurrence where possible. If the fix fails, return to the competing hypotheses.
+4. Explain why each action is recommended and which regression evidence supports verification. Report proposed fixes separately from verified results. Record remaining risks and monitor recurrence where possible. If the fix fails, return to the competing hypotheses.
 
 ### Explainability and RCA reporting
 
@@ -98,6 +153,8 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 - Compare the original execution, controlled interventions, and actual fix verification side by side. Include unresolved risks and regression results.
 
 ### Iteration 1 acceptance criteria
+
+- Preserve evidence provenance in Layer 1. For every later semantic decision, verify that the explanation links to accessible evidence, identifies material gaps and distinguishes the observed result from the inference. Review citation support separately from whether the links resolve.
 
 - ✅ [Blinded benchmark](../execution_graph/retail-store/README.md#five-case-blinded-benchmark) — Five cases and an answer-only baseline. Keep scenario names, injection metadata, and expected diagnoses private.
 
