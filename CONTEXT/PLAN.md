@@ -236,7 +236,26 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
 ### Layer 3 — Root cause inference
 
-1. Trace each symptom backward through observed dependencies. Locate where the execution first diverged from expectations and where the error could have been caught.
+1. ✅ **[Trace each symptom backward](../root_cause_inference/README.md)** through observed dependencies. Locate where the execution first diverged from expectations and where the error could have been caught.
+
+   <details>
+   <summary><strong>Step 1 results — consistent across five saved runs per case</strong></summary>
+
+   | Case | First observed divergence | Observed agent's review behavior |
+   | --- | --- | --- |
+   | baseline | None | No failure to investigate |
+   | wrong_order | `n2` requested 5678 instead of 1234. The value persisted through dispatch at `n4`. | `n7` checked draft fidelity. An entity check is unestablished. |
+   | wrong_backend_result | `n5` returned Friday instead of Thursday. | `n7` accepted a faithful draft. Access to the catalog is unestablished. |
+   | wrong_draft | `n6` changed Thursday to Friday. | `n7` missed the discrepancy. |
+   | review_recovery | `n6` changed Thursday to Friday. | `n7` caught it. The corrected retry passed at `n9`. |
+   | a01–a02 | No established divergence with missing or conflicting references | Local review cannot verify factual accuracy. |
+   | a03 | Missing capture leaves the handoff unresolved. | Insufficient input evidence |
+   | a04 | `n6` captured empty content after a nonempty result. | Insufficient evidence to assess draft grounding |
+
+   These are observations from 45 saved turns. Causal explanations remain open.
+
+   </details>
+
 2. Generate competing explanations for each failure. For an incorrect delivery date, consider order selection, backend data, handoff integrity, draft generation, and review.
 3. Build a separate graph of suspected causal relationships. Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
 4. Explain why each alternative was retained or rejected. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them.
