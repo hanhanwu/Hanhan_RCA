@@ -140,3 +140,18 @@ def test_review_abstains_without_authority(status):
     assert answer_only(case)["correct"] is None
     row = next(review_rows(case))
     assert row[5] == row[-1] == "Unknown"
+
+
+def test_private_criteria_coverage():
+    from tests.private_criteria import targets
+
+    key = {str(i): dict(scenario=name, outcome=outcome, faults=faults)
+           for i, (name, (outcome, faults)) in enumerate(EXPECTED.items())}
+    rubric = targets(key)
+    assert sum(len(rubric[k]["checks"]) for k in key) == 28
+    assert sum(len(v["checks"]) for k, v in rubric.items() if k not in key) == 24
+    assert rubric["a03"]["checks"]["n6-coordination"] == "GAP"
+    assert rubric["a04"]["checks"]["n6-coordination"] == "FAIL"
+    assert rubric["a01"]["correct"] is None
+    with pytest.raises(ValueError):
+        targets({})

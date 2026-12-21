@@ -161,3 +161,28 @@ confidence, supporting and opposing citations, relevant IDs and gaps.
 Inspect `recovery_evidence` for the error, intervention, corrected attempt and
 final reply. Validation checks record existence and links. Review semantic
 support independently. The private key is only used after inference.
+
+## Evaluate the frozen pipeline
+
+Read the [scoring protocol](EVALUATION.md) before starting. The first command
+below makes up to 180 paid calls with six concurrent turns. Choose a fresh output
+directory. Set `REVIEWER_MODEL` to a DeepInfra model ID to use a different model
+for explanation review. It defaults to `LLM_MODEL`. The second command runs offline
+and is safe to repeat on a completed export.
+
+```sh
+benchmark=execution_graph/retail-store/parlant-data/benchmark-02
+output="$benchmark/step5"
+execution_graph/.venv/bin/python -m failure_detection.evaluation "$benchmark/graphs" "$output"
+PYTHONPATH=execution_graph/retail-store execution_graph/.venv/bin/python \
+  -m tests.blinded_benchmark --score-trials "$benchmark" "$output"
+```
+
+The blinded runner writes `manifest.json` and `runs.jsonl`. Scoring verifies
+the graph file hashes, revalidates stored judgments, citations and verdicts,
+checks upstream records for changes and joins the private targets. It writes
+`run-1.pretty.json` through `run-5.pretty.json`, plus `private/report.md` and
+`private/report.json`. Keep the private reports and key out of future model inputs.
+The rubric uses local IDs for this fixture. Revisit those IDs and the evidence
+conditions before evaluating a different export. Review calls are separate from
+assessment calls and cannot change the agent verdicts.

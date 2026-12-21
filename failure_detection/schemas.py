@@ -378,3 +378,24 @@ class AssessedTurn(DetectionResult):
         for verdict in (self.assessment.answer, self.assessment.execution):
             yield from verdict.supporting_evidence
             yield from verdict.contradictory_evidence
+
+
+class ReviewDecision(Contract):
+    passed: Annotated[bool, Field(strict=True)]
+    justification: Text
+    node_ids: list[Text] = Field(min_length=1)
+
+
+class ExplanationReview(Contract):
+    evidence_support: ReviewDecision
+    logic: ReviewDecision
+    completeness: ReviewDecision
+    contradictions: ReviewDecision
+    groundedness: ReviewDecision
+    traceability: ReviewDecision
+
+    def validate_nodes(self, case):
+        ids = {n["id"] for n in case["graph"]["nodes"]}
+        for name in type(self).model_fields:
+            if not set(getattr(self, name).node_ids) <= ids:
+                raise ValueError("Unknown reviewer citation")

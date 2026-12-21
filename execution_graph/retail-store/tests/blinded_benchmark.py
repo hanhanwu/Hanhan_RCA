@@ -190,10 +190,26 @@ def build(bundle, output):
     (output / "private/review.md").write_text(report(answers, graphs, predictions, key, counts))
 
 
+def score_trials(bundle, output):
+    """Offline entry point. Only join the private labels after blinded inference."""
+    from failure_detection.evaluation_report import score_directory
+    from tests.private_criteria import TRIALS, targets
+
+    key = json.loads((bundle / "private/key.json").read_text())
+    answers = json.loads((bundle / "answers/cases.json").read_text())
+    baseline = score({uid: answer_only(case) for uid, case in answers.items()}, key)
+    return score_directory(bundle, output, key, targets(key), TRIALS, baseline, score)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--score-trials", action="store_true")
     args = parser.parse_args()
+    if args.score_trials:
+        score_trials(args.bundle, args.output)
+        print(args.output / "private/report.md")
+        raise SystemExit
     build(args.bundle, args.output)
     print(args.output / "private/review.md")

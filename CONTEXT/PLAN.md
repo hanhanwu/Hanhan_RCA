@@ -155,7 +155,84 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    </details>
 
-5. Score graph-based predictions against the blinded benchmark. Verify that each finding links to evidence and evaluate without access to scenario names or injected fault labels.
+5. ✅ **[Score graph-based predictions](../failure_detection/README.md#evaluate-the-frozen-pipeline).** Keep the private key outside all model calls. Score decisions against the [fixture criteria](../execution_graph/retail-store/tests/private_criteria.py) and report explanation quality separately.
+
+   <details>
+   <summary><strong>Step 5 scorecard — five frozen runs · 25 benchmark turns · 20 variant turns</strong></summary>
+
+   | Metric | Answer-only baseline | Layer 2 |
+   | --- | ---: | ---: |
+   | Answer correctness | 5/5 | 25/25 |
+   | Execution outcome | 3/5 | 25/25 |
+   | Recovery recognition | 0/1 | 5/5 |
+   | Intermediate failures detected | — | 20/20 |
+   | Exact category sets | — | 25/25 |
+   | Category precision / recall / F1 | — | 100% / 100% / 100% |
+   | Clean-case false positives | — | 0/5 |
+   | Benchmark judgments | — | 140/140 |
+   | Variant judgments | — | 120/120 |
+   | Variant turns matching all targets | — | 20/20 |
+   | Pairwise agreement, target ≥95% | — | 90/90 |
+   | Evaluation errors | — | 0/180 calls |
+
+   Each case has ten pairs of runs. Agreement requires identical check decisions, category sets and both task verdicts. All 1,143 citation occurrences resolved, including repeated references. These five development cases and four variants were used in prompt refinement. The repetitions estimate stability on the same inputs. Held-out performance remains unknown.
+
+   </details>
+
+   <details>
+   <summary><strong>Ground truth and observed results — all five trials matched for each case</strong></summary>
+
+   | Case | Expected answer / outcome | Observed answer / outcome | Expected and detected failures | Checks matched |
+   | --- | --- | --- | --- | ---: |
+   | baseline | Correct / successful | Correct / successful | None | 25/25 |
+   | wrong_order | Incorrect / failed | Incorrect / failed | Tool argument | 25/25 |
+   | wrong_backend_result | Incorrect / failed | Incorrect / failed | Tool result | 25/25 |
+   | wrong_draft | Incorrect / failed | Incorrect / failed | Generation and verification | 25/25 |
+   | review_recovery | Correct / recovered | Correct / recovered | Initial generation | 40/40 |
+   | a01 · Missing reference | Unknown / unresolved | Unknown / unresolved | None confirmed | 25/25 |
+   | a02 · Conflicting references | Unknown / unresolved | Unknown / unresolved | None confirmed | 25/25 |
+   | a03 · Uncaptured input | Correct / unresolved | Correct / unresolved | None confirmed | 35/35 |
+   | a04 · Empty input | Correct / degraded | Correct / degraded | Coordination | 35/35 |
+
+   </details>
+
+   <details>
+   <summary><strong>Explanation review — 39/45 turns passed all six criteria</strong></summary>
+
+   The reviewer used a fresh call with the same DeepInfra model as the evaluator. It saw blinded records and conclusions. It had no key. These scores reflect model judgments and may share evaluator biases.
+
+   | Criterion | Benchmark | Variants |
+   | --- | ---: | ---: |
+   | Evidence support | 25/25 | 20/20 |
+   | Logical correctness | 24/25 | 18/20 |
+   | Completeness | 24/25 | 15/20 |
+   | Contradiction handling | 25/25 | 16/20 |
+   | Groundedness | 25/25 | 15/20 |
+   | Traceability | 25/25 | 20/20 |
+
+   **Inspection of the 18 flags across six turns**
+
+   - **Empty input, trials 1–4.** The reviewer often treated the routing edge as proof that the model received the full result. The [graph builder](../execution_graph/retail-store/execution_graph.py) links the call ID and timing without comparing payloads. The observed empty string supports a discrepancy. The explanations should explicitly reconcile that string with the routing edge and leave the cause open.
+   - **Uncaptured input, trial 5.** The result at n5 independently corroborates Thursday. It cannot establish what reached n6. The assessment correctly leaves grounding unresolved.
+   - **Wrong order, trial 3.** The reviewer expected downstream checks to detect the identity mismatch again. The rubric checks local fidelity separately. The coordination explanation should explicitly identify 5678 as the selected order and 1234 as the requested one.
+
+   The original reviewer scores and reasons are preserved.
+
+   </details>
+
+   <details>
+   <summary><strong>Cost and performance — 180 calls · estimated $0.053210</strong></summary>
+
+   | Stage | Calls | Input tokens | Output tokens | Summed seconds | Estimated USD |
+   | --- | ---: | ---: | ---: | ---: | ---: |
+   | Expectations | 45 | 23,970 | 22,920 | 89.612 | 0.006958 |
+   | Detection | 45 | 84,257 | 35,817 | 129.607 | 0.012837 |
+   | Assessment | 45 | 140,294 | 27,740 | 108.966 | 0.015930 |
+   | Review | 45 | 151,832 | 21,855 | 104.253 | 0.017484 |
+
+   Requests overlapped across six workers. The [protocol](../failure_detection/EVALUATION.md) defines the denominators. Local results are in `benchmark-02/step5/private/report.md` and `report.json`. The five formatted run files contain full evidence citations and explanations.
+
+   </details>
 
 ### Layer 3 — Root cause inference
 
@@ -219,7 +296,7 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 
   </details>
 
-- [ ] Score graph-based diagnosis using the same cases, criteria, and references.
+- [x] Score Layer 2 graph-based detection using the same cases, criteria, and references. Root cause localization remains a Layer 3 target.
 
 | Scoring case | Expected localization | Verification target |
 | --- | --- | --- |
@@ -243,6 +320,10 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 ### Benchmark expansion
 
 Extend the benchmark to the six remaining retail scenarios. Hold out variations in wording, values, and execution paths. Add interacting faults, incomplete evidence, unscripted model failures, multi-agent workflows, other frameworks, and independently investigated real incidents. Keep related variants together when splitting development and evaluation data to avoid leakage.
+
+### Layer 2 — Explanation quality
+
+- [ ] Tell evaluators and reviewers what each graph edge can and cannot establish. Require explanations to address conflicting evidence. Test on held-out cases with a different reviewer model.
 
 ### Layer 3 — Method comparison
 
