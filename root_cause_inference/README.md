@@ -36,3 +36,32 @@ A turn with invalid evidence has an evaluation error. A clean turn has no traces
 
 Step 1 localizes observed deviations. Competing explanations, suspected causal
 edges and hypothesis ranking belong to Steps 2–4.
+
+## Step 2 — Competing explanations
+
+Use the same blinded graph, Step 4 assessment and saved Step 1 trace. Configure
+DeepInfra as described in the [Layer 2 README](../failure_detection/README.md#extract-expectations).
+Choose fresh output prefixes. Each command writes JSONL and formatted JSON.
+
+```sh
+g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m root_cause_inference.hypotheses \
+  "$g/cases.json" "$g/step4-assessments.jsonl" "$g/layer3-step1.jsonl" "$g/layer3-step2"
+execution_graph/.venv/bin/python -m root_cause_inference.hypotheses \
+  "$g/step3-variant-cases.json" "$g/step4-variants.jsonl" "$g/layer3-step1-variants.jsonl" "$g/layer3-step2-variants"
+```
+
+The runner rebuilds each trace and checks that it matches the input. A successful
+turn without symptoms returns `no_symptoms` locally. Each other valid turn makes
+one model call, including recovered failures and unresolved evidence gaps.
+The model sees no private key, case ID or scoring report.
+
+Read each hypothesis together with its explanation, supporting and opposing
+citations, missing information and links to the original findings. Order carries
+no priority. An alternative can be contradicted by the available evidence. A
+gap may admit benign explanations. Candidate mechanisms remain conjectures.
+
+The validator requires two or more distinct claims per finding, resolves citations
+against that turn's graph and catalog, and rejects duplicate IDs and normalized
+claim text. Semantic overlap and evidentiary relevance still require review.
+Invalid output is recorded as `evaluation_error` and the command exits nonzero.

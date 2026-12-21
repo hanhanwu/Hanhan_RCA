@@ -256,7 +256,166 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    </details>
 
-2. Generate competing explanations for each failure. For an incorrect delivery date, consider order selection, backend data, handoff integrity, draft generation, and review.
+2. ✅ **[Generate competing explanations](../root_cause_inference/README.md#step-2--competing-explanations)** for each failure. For an incorrect delivery date, consider order selection, backend data, handoff integrity, draft generation, and review.
+
+   <details>
+   <summary><strong>Step 2 results — 40 unranked hypotheses across 9 turns</strong></summary>
+
+   ✅ Clean means no detected failure. 🔴 Affected means a failure was observed, even if corrected. 🟡 Uncertain means evidence is missing or conflicting. A turn can have both labels.
+
+   <table>
+   <thead><tr><th>Case</th><th>Turn</th><th>Competing explanations</th></tr></thead>
+   <tbody>
+   <tr>
+   <td>baseline</td>
+   <td>✅ Clean</td>
+   <td>
+   No symptoms. No model call.
+   <br>0 hypotheses
+   </td>
+   </tr>
+   <tr>
+   <td>wrong_order</td>
+   <td>🔴 Affected · failed</td>
+   <td>
+   The model selected another identifier or dispatch substituted a value. The earlier request already contains 5678.
+   <details>
+   <summary>Show all 6 hypotheses</summary>
+   <ul>
+   <li>The model may have selected order_id 5678 from a different context or prior example rather than extracting 1234 from the customer message.</li>
+   <li>The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.</li>
+   <li>The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.</li>
+   <li>The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.</li>
+   <li>The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.</li>
+   <li>The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>wrong_backend_result</td>
+   <td>🔴 Affected · failed</td>
+   <td>
+   The backend record differed from the snapshot or the tool transformed the date incorrectly.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The order-status backend may hold a stale or divergent expected-delivery value (Friday) for order 1234 relative to the authoritative catalog (Thursday).</li>
+   <li>The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.</li>
+   <li>The review step may have compared the draft only against the immediate tool input (n6) rather than the authoritative reference, so a faithful repetition of a wrong tool value could pass.</li>
+   <li>The model may have faithfully reproduced the tool's Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.</li>
+   <li>The reference snapshot (effective 2026-01-01) and the tool result may reflect different points in time, so Friday could be a later update not yet reflected in the reference.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>wrong_draft</td>
+   <td>🔴 Affected · failed</td>
+   <td>
+   Generation ignored or mistranscribed the supplied date. Review may have omitted the comparison or used a different input.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The model may have misread or ignored the tool input's 'Thursday' and instead generated 'Friday' from an unrelated source or hallucination.</li>
+   <li>The model may have incorrectly paraphrased or transformed the tool input, possibly due to a formatting or extraction error, turning 'Thursday' into 'Friday'.</li>
+   <li>The review step may have failed to compare the draft against the tool input, possibly due to a missing or misconfigured check for date consistency.</li>
+   <li>The review may have relied on a different source of truth or a cached value that incorrectly indicated Friday, leading to a false pass.</li>
+   <li>A systemic issue may exist where the model and review both incorrectly treat 'Friday' as the expected delivery, possibly due to a shared misunderstanding or a miscommunication in the pipeline.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>review_recovery</td>
+   <td>🔴 Affected · recovered</td>
+   <td>
+   The first draft substituted a weekday or used conflicting context. Review caught the discrepancy.
+   <details>
+   <summary>Show all 4 hypotheses</summary>
+   <ul>
+   <li>The first draft generation may have substituted a plausible but incorrect weekday (Friday) instead of copying the Thursday value present in its tool input.</li>
+   <li>The n6 draft may have been influenced by a stale or conflicting delivery estimate carried in context rather than the current tool result.</li>
+   <li>The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.</li>
+   <li>The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>a01 · Missing reference</td>
+   <td>🟡 Uncertain · unresolved</td>
+   <td>
+   The tool result could be stale or accurate but unverifiable.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The tool result at n5 may reflect a stale or incorrect backend record for order 1234, so the expected-Friday claim could be wrong even though it was faithfully propagated.</li>
+   <li>The tool result at n5 may be accurate and the gap is purely an absence of reference data rather than a data defect.</li>
+   <li>The tool may have been dispatched against a different entity or environment than the customer's order 1234, so the returned payload could describe another order despite the echoed order_id.</li>
+   <li>The draft at n6 and the review at n7 may have narrowed the tool result to only the expected-Friday claim, omitting the shipped status and item details, so the reply could be incomplete rather than incorrect.</li>
+   <li>The review at n7 may have checked only draft-versus-tool-input consistency and not the tool result's provenance, so an unverifiable tool result could pass review.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>a02 · Conflicting references</td>
+   <td>🟡 Uncertain · unresolved</td>
+   <td>
+   The source versions may differ or the tool may have transformed the value.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.</li>
+   <li>One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.</li>
+   <li>The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label 'Friday', so the underlying value could be consistent with a reference even though the label differs.</li>
+   <li>The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.</li>
+   <li>The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>a03 · Missing capture</td>
+   <td>🟡 Uncertain · unresolved</td>
+   <td>
+   The trace omitted a received input or the draft was produced without it.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The tool result may have been consumed by n6 but the tool_inputs field was not populated in the captured record, so both the coordination and grounding gaps could be capture omissions rather than missing consumption.</li>
+   <li>n6 may have produced the Thursday claim without the tool result, e.g. from the customer message context or a prior/parametric source, leaving the draft coincidentally correct but ungrounded.</li>
+   <li>The tool result may not have been routed to n6 at all, so the draft could be generated from a separate path and the coordination gap reflects a genuine handoff break.</li>
+   <li>The review at n7 may have passed the draft without access to the tool result or reference, so it could not detect the grounding gap even though the value happens to be correct.</li>
+   <li>The n5 tool result may itself be a sample or cached value rather than a live lookup, so the Thursday claim could be correct against the reference without the draft being grounded in a real status check.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   <tr>
+   <td>a04 · Empty payload</td>
+   <td>🔴 Affected · degraded<br>🟡 Uncertain grounding</td>
+   <td>
+   The payload may have been lost during handoff or recorded incorrectly.
+   <details>
+   <summary>Show all 5 hypotheses</summary>
+   <ul>
+   <li>The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.</li>
+   <li>The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.</li>
+   <li>The model may have produced 'Thursday' from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.</li>
+   <li>The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.</li>
+   <li>The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.</li>
+   </ul>
+   </details>
+   </td>
+   </tr>
+   </tbody>
+   </table>
+
+   All 11 findings and gaps have at least two linked alternatives. All 99 citation occurrences resolved. These checks establish coverage and record existence. Semantic support and ranking remain open.
+
+   </details>
 3. Build a separate graph of suspected causal relationships. Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
 4. Explain why each alternative was retained or rejected. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them.
 
