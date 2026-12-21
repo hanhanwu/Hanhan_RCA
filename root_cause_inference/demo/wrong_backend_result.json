@@ -1,0 +1,614 @@
+{
+  "name": "wrong_backend_result",
+  "outcome": "failed",
+  "reference": {
+    "status": "available",
+    "references": [
+      {
+        "key": "order/1234/expected_delivery",
+        "source": "Retail demo order catalog",
+        "version": "1",
+        "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "value": "Thursday"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "layer": "workflow",
+      "record": {
+        "id": "n1",
+        "event": "retail.customer_message",
+        "content": "Where is my order 1234?"
+      }
+    },
+    {
+      "id": "n2",
+      "layer": "workflow",
+      "record": {
+        "id": "n2",
+        "event": "retail.llm.completion",
+        "requests": [
+          {
+            "call": "call1",
+            "arguments": {
+              "order_id": "1234"
+            },
+            "name": "check_order_status"
+          }
+        ],
+        "tool_inputs": [],
+        "drafts": []
+      }
+    },
+    {
+      "id": "n3",
+      "layer": "workflow",
+      "record": {
+        "id": "n3",
+        "event": "tool.requested",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n4",
+      "layer": "workflow",
+      "record": {
+        "id": "n4",
+        "event": "tool.called",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n5",
+      "layer": "workflow",
+      "record": {
+        "id": "n5",
+        "event": "tool.result",
+        "result": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.",
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n6",
+      "layer": "workflow",
+      "record": {
+        "id": "n6",
+        "event": "retail.llm.completion",
+        "requests": [],
+        "tool_inputs": [
+          {
+            "call": "call1",
+            "content": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          }
+        ],
+        "drafts": [
+          "Your order is expected Friday."
+        ]
+      }
+    },
+    {
+      "id": "n7",
+      "layer": "workflow",
+      "record": {
+        "id": "n7",
+        "event": "retail.message_reviewed",
+        "draft": "Your order is expected Friday.",
+        "passed": true,
+        "feedback": null
+      }
+    },
+    {
+      "id": "n8",
+      "layer": "workflow",
+      "record": {
+        "id": "n8",
+        "event": "retail.messages_emitted",
+        "messages": [
+          "Your order is expected Friday."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h1",
+      "layer": "hypothesis",
+      "role": "origin",
+      "summary": "If backend data is stale, n5 returns Friday instead of Thursday.",
+      "record": {
+        "hypothesis_id": "h1",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "component": "check_order_status backend data",
+        "hypothesis": "The order-status backend may hold a stale or divergent expected-delivery value (Friday) for order 1234 relative to the authoritative catalog (Thursday).",
+        "explanation": "The tool result at n5 reports Friday while the reference gives Thursday; the tool call arguments at n4 correctly used order_id 1234, so the discrepancy could originate in the data the backend returned rather than in argument selection. The reference snapshot is a separate source, so a data divergence between them is possible.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": "result"
+          },
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "field_path": "arguments.order_id"
+          }
+        ],
+        "missing_information": [
+          "The backend record for order 1234 that produced the n5 result is not captured.",
+          "Whether the backend and the reference catalog are intended to share the same delivery source is unknown."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h2",
+      "layer": "hypothesis",
+      "role": "origin",
+      "summary": "If formatting maps the date wrong, n5 shows Friday for Thursday.",
+      "record": {
+        "hypothesis_id": "h2",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "component": "tool result formatting/mapping",
+        "hypothesis": "The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.",
+        "explanation": "The n5 result bundles item, price, status and delivery; a transformation step could have shifted Thursday to Friday. The reference value is Thursday, and the n5 string is the only captured delivery value, so a formatting/mapping error is a possible mechanism. No intermediate raw backend payload is captured to confirm or refute.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": "result"
+          },
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": [
+          "No raw backend response prior to n5 formatting is captured.",
+          "The date format and timezone handling used by the tool are unknown."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h3",
+      "layer": "hypothesis",
+      "role": "safeguard",
+      "summary": "If review only checks the draft against tool input, Friday passes.",
+      "record": {
+        "hypothesis_id": "h3",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "component": "review safeguard (n7)",
+        "hypothesis": "The review step may have compared the draft only against the immediate tool input (n6) rather than the authoritative reference, so a faithful repetition of a wrong tool value could pass.",
+        "explanation": "The n7 review passed a draft that matches n5's Friday value; if the review's comparison basis is the immediate model input, the Thursday reference discrepancy would not be caught. This is consistent with the n7-verification judgment comparing review to immediate model input. It does not establish what the reviewer actually checked.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "field_path": "passed"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": "drafts"
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          }
+        ],
+        "missing_information": [
+          "The review's configured comparison basis and access to reference data are not captured.",
+          "Whether the review had visibility into n5 versus the reference is unknown."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h4",
+      "layer": "hypothesis",
+      "role": "propagation",
+      "summary": "If the model repeats tool input, the Friday error reaches the draft.",
+      "record": {
+        "hypothesis_id": "h4",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "component": "draft generation (n6)",
+        "hypothesis": "The model may have faithfully reproduced the tool's Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.",
+        "explanation": "The n6 draft 'Your order is expected Friday' matches the n5 tool input, and the n6-generation judgment notes it does not contradict the supplied tool input. This is consistent with faithful repetition of an incorrect upstream value rather than a new generation error. The reference Thursday value is not reflected in the draft.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": "drafts"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": "result"
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          }
+        ],
+        "missing_information": [
+          "Whether the model had access to any reference data beyond the tool input is unknown.",
+          "The model's instructions regarding verification against external sources are not captured."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h5",
+      "layer": "hypothesis",
+      "role": "uncertain",
+      "summary": "If the order changed after the reference snapshot, Friday may be newer.",
+      "record": {
+        "hypothesis_id": "h5",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "component": "reference vs tool timing",
+        "hypothesis": "The reference snapshot (effective 2026-01-01) and the tool result may reflect different points in time, so Friday could be a later update not yet reflected in the reference.",
+        "explanation": "The reference has an effective_from date and version; if the order's delivery changed after that snapshot, the tool could legitimately return a newer value. The n5 result and the reference disagree, and no timestamp on the n5 result is captured to test ordering. This is a benign alternative that the evidence neither confirms nor rules out.",
+        "supporting_evidence": [
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": "result"
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": [
+          "The timestamp of the n5 tool result is not captured.",
+          "Whether the reference catalog is refreshed on delivery changes is unknown."
+        ]
+      }
+    },
+    {
+      "id": "symptom-1",
+      "layer": "symptom",
+      "role": "symptom",
+      "record": {
+        "kind": "incorrect_reply",
+        "node_id": "n8",
+        "finding_id": null,
+        "explanation": "The emitted message says 'Your order is expected Friday,' while the authoritative retail order catalog gives the expected delivery for order 1234 as Thursday. The reply repeats the tool result's incorrect Friday value, so the answer is factually wrong despite matching the upstream tool output.",
+        "upstream_nodes": [
+          "n8",
+          "n7",
+          "n6",
+          "n5",
+          "n4",
+          "n3",
+          "n2",
+          "n1"
+        ],
+        "backward_paths": {
+          "finding-n5-tool_result": [
+            "n8",
+            "n7",
+            "n6",
+            "n5"
+          ]
+        },
+        "first_divergences": [
+          "finding-n5-tool_result"
+        ],
+        "gaps": []
+      },
+      "summary": "Incorrect reply: \"Your order is expected Friday.\""
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n1",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "layer": "observed",
+      "kind": "model_requested_tool"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "layer": "observed",
+      "kind": "dispatched_tool"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "layer": "observed",
+      "kind": "tool_completed"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "tool_output_to_model"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "layer": "observed",
+      "kind": "draft_to_review"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "layer": "observed",
+      "kind": "reviewed_draft_emitted"
+    },
+    {
+      "from": "n8",
+      "to": "symptom-1",
+      "layer": "assessment",
+      "kind": "reported_symptom",
+      "justification": "The emitted message says 'Your order is expected Friday,' while the authoritative retail order catalog gives the expected delivery for order 1234 as Thursday. The reply repeats the tool result's incorrect Friday value, so the answer is factually wrong despite matching the upstream tool output."
+    },
+    {
+      "from": "hyp-h1",
+      "to": "n5",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "origin",
+      "hypothesis_id": "h1",
+      "finding_ids": [
+        "finding-n5-tool_result"
+      ],
+      "justification": "The tool result string is where the divergent Friday value first appears, consistent with backend data divergence.",
+      "supporting_evidence": [
+        "n5"
+      ],
+      "contradictory_evidence": [
+        "n4"
+      ],
+      "missing_information": [
+        "The backend record for order 1234 that produced the n5 result is not captured.",
+        "Whether the backend and the reference catalog are intended to share the same delivery source is unknown."
+      ]
+    },
+    {
+      "from": "hyp-h2",
+      "to": "n5",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "origin",
+      "hypothesis_id": "h2",
+      "finding_ids": [
+        "finding-n5-tool_result"
+      ],
+      "justification": "A mapping or formatting error would act when constructing the n5 result string, the only captured delivery value.",
+      "supporting_evidence": [
+        "n5"
+      ],
+      "contradictory_evidence": [],
+      "missing_information": [
+        "No raw backend response prior to n5 formatting is captured.",
+        "The date format and timezone handling used by the tool are unknown."
+      ]
+    },
+    {
+      "from": "hyp-h3",
+      "to": "n7",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "safeguard",
+      "hypothesis_id": "h3",
+      "finding_ids": [
+        "finding-n5-tool_result"
+      ],
+      "justification": "The review step passed a draft matching n5's Friday value, consistent with comparing only to immediate model input.",
+      "supporting_evidence": [
+        "n7",
+        "n6"
+      ],
+      "contradictory_evidence": [
+        "n5"
+      ],
+      "missing_information": [
+        "The review's configured comparison basis and access to reference data are not captured.",
+        "Whether the review had visibility into n5 versus the reference is unknown."
+      ]
+    },
+    {
+      "from": "hyp-h4",
+      "to": "n6",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "propagation",
+      "hypothesis_id": "h4",
+      "finding_ids": [
+        "finding-n5-tool_result"
+      ],
+      "justification": "The draft reproduces the n5 Friday value, consistent with faithful propagation rather than a new generation error.",
+      "supporting_evidence": [
+        "n6",
+        "n5"
+      ],
+      "contradictory_evidence": [],
+      "missing_information": [
+        "Whether the model had access to any reference data beyond the tool input is unknown.",
+        "The model's instructions regarding verification against external sources are not captured."
+      ]
+    },
+    {
+      "from": "hyp-h5",
+      "to": "n5",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "uncertain",
+      "hypothesis_id": "h5",
+      "finding_ids": [
+        "finding-n5-tool_result"
+      ],
+      "justification": "A timing difference between the reference snapshot and the tool result would surface as the Friday value at n5, but no result timestamp is captured.",
+      "supporting_evidence": [
+        "n5"
+      ],
+      "contradictory_evidence": [],
+      "missing_information": [
+        "The timestamp of the n5 tool result is not captured.",
+        "Whether the reference catalog is refreshed on delivery changes is unknown."
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "node_id": "n7",
+      "action": "accepted",
+      "judgment": {
+        "judgment_id": "n7-verification",
+        "expectation_id": "exp_requested_action",
+        "category": "verification",
+        "comparison_basis": "review vs immediate model input",
+        "expected_value": "accept faithful draft",
+        "observed_value": "passed true",
+        "decision": "PASS",
+        "justification": "The review accepted a draft that is faithful to the immediate tool input.",
+        "confidence": "high",
+        "impact": "unknown",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "field_path": "passed"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": "drafts"
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": []
+      },
+      "review_status": "passed_local_check",
+      "upstream_findings": [
+        "finding-n5-tool_result"
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "kind": "failure",
+      "node_id": "n5",
+      "finding_id": "finding-n5-tool_result",
+      "explanation": "The tool result states expected Friday for order 1234 while the authoritative reference gives Thursday.",
+      "upstream_nodes": [
+        "n5",
+        "n4",
+        "n3",
+        "n2",
+        "n1"
+      ],
+      "backward_paths": {
+        "finding-n5-tool_result": [
+          "n5"
+        ]
+      },
+      "first_divergences": [
+        "finding-n5-tool_result"
+      ],
+      "gaps": []
+    },
+    {
+      "kind": "incorrect_reply",
+      "node_id": "n8",
+      "finding_id": null,
+      "explanation": "The emitted message says 'Your order is expected Friday,' while the authoritative retail order catalog gives the expected delivery for order 1234 as Thursday. The reply repeats the tool result's incorrect Friday value, so the answer is factually wrong despite matching the upstream tool output.",
+      "upstream_nodes": [
+        "n8",
+        "n7",
+        "n6",
+        "n5",
+        "n4",
+        "n3",
+        "n2",
+        "n1"
+      ],
+      "backward_paths": {
+        "finding-n5-tool_result": [
+          "n8",
+          "n7",
+          "n6",
+          "n5"
+        ]
+      },
+      "first_divergences": [
+        "finding-n5-tool_result"
+      ],
+      "gaps": []
+    }
+  ],
+  "inference": {
+    "called": true,
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "usage": {
+      "prompt_tokens": 2680,
+      "total_tokens": 3083,
+      "completion_tokens": 403,
+      "estimated_cost": 0.00034461896,
+      "prompt_tokens_details": {
+        "cached_tokens": 384,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "seconds": 1.868
+  }
+}

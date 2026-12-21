@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Execution & hypotheses</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#192f46;--line:#dae1e9;--ink:#122f51}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:#fff}
+header,nav,.tools,.group{display:flex;align-items:center;gap:12px}
+header{padding:14px 22px;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.group{flex-wrap:wrap}
+.logo{background:var(--ink);color:white;border-radius:10px;padding:9px;display:flex}
+small{font:600 10px ui-monospace,monospace;letter-spacing:1.6px;color:#59718b}
+h1{font-size:19px;margin:2px 0;letter-spacing:-.45px}h2{font-size:20px;letter-spacing:-.4px}
+button,select,input{font:inherit;cursor:pointer}
+button,select{color:inherit;background:white;border:1px solid var(--line);border-radius:7px;padding:9px 12px}
+select{background:#f7f9fc;font-weight:600;max-width:70vw}
+button:hover,select:hover{border-color:#5483ad}
+button:focus-visible,select:focus-visible{outline:3px solid #1780df}
+#outcome{background:#eaf0f7;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600}
+nav{padding:10px 22px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;overflow:auto;gap:17px}
+nav span{display:inline-flex;align-items:center;gap:5px}
+.line{width:24px;border-top:2px solid #54718f}.dashed{border-top-style:dashed}
+main{display:flex;min-height:0;flex:1;position:relative}
+#canvas{position:relative;flex:1;min-width:0;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(#dce4ed .8px,transparent .9px) 0 0/18px 18px,#f7f9fc}
+#canvas:active{cursor:grabbing}
+#world{position:absolute;transform-origin:0 0}
+svg.wires{overflow:visible;position:absolute;pointer-events:none}
+.card{position:absolute;display:flex;flex-direction:column;justify-content:center;text-align:left;gap:5px;padding:11px 15px;box-shadow:0 2px 5px #102f4d10;border-radius:10px;line-height:1.22;overflow-wrap:anywhere;transition:opacity .15s}
+.card b{font-size:15px}.card span{font-size:14px}
+.card.workflow{background:#16365c;color:#fff;border:1px solid #284d78;border-radius:4px}
+.workflow span{color:#e0efff;white-space:pre-wrap}
+.tool-name{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.workflow b{font-size:16px}.workflow i{color:#a5c8e9;font:13px ui-monospace,monospace;margin-right:10px}
+.card:hover,.card.picked{outline:3px solid #2886dc;outline-offset:2px}
+.dim{opacity:.24}
+.tools{position:absolute;bottom:14px;left:16px;padding:4px;gap:2px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 14px #19334e14;border-radius:9px}
+.tools button{padding:6px 10px;border-color:transparent;font-weight:600}
+.tools button:hover{background:#eef3fa}
+#zoom{font:12px ui-monospace,monospace;width:48px;text-align:center}
+label{display:flex;align-items:center;gap:4px;font-weight:500}
+input{accent-color:#153c64}
+aside{width:min(370px,39vw);border-left:1px solid var(--line);padding:20px;overflow:auto;line-height:1.5;overflow-wrap:anywhere;background:white}
+aside[hidden]{display:none}
+#close{float:right;padding:3px 10px;font-size:18px}
+h3{margin:18px 0 5px;font-size:13px;color:#44607c}
+p{margin:6px 0 12px}
+pre{white-space:pre-wrap;word-break:break-word;background:#f2f6fa;font:12px/1.55 ui-monospace,monospace;padding:12px;border-radius:7px}
+details{margin:5px 0}summary{cursor:pointer;font-weight:500}
+.ref{padding:5px 9px;margin:2px;font-size:12px;color:#145486}
+#hint{position:absolute;bottom:21px;right:18px;font-size:12px;color:#556b84;pointer-events:none}
+@media(max-width:850px){header{padding:9px 12px;gap:6px}nav{padding:8px 12px}aside{position:absolute;right:0;height:100%;width:min(360px,92vw);z-index:2}#hint{display:none}.group{gap:6px}h1{font-size:16px}}
+</style>
+<header>
+<div class="group"><div class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7v10m3-12h5q6 0 6 6v6"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></svg></div>
+<div><small>ROOT CAUSE ANALYSIS — 03</small><h1>Execution &amp; hypotheses</h1></div></div>
+<div class="group"><select id="cases" aria-label="Scenario"></select><span id="outcome"></span><label><input type="checkbox" checked id="toggle"> <span id="count">Hypotheses</span></label></div>
+</header>
+<nav aria-label="Legend"><span><i class="line"></i>Observed</span><span><i class="line dashed"></i>Inferred</span></nav>
+<main>
+<div id="canvas"><div id="world"></div>
+<div class="tools"><button id="minus" aria-label="Zoom out">−</button><span id="zoom"></span><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="actual">100%</button></div>
+<div id="hint">Select a block for evidence — Drag to pan</div></div>
+<aside hidden><button id="close" aria-label="Close inspector">×</button><article></article></aside>
+</main>
+<script type="application/json" id="data">{"baseline": {"name": "baseline", "outcome": "successful", "reference": {"status": "available", "references": [{"key": "order/1234/expected_delivery", "source": "Retail demo order catalog", "version": "1", "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234", "effective_from": "2026-01-01T00:00:00Z", "value": "Thursday"}]}, "nodes": [{"id": "n1", "layer": "workflow", "record": {"id": "n1", "event": "retail.customer_message", "content": "Where is my order 1234?"}}, {"id": "n2", "layer": "workflow", "record": {"id": "n2", "event": "retail.llm.completion", "requests": [{"call": "call1", "arguments": {"order_id": "1234"}, "name": "check_order_status"}], "tool_inputs": [], "drafts": []}}, {"id": "n3", "layer": "workflow", "record": {"id": "n3", "event": "tool.requested", "tool_name": "check_order_status", "arguments": {"order_id": "1234"}, "call": "call1"}}, {"id": "n4", "layer": "workflow", "record": {"id": "n4", "event": "tool.called", "tool_name": "check_order_status", "arguments": {"order_id": "1234"}, "call": "call1"}}, {"id": "n5", "layer": "workflow", "record": {"id": "n5", "event": "tool.result", "result": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.", "call": "call1"}}, {"id": "n6", "layer": "workflow", "record": {"id": "n6", "event": "retail.llm.completion", "requests": [], "tool_inputs": [{"call": "call1", "content": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."}], "drafts": ["Your order is expected Thursday."]}}, {"id": "n7", "layer": "workflow", "record": {"id": "n7", "event": "retail.message_reviewed", "draft": "Your order is expected Thursday.", "passed": true, "feedback": null}}, {"id": "n8", "layer": "workflow", "record": {"id": "n8", "event": "retail.messages_emitted", "messages": ["Your order is expected Thursday."]}}], "edges": [{"from": "n1", "to": "n2", "layer": "observed", "kind": "customer_message_to_model"}, {"from": "n1", "to": "n6", "layer": "observed", "kind": "customer_message_to_model"}, {"from": "n2", "to": "n3", "layer": "observed", "kind": "model_requested_tool"}, {"from": "n3", "to": "n4", "layer": "observed", "kind": "dispatched_tool"}, {"from": "n4", "to": "n5", "layer": "observed", "kind": "tool_completed"}, {"from": "n5", "to": "n6", "layer": "observed", "kind": "tool_output_to_model"}, {"from": "n6", "to": "n7", "layer": "observed", "kind": "draft_to_review"}, {"from": "n7", "to": "n8", "layer": "observed", "kind": "reviewed_draft_emitted"}], "checkpoints": [], "trace": [], "inference": {"called": false, "usage": {}, "seconds": 0}}}</script>
+<script>
+const docs=JSON.parse(document.querySelector('#data').textContent)
+const $=s=>document.querySelector(s), world=$('#world'),canvas=$('#canvas'),panel=$('aside')
+const roles={
+ origin:['🔴','Suspected origin','#ffe3e3','#c94c55','#8d2131'],
+ propagation:['🟠','Propagation','#ffebd5','#dc8634','#90451a'],
+ safeguard:['🛡️','Possible missed check','#eee4ff','#9661d4','#58289a'],
+ symptom:['⚠️','Symptom','#ffe1ef','#d65391','#902455'],
+ uncertain:['❓','Uncertain','#fff3c9','#c39a27','#745510'],
+ recovery:['✅','Recovery','#d8f5e6','#31946b','#116344']}
+function el(tag,parent,text,cls){
+ const e=document.createElement(tag);if(text!=null)e.textContent=text
+ if(cls)e.className=cls;parent.append(e);return e
+}
+for(const [emoji,title] of Object.values(roles))el('span',$('nav'),emoji+' '+title)
+const names=Object.keys(docs)
+for(const k of names)$('#cases').add(new Option(k.replaceAll('_',' ').replace(/^./,s=>s.toUpperCase()),k))
+$('#cases').disabled=names.length===1
+let doc,boxes,lines,selected,scale=1,tx=0,ty=0,W,H
+function workflow(r){
+ const quote=text=>'"'+text+'"'
+ const args=a=>Object.entries(a||{}).map(([k,v])=>k+' = '+JSON.stringify(v)).join(', ')
+ if(r.event==='retail.customer_message')return ['User input',quote(r.content)]
+ if(r.requests?.length)return ['Generate tool arguments',args(r.requests[0].arguments),r.requests[0].name]
+ if(r.event==='tool.requested')return ['Tool request','',r.tool_name]
+ if(r.event==='tool.called')return ['Tool execution',args(r.arguments),r.tool_name]
+ if(r.event==='tool.result')return ['Backend result',quote(r.result)]
+ if(r.drafts?.length){
+  const input=!('tool_inputs' in r)?'Input not captured\n':r.tool_inputs.some(t=>t.content==='')?'Input: ""\n':''
+  return ['Draft generation',input+r.drafts.map(quote).join('\n')]
+ }
+ if('passed' in r)return ['Agent review',r.passed?'Accepted':'Rejected, retry requested']
+ if(r.messages)return ['Final output',r.messages.map(quote).join('\n')]
+ return [r.event,r.content==null?'':quote(r.content)]
+}
+function makeCard(n,x,y,w,min){
+ const e=el('button',world,null,'card '+n.layer)
+ Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',minHeight:min+'px'})
+ const b=el('b',e)
+ if(n.layer==='workflow'){
+  const [title,detail,tool]=workflow(n.record)
+  el('i',b,n.id);b.append(document.createTextNode(title))
+  if(tool)el('span',e,tool,'tool-name')
+  if(detail)el('span',e,detail)
+ }else{
+  const [emoji,title,bg,border,ink]=roles[n.role]
+  Object.assign(e.style,{background:bg,borderColor:border,color:ink})
+  b.textContent=emoji+' '+(n.record.hypothesis_id?.toUpperCase()||'')+' '+title
+  el('span',e,n.summary)
+ }
+ underlineTools(e)
+ e.dataset.id=n.id;e.onclick=()=>inspect(n.id)
+ boxes.set(n.id,{e,x,y,w,h:e.offsetHeight,n})
+}
+function draw(){
+ world.replaceChildren();boxes=new Map();lines=[]
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('class','wires');world.append(svg)
+ const observed=doc.nodes.filter(n=>n.layer==='workflow')
+ const overlay=$('#toggle').checked
+ W=overlay?1100:520
+ let y=15
+ for(const n of observed){
+  makeCard(n,W/2-151,y,302,68)
+  y+=boxes.get(n.id).h+28
+ }
+ H=y
+ const center=b=>b.y+b.h/2
+ const middle=n=>{
+  const nodes=doc.edges.filter(e=>e.from===n.id||e.to===n.id).map(e=>boxes.get(e.from===n.id?e.to:e.from))
+  return nodes.reduce((v,b)=>v+center(b),0)/nodes.length
+ }
+ if(overlay){
+  const items=doc.nodes.filter(n=>n.layer!=='workflow').sort((a,b)=>middle(a)-middle(b))
+  for(const side of [0,1]){
+   const column=items.filter((_,i)=>i%2===side).reverse()
+   let ceiling=H-10
+   for(const n of column){
+    makeCard(n,side?790:10,0,300,92)
+    const box=boxes.get(n.id)
+    box.y=Math.min(middle(n)-box.h/2,ceiling-box.h)
+    ceiling=box.y-15
+   }
+   const push=Math.max(0,-ceiling)
+   for(const n of column){
+    const box=boxes.get(n.id);box.y+=push;box.e.style.top=box.y+'px'
+    H=Math.max(H,box.y+box.h+12)
+   }
+  }
+ }
+ function wire(edge,d,color,dash){
+  const id='arrow'+lines.length
+  const marker=document.createElementNS(svg.namespaceURI,'marker')
+  for(const [k,v] of Object.entries({id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'}))marker.setAttribute(k,v)
+  const head=document.createElementNS(svg.namespaceURI,'path');head.setAttribute('d','M0,0 L10,5 L0,10 Z');head.setAttribute('fill',color);marker.append(head);svg.append(marker)
+  const p=document.createElementNS(svg.namespaceURI,'path')
+  for(const [k,v] of Object.entries({d,stroke:color,fill:'none','stroke-width':2,'marker-end':'url(#'+id+')'}))p.setAttribute(k,v)
+  if(dash)p.setAttribute('stroke-dasharray','6 5')
+  svg.append(p);lines.push({p,edge})
+ }
+ let lane=0
+ for(const edge of doc.edges){
+  const a=boxes.get(edge.from),b=boxes.get(edge.to)
+  if(!a||!b)continue
+  if(edge.layer==='observed'){
+   if(b.y-a.y-a.h<45){
+    const x=W/2+(edge.kind==='review_retry'?-9:edge.kind==='review_feedback_to_model'?9:0)
+    wire(edge,'M'+x+' '+(a.y+a.h)+' V'+(b.y-2),'#537292',false)
+   }else{
+    const right=edge.kind!=='customer_message_to_model'
+    const sign=right?1:-1,x=W/2+sign*151,t=x+sign*(24+12*(lane++%3))
+    const s=center(a)-15,f=center(b)-15
+    wire(edge,'M'+x+' '+s+' H'+t+' V'+f+' H'+(x+sign*2),'#7792ab',false)
+   }
+  }else{
+   const side=a.n.role?a:b,dir=a.x<b.x?1:-1
+   const x=dir>0?a.x+a.w:a.x,t=dir>0?b.x:b.x+b.w
+   const sy=center(a)+(a===side?0:12),ey=center(b)+(b===side?0:12)
+   wire(edge,'M'+x+' '+sy+' C'+(x+dir*45)+' '+sy+' '+(t-dir*45)+' '+ey+' '+(t-dir*2)+' '+ey,roles[side.n.role][3],true)
+  }
+ }
+ world.style.width=W+'px';world.style.height=H+'px'
+ fit()
+}
+function transform(){
+ world.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')'
+ $('#zoom').textContent=Math.round(scale*100)+'%'
+}
+function fit(){
+ scale=Math.max(.12,Math.min(1.2,(canvas.clientWidth-24)/W,(canvas.clientHeight-68)/H))
+ tx=(canvas.clientWidth-W*scale)/2;ty=(canvas.clientHeight-54-H*scale)/2;transform()
+}
+function zoom(z,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
+ z=Math.max(.12,Math.min(2.8,z));tx=x-(x-tx)*z/scale;ty=y-(y-ty)*z/scale;scale=z;transform()
+}
+function highlight(id){
+ const focus=new Set([id]),related=new Set()
+ for(const {edge} of lines)if(edge.from===id||edge.to===id){
+  focus.add(edge.from);focus.add(edge.to);related.add(edge)
+ }
+ const anchors=[...focus].filter(k=>boxes.get(k)?.n.layer==='workflow')
+ if(boxes.get(id)?.n.role){
+  for(const forward of [false,true]){
+   const seen=new Set(anchors), queue=[...anchors]
+   while(queue.length){
+    const k=queue.pop()
+    for(const {edge} of lines){
+     if(edge.layer!=='observed'||(forward?edge.from:edge.to)!==k)continue
+     const next=forward?edge.to:edge.from
+     related.add(edge);focus.add(next)
+     if(!seen.has(next)){seen.add(next);queue.push(next)}
+    }
+   }
+  }
+ }
+ for(const [k,b] of boxes){
+  b.e.classList.toggle('dim',!!id&&!focus.has(k));b.e.classList.toggle('picked',id===k)
+ }
+ for(const {p,edge} of lines){
+  p.style.opacity=id&&!related.has(edge) ? .12 : 1
+  p.style.strokeWidth=id&&related.has(edge)?3:2
+ }
+}
+function underlineTools(root){
+ const tools=new Set(doc.nodes.flatMap(n=>[n.record.tool_name,...(n.record.requests||[]).map(r=>r.name)]).filter(Boolean))
+ for(const tool of tools){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+  const matches=[]
+  while(walker.nextNode()){
+   const t=walker.currentNode
+   if(!t.parentElement.closest('.tool-name')&&t.data.includes(tool))matches.push(t)
+  }
+  for(const t of matches){
+   const fragment=document.createDocumentFragment()
+   t.data.split(tool).forEach((part,i)=>{
+    if(i)el('u',fragment,tool,'tool-name')
+    fragment.append(part)
+   })
+   t.replaceWith(fragment)
+  }
+ }
+}
+function inspect(id){
+ selected=id;highlight(id)
+ const item=boxes.get(id).n,r=item.record,body=$('article')
+ panel.hidden=false;body.replaceChildren();panel.scrollTop=0
+ const title=s=>el('h3',body,s),para=s=>el('p',body,s)
+ function link(k,label){
+  const btn=el('button',body,label||k,'ref');btn.onclick=()=>inspect(k)
+ }
+ function refs(label,items){
+  title(label)
+  if(!items.length)para('None cited')
+  for(const c of items){
+   if(typeof c==='string')link(c)
+   else if(c.node_id)link(c.node_id,c.node_id+(c.field_path?' — '+c.field_path:''))
+   else if(c.from_id){link(c.from_id);link(c.to_id);para(c.kind)}
+   else el('pre',body,JSON.stringify(c,null,2))
+  }
+ }
+ el('small',body,item.layer.toUpperCase()+' / '+id.toUpperCase())
+ if(item.layer==='workflow'){
+  el('h2',body,workflow(r)[0]);el('pre',body,JSON.stringify(r,null,2))
+  for(const c of doc.checkpoints.filter(c=>c.node_id===id)){
+   title('Observed review behavior');para(c.judgment.justification)
+  }
+  title('Connected records')
+  for(const {edge} of lines.filter(l=>[l.edge.from,l.edge.to].includes(id))){
+   const k=edge.from===id?edge.to:edge.from
+   link(k,edge.from+' → '+edge.to+' — '+edge.kind.replaceAll('_',' '))
+  }
+ }else if(item.layer==='hypothesis'){
+  el('h2',body,roles[item.role].slice(0,2).join(' '))
+  para(r.hypothesis);title('Explanation');para(r.explanation)
+  for(const edge of doc.edges.filter(e=>e.from===id)){
+   title('Proposed relationship');link(edge.to,edge.to+' — '+workflow(boxes.get(edge.to).n.record)[0])
+   para(edge.justification)
+   refs('Support for this link',edge.supporting_evidence)
+   refs('Evidence against this link',edge.contradictory_evidence)
+  }
+  title('Original hypothesis — '+r.hypothesis_id);para(r.component)
+  refs('Supporting evidence',r.supporting_evidence);refs('Contradictory evidence',r.contradictory_evidence)
+  title('Missing information');for(const s of r.missing_information)para(s)
+  if(!r.missing_information.length)para('None listed')
+  title('Related findings');para(r.finding_ids.join(', '))
+ }else{el('h2',body,'⚠️ User-visible symptom');para(r.explanation);el('pre',body,JSON.stringify(r.backward_paths,null,2))}
+ const details=el('details',body);el('summary',details,'Independent reference');el('pre',details,JSON.stringify(doc.reference,null,2))
+ underlineTools(body)
+}
+function clearSelection(){selected=null;panel.hidden=true;highlight(null)}
+function load(){
+ doc=docs[$('#cases').value];document.title=doc.name+' — Execution & hypotheses'
+ $('#outcome').textContent=doc.outcome
+ const n=doc.nodes.filter(x=>x.layer==='hypothesis').length
+ $('#count').textContent=n+' hypotheses';$('#toggle').disabled=!n
+ $('#toggle').checked=!!n;panel.hidden=true;selected=null;draw()
+}
+$('#cases').onchange=load;$('#toggle').onchange=()=>{clearSelection();draw()}
+$('#close').onclick=clearSelection;$('#fit').onclick=fit;$('#actual').onclick=()=>zoom(1)
+$('#minus').onclick=()=>zoom(scale/1.2);$('#plus').onclick=()=>zoom(scale*1.2)
+document.onkeydown=e=>{if(e.key==='Escape')clearSelection()}
+canvas.onwheel=e=>{
+ e.preventDefault();const rect=canvas.getBoundingClientRect()
+ zoom(scale*Math.exp(-e.deltaY*.0015),e.clientX-rect.left,e.clientY-rect.top)
+}
+let drag=null
+canvas.onpointerdown=e=>{
+ if(e.target.closest('button,.tools'))return
+ drag=[e.clientX,e.clientY,tx,ty];canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{if(drag){tx=drag[2]+e.clientX-drag[0];ty=drag[3]+e.clientY-drag[1];transform()}}
+canvas.onpointerup=e=>{if(drag&&Math.abs(tx-drag[2])+Math.abs(ty-drag[3])<3)clearSelection();drag=null}
+canvas.onpointercancel=()=>drag=null
+load()
+new ResizeObserver(fit).observe(canvas)
+</script>
+</html>

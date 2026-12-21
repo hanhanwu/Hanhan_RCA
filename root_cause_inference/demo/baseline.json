@@ -1,0 +1,180 @@
+{
+  "name": "baseline",
+  "outcome": "successful",
+  "reference": {
+    "status": "available",
+    "references": [
+      {
+        "key": "order/1234/expected_delivery",
+        "source": "Retail demo order catalog",
+        "version": "1",
+        "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "value": "Thursday"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "layer": "workflow",
+      "record": {
+        "id": "n1",
+        "event": "retail.customer_message",
+        "content": "Where is my order 1234?"
+      }
+    },
+    {
+      "id": "n2",
+      "layer": "workflow",
+      "record": {
+        "id": "n2",
+        "event": "retail.llm.completion",
+        "requests": [
+          {
+            "call": "call1",
+            "arguments": {
+              "order_id": "1234"
+            },
+            "name": "check_order_status"
+          }
+        ],
+        "tool_inputs": [],
+        "drafts": []
+      }
+    },
+    {
+      "id": "n3",
+      "layer": "workflow",
+      "record": {
+        "id": "n3",
+        "event": "tool.requested",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n4",
+      "layer": "workflow",
+      "record": {
+        "id": "n4",
+        "event": "tool.called",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n5",
+      "layer": "workflow",
+      "record": {
+        "id": "n5",
+        "event": "tool.result",
+        "result": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.",
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n6",
+      "layer": "workflow",
+      "record": {
+        "id": "n6",
+        "event": "retail.llm.completion",
+        "requests": [],
+        "tool_inputs": [
+          {
+            "call": "call1",
+            "content": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          }
+        ],
+        "drafts": [
+          "Your order is expected Thursday."
+        ]
+      }
+    },
+    {
+      "id": "n7",
+      "layer": "workflow",
+      "record": {
+        "id": "n7",
+        "event": "retail.message_reviewed",
+        "draft": "Your order is expected Thursday.",
+        "passed": true,
+        "feedback": null
+      }
+    },
+    {
+      "id": "n8",
+      "layer": "workflow",
+      "record": {
+        "id": "n8",
+        "event": "retail.messages_emitted",
+        "messages": [
+          "Your order is expected Thursday."
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n1",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "layer": "observed",
+      "kind": "model_requested_tool"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "layer": "observed",
+      "kind": "dispatched_tool"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "layer": "observed",
+      "kind": "tool_completed"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "tool_output_to_model"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "layer": "observed",
+      "kind": "draft_to_review"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "layer": "observed",
+      "kind": "reviewed_draft_emitted"
+    }
+  ],
+  "checkpoints": [],
+  "trace": [],
+  "inference": {
+    "called": false,
+    "usage": {},
+    "seconds": 0
+  }
+}

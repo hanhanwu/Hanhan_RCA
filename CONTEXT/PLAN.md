@@ -416,7 +416,27 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    All 11 findings and gaps have at least two linked alternatives. All 99 citation occurrences resolved. These checks establish coverage and record existence. Semantic support and ranking remain open.
 
    </details>
-3. Build a separate graph of suspected causal relationships. Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
+3. ✅ **[Build a separate graph of suspected causal relationships](../root_cause_inference/demo/index.html).** Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
+
+   <details>
+   <summary><strong>Step 3 graphs — nine workflows · 40 hypotheses · 44 proposed links</strong></summary>
+
+   Dark blue blocks and solid arrows show the recorded execution. Colored blocks and dashed arrows show hypotheses and assessed symptoms. Select a block in the browser to inspect its evidence.
+
+   | Scenario | Hypotheses | Interactive | Image | Data |
+   | --- | ---: | --- | --- | --- |
+   | baseline | 0 | [Open](../root_cause_inference/demo/baseline.html) | [Preview](../root_cause_inference/demo/baseline.png) | [JSON](../root_cause_inference/demo/baseline.json) |
+   | wrong_order | 6 | [Open](../root_cause_inference/demo/wrong_order.html) | [Preview](../root_cause_inference/demo/wrong_order.png) | [JSON](../root_cause_inference/demo/wrong_order.json) |
+   | wrong_backend_result | 5 | [Open](../root_cause_inference/demo/wrong_backend_result.html) | [Preview](../root_cause_inference/demo/wrong_backend_result.png) | [JSON](../root_cause_inference/demo/wrong_backend_result.json) |
+   | wrong_draft | 5 | [Open](../root_cause_inference/demo/wrong_draft.html) | [Preview](../root_cause_inference/demo/wrong_draft.png) | [JSON](../root_cause_inference/demo/wrong_draft.json) |
+   | review_recovery | 4 | [Open](../root_cause_inference/demo/review_recovery.html) | [Preview](../root_cause_inference/demo/review_recovery.png) | [JSON](../root_cause_inference/demo/review_recovery.json) |
+   | missing_reference | 5 | [Open](../root_cause_inference/demo/missing_reference.html) | [Preview](../root_cause_inference/demo/missing_reference.png) | [JSON](../root_cause_inference/demo/missing_reference.json) |
+   | conflicting_references | 5 | [Open](../root_cause_inference/demo/conflicting_references.html) | [Preview](../root_cause_inference/demo/conflicting_references.png) | [JSON](../root_cause_inference/demo/conflicting_references.json) |
+   | uncaptured_handoff | 5 | [Open](../root_cause_inference/demo/uncaptured_handoff.html) | [Preview](../root_cause_inference/demo/uncaptured_handoff.png) | [JSON](../root_cause_inference/demo/uncaptured_handoff.json) |
+   | empty_payload | 5 | [Open](../root_cause_inference/demo/empty_payload.html) | [Preview](../root_cause_inference/demo/empty_payload.png) | [JSON](../root_cause_inference/demo/empty_payload.json) |
+
+   </details>
+
 4. Explain why each alternative was retained or rejected. Rank candidates by evidence strength and identify the next observation or intervention that could distinguish them.
 
 ### Layer 4 — Causal validation

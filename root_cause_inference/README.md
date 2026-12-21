@@ -65,3 +65,33 @@ The validator requires two or more distinct claims per finding, resolves citatio
 against that turn's graph and catalog, and rejects duplicate IDs and normalized
 claim text. Semantic overlap and evidentiary relevance still require review.
 Invalid output is recorded as `evaluation_error` and the command exits nonzero.
+
+## Step 3 — Suspected causal relationships
+
+Open [the combined viewer](demo/index.html) in a browser. All assets are inline.
+Each scenario also has a standalone HTML file, a PNG preview and a JSON graph in
+`demo/`. Choose a case, click a node to inspect its evidence, toggle hypotheses,
+drag the background to pan, and use the wheel or zoom buttons. Escape closes
+the inspector. The full workflow stays visible, including retries. A missing
+handoff edge remains disconnected even when the nodes are adjacent.
+
+The separate NetworkX multigraph preserves all observed nodes and edges.
+Blue blocks show the captured records. Solid arrows show observed dependencies.
+Dashed arrows link unranked alternatives to the steps they may explain, or
+an incorrect reply to its assessed symptom. Each hypothesis keeps its original
+text and citations. Proposed links carry their own justification and evidence
+IDs. A review hypothesis targeting a checkpoint that caught the discrepancy
+is displayed as recovery. These labels do not establish causal effects.
+
+The first command makes one paid call per affected or uncertain turn. Use
+a fresh mapping path. The second command reuses saved mappings offline, joins
+scenario names from the private key and writes HTML and JSON. PNG previews
+are snapshots of the standalone pages taken in Chrome.
+
+```sh
+g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
+  "$g" "$g/layer3-step3.jsonl"
+execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
+  "$g" "$g/layer3-step3.jsonl" --export root_cause_inference/demo
+```
