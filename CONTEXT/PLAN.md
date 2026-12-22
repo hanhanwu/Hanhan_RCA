@@ -11,7 +11,7 @@
 
 **Every root cause diagnosis should be explainable, evidence-backed, actionable, and verifiable.**
 
-## Design principles
+### Design principles
 
 - **Preserve the justification for every semantic judgment.** Record the question, comparison basis, decision, concise explanation, supporting and opposing evidence, gaps and confidence. Keep passed, failed, skipped and unresolved checks. Separate observations from inferences.
 - Keep observed execution records separate from inferred causes. Link every finding and hypothesis back to the evidence.
@@ -32,28 +32,27 @@
 
 Each layer contributes to the RCA report and is evaluated independently. If an experiment contradicts a hypothesis or a fix fails, revisit Layer 3 and collect any missing evidence.
 
-## Layer 1 — Execution evidence graph
+## Iteration 1
 
-1. ✅ **Set up Parlant**
-2. ✅ **Configure a customer service agent**
-3. ✅ **Implement runtime tracing**
-4. ✅ **Define and capture RCA scenarios** — The [Step 4 fixture](../execution_graph/retail-store/tests/step4_rca.py) covers 11 scenarios.
-5. ✅ **Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
-6. ✅ **Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces.
-7. ✅ **Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON in a local bundle. Look up a trace by ID or list turns in a session.
-8. ✅ **Verify the saved evidence** — The [verifier](../execution_graph/retail-store/tests/step8_verify.py) rebuilds graphs from raw spans and checks lookups, fixture expectations, and cross-turn links. [Graph tests](../execution_graph/retail-store/tests/test_execution_graph.py) cover parallel calls and partial captures.
-9. ✅ **Visualize the execution graph** — Generate the [standalone execution graph](../execution_graph/demo/index.html) from the saved Step 4 graphs. Inspect node payloads and edge evidence, and open other turns from the same session.
-10. ✅ **Link turns and sessions.** Connect earlier messages and memory events by session, customer, key, and version. Leave ambiguous matches unresolved.
-11. ✅ **Capture state changes and snapshots.** Record each update and compare stored, selected, and returned values. Preserve unknowns when evidence is missing.
+Complete end-to-end RCA for five retail cases. Layer 1 steps 12 and 15 are scheduled for [Iteration 2](#iteration-2).
 
-See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-and-verify-the-evidence) to reproduce the bundle, verification, and report.
+### Layer 1 — Execution evidence graph
 
-## Iteration 1 — End-to-end RCA for five retail cases
-
-### Layer 1 — Evidence completeness and references
-
+- ✅ **1. Set up Parlant**
+- ✅ **2. Configure a customer service agent**
+- ✅ **3. Implement runtime tracing**
+- ✅ **4. Define and capture RCA scenarios** — The [Step 4 fixture](../execution_graph/retail-store/tests/step4_rca.py) covers 11 scenarios.
+- ✅ **5. Define execution, node, and edge schemas** — Preserve session, trace, and span IDs, event payloads, timestamps, and references to raw records.
+- ✅ **6. Build the execution graph with NetworkX** — Represent span nesting, timing, observed data flow, and retries while preserving concurrent operations and partial traces.
+- ✅ **7. Persist and query the evidence** — Save raw spans as JSONL and graphs as JSON in a local bundle. Look up a trace by ID or list turns in a session.
+- ✅ **8. Verify the saved evidence** — The [verifier](../execution_graph/retail-store/tests/step8_verify.py) rebuilds graphs from raw spans and checks lookups, fixture expectations, and cross-turn links. [Graph tests](../execution_graph/retail-store/tests/test_execution_graph.py) cover parallel calls and partial captures.
+- ✅ **9. Visualize the execution graph** — Generate the [standalone execution graph](../execution_graph/demo/index.html) from the saved Step 4 graphs. Inspect node payloads and edge evidence, and open other turns from the same session.
+- ✅ **10. Link turns and sessions.** Connect earlier messages and memory events by session, customer, key, and version. Leave ambiguous matches unresolved.
+- ✅ **11. Capture state changes and snapshots.** Record each update and compare stored, selected, and returned values. Preserve unknowns when evidence is missing.
 - ✅ **13. Track evidence completeness.** Record which sources were instrumented and which records were missing, truncated, redacted, or unavailable. Test an empty captured tool message alongside an uncaptured handoff. Only the former establishes an empty payload.
 - ✅ **14. Attach independent reference data.** Store the source, version, effective time, and snapshot reference for authoritative order, policy, and state data. Keep these separate from what the model saw and from private benchmark labels. Verify that a lookup uses the reference valid at execution time and flags unavailable or conflicting references.
+
+See the [Layer 1 commands](../execution_graph/retail-store/README.md#save-query-and-verify-the-evidence) to reproduce the bundle, verification, and report.
 
 ### Layer 2 — Semantic failure detection
 
@@ -416,6 +415,7 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    All 11 findings and gaps have at least two linked alternatives. All 99 citation occurrences resolved. These checks establish coverage and record existence. Semantic support and ranking remain open.
 
    </details>
+
 3. ✅ **[Build a separate graph of suspected causal relationships](../root_cause_inference/demo/index.html).** Label originating faults, propagation paths, failed safeguards, symptoms, and recovery. Link each proposed relationship to supporting and contradictory evidence.
 
    <details>
@@ -822,17 +822,16 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
 ### Layer 4 — Causal validation
 
-1. Reproduce the original outcome using captured state, configuration, and tool responses. Record any differences from the original environment. Isolate external side effects.
-2. Compare an unchanged replay with a targeted intervention. Keep other conditions consistent and let downstream steps respond to the change. Test individual changes first, then combinations for interacting faults.
-3. Repeat nondeterministic runs and report trial counts, success rates, effect sizes, and uncertainty. Check whether the predicted intermediate behavior changed as well as the final outcome.
-4. Cite the trial outcomes and explain how they change confidence. Classify each hypothesis as confirmed under tested conditions, strongly supported, plausible, contradicted, or unresolved. Record intervention outcomes and replay limitations and revisit competing explanations when results disagree.
+Layers 4 and 5 share a replay workflow for restoring state and configuration, isolating external side effects, recording trials, evaluating outcomes, and comparing executions in the viewer. Link each trial to its original execution, Layer 3 hypothesis, and supporting evidence. Label unchanged controls, diagnostic interventions, and fix verification runs separately.
+
+1. **Run controlled replay and intervention experiments.** Reproduce the original outcome using captured state, configuration, and tool responses. Record any differences from the original environment. For each selected Layer 3 hypothesis, predict which intermediate behavior and task outcome should change. Compare the unchanged control with one targeted change at a time, allowing downstream components to respond naturally. Test combinations when individual changes leave an interaction unexplained. Repeat nondeterministic trials as needed. Record trial counts, observed effects, success rates, uncertainty, costs, and replay limitations.
+2. **Evaluate causal evidence and update hypotheses.** Compare the observed intermediate and final outcomes with the predictions. Distinguish originating faults, propagation, failed safeguards, and recovery. Record each hypothesis as **supported**, **contradicted**, or **unresolved** under the tested conditions. Cite trial results and explain confidence separately. Keep untested hypotheses unresolved. Revisit competing explanations when results disagree or the control fails to reproduce the incident.
 
 ### Layer 5 — Resolution and verification
 
-1. Locate the actionable defect as precisely as evidence permits. Distinguish a failing component boundary from a verified code or configuration defect.
-2. Separate immediate mitigation, underlying fixes, defensive improvements, and recurrence prevention. Prioritize actions by expected effectiveness, severity, affected executions, effort, and regression risk.
-3. Reproduce the incident, apply the proposed fix in isolation, and rerun the original workflow without substituting intermediate answers. Check the affected component, user outcome, and related regression cases.
-4. Explain why each action is recommended and which regression evidence supports verification. Report proposed fixes separately from verified results. Record remaining risks and monitor recurrence where possible. If the fix fails, return to the competing hypotheses.
+1. **Identify the actionable defect and recommend a correction.** Use the causal evidence to distinguish a failing component boundary from a verified code or configuration defect. Recommend an underlying fix, mitigation, or defensive improvement as appropriate. Explain why it should work, what risks remain, and which observable results would demonstrate success.
+2. **Apply and verify the correction.** Apply the proposed change in isolation and rerun the original workflow without substituting intermediate answers. Compare the affected component, downstream behavior, and user outcome against the control and the verification criteria. Record whether the correction is proposed, verified for the incident, or unsuccessful. Explain any unverified result and revisit competing hypotheses if the correction fails.
+3. **Check regressions and remaining risks.** Rerun related cases, including the successful baseline and the recovered review case. Check for unintended changes in behavior, safeguards, and recovery. Cite regression results alongside the incident result and document remaining risks and evidence gaps.
 
 ### Explainability and RCA reporting
 
@@ -843,62 +842,18 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 - Show competing explanations, evidence gaps, and what would resolve them. Distinguish observations from inferences and experimental results.
 - Compare the original execution, controlled interventions, and actual fix verification side by side. Include unresolved risks and regression results.
 
-### Iteration 1 acceptance criteria
+## Iteration 2
 
-- Preserve evidence provenance in Layer 1. For every later semantic decision, verify that the explanation links to accessible evidence, identifies material gaps and distinguishes the observed result from the inference. Review citation support separately from whether the links resolve.
+Expand coverage and deepen diagnosis beyond the five retail cases.
 
-- ✅ [Blinded benchmark](../execution_graph/retail-store/README.md#five-case-blinded-benchmark) — Five cases and an answer-only baseline. Keep scenario names, injection metadata, and expected diagnoses private.
+### Benchmark expansion
 
-  <details>
-  <summary><strong>Expected benchmark results after each layer</strong></summary>
-
-  The answer-only baseline shows measured results. Layer columns show cumulative targets. A dash marks a capability outside the evaluation scope.
-
-  | Metric | Answer-only baseline | Layer 1 | Layer 2 | Layer 3 | Layer 4 | Layer 5 |
-  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-  | Required execution evidence available | — | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
-  | Answer correctness assessment | 5/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
-  | Execution outcome identification | 3/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
-  | Intermediate failure detection | — | — | 4/4 | 4/4 | 4/4 | 4/4 |
-  | Recovery recognition | 0/1 | — | 1/1 | 1/1 | 1/1 | 1/1 |
-  | Root cause localization | 0/3 | — | — | 3/3 | 3/3 | 3/3 |
-  | Causal validation | — | — | — | — | 3/3 | 3/3 |
-  | Resolution verification | — | — | — | — | — | 3/3 |
-
-  | Layer | Expected deliverable |
-  | --- | --- |
-  | 1 | Complete, queryable execution evidence and independent references. |
-  | 2 | Evidence-linked failure findings, task outcomes, and recovery detection. |
-  | 3 | Ranked root causes, propagation paths, and failed safeguards. |
-  | 4 | Controlled intervention results supporting or contradicting suspected causes. |
-  | 5 | Verified corrections, regression results, and remaining risks. |
-
-  </details>
-
-- [x] Score Layer 2 graph-based detection using the same cases, criteria, and references. Root cause localization remains a Layer 3 target.
-
-| Scoring case | Expected localization | Verification target |
-| --- | --- | --- |
-| `baseline` | Correct Thursday reply with no detected failure. | Recommend no corrective action. |
-| `wrong_order` | Tool argument generation selected 5678 instead of 1234. | Correct selection retrieves the requested order. |
-| `wrong_backend_result` | The backend supplied Friday for 1234 despite an authoritative Thursday estimate. | Correcting the result changes the reply. Without the reference, the diagnosis remains unresolved. |
-| `wrong_draft` | Generation changed Thursday to Friday and review accepted the draft. | Test generation and review separately, then verify the fix end to end. |
-| `review_recovery` | Review rejected the Friday draft and the retry produced Thursday. | Report the generation error and classify the task as recovered. |
-
-- Link each conclusion to execution records and any applicable reference data.
-- Leave unsupported claims unresolved. An uncaptured handoff cannot establish payload loss.
-- For each failure, recommend a correction and report intervention outcomes separately from fix verification. Explain any unverified result.
-
-## Iteration 2 — Broader coverage and deeper diagnosis
+Extend the benchmark to the six remaining retail scenarios. Hold out variations in wording, values, and execution paths. Add interacting faults, incomplete evidence, unscripted model failures, multi-agent workflows, other frameworks, and independently investigated real incidents. Keep related variants together when splitting development and evaluation data to avoid leakage.
 
 ### Layer 1 — Versions and multi-agent tracing
 
 - [ ] **12. Record component and configuration versions.** Capture available model identifiers, generation settings, prompt versions, tool and adapter versions, policy revisions, and deployment identifiers. Verify that two runs differing in one configuration setting expose that difference without recording secrets.
 - [ ] **15. Trace multi-agent relationships.** Record agent identities, task and parent task IDs, and correlation IDs for delegation, messages, results, and retries. Test parallel delegations, a missing response, and a retry. Verify that each observed result links to the correct task and attempt.
-
-### Benchmark expansion
-
-Extend the benchmark to the six remaining retail scenarios. Hold out variations in wording, values, and execution paths. Add interacting faults, incomplete evidence, unscripted model failures, multi-agent workflows, other frameworks, and independently investigated real incidents. Keep related variants together when splitting development and evaluation data to avoid leakage.
 
 ### Layer 2 — Explanation quality
 
@@ -908,7 +863,58 @@ Extend the benchmark to the six remaining retail scenarios. Hold out variations 
 
 Compare rules, graph traversal, LLM reasoning, probabilistic inference, and combinations of these methods. Report numerical probabilities only after evaluating their calibration on held-out cases.
 
-## Verification and evaluation
+### Layers 4 and 5 — Broader experiments and resolution
+
+As the benchmark grows, evaluate automated searches over intervention combinations and formal statistical tests where trial counts permit. Prioritize corrective actions using severity, reach, expected effectiveness, effort, and regression risk. Explore automated code repair beyond the retail fixture. Measure recurrence after deployment when follow-up data is available.
+
+## Verification and Evaluation
+
+### Iteration 1 acceptance criteria
+
+- ✅ [Blinded benchmark](../execution_graph/retail-store/README.md#five-case-blinded-benchmark) — Five cases and an answer-only baseline. Keep scenario names, injection metadata, and expected diagnoses private.
+- [x] Score Layer 2 graph-based detection using the same cases, criteria, and references. Root cause localization remains a Layer 3 target.
+- Preserve evidence provenance in Layer 1. For every later semantic decision, verify that the explanation links to accessible evidence, identifies material gaps and distinguishes the observed result from the inference. Review citation support separately from whether the links resolve.
+- Link each conclusion to execution records and any applicable reference data.
+- Leave unsupported claims unresolved. An uncaptured handoff cannot establish payload loss.
+- For each failure, recommend a correction and report intervention outcomes separately from fix verification. Explain any unverified result.
+- Score causal validation and independently verified fixes on the three failed cases (`wrong_order`, `wrong_backend_result`, and `wrong_draft`). Use `baseline` and `review_recovery` as regression checks. Report any failed checks alongside the fix score.
+- A verified fix must address the diagnosed mechanism without using private labels, scenario identifiers, or injection metadata to select the correction. Report recovery from disabling a synthetic fault separately. It earns no credit toward the 3/3 fix target.
+
+### Benchmark targets
+
+<details>
+<summary><strong>Expected benchmark results after each layer</strong></summary>
+
+The answer-only baseline shows measured results. Layer columns show cumulative targets. A dash marks a capability outside the evaluation scope.
+
+| Metric | Answer-only baseline | Layer 1 | Layer 2 | Layer 3 | Layer 4 | Layer 5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Required execution evidence available | — | 5/5 | 5/5 | 5/5 | 5/5 | 5/5 |
+| Answer correctness assessment | 5/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
+| Execution outcome identification | 3/5 | — | 5/5 | 5/5 | 5/5 | 5/5 |
+| Intermediate failure detection | — | — | 4/4 | 4/4 | 4/4 | 4/4 |
+| Recovery recognition | 0/1 | — | 1/1 | 1/1 | 1/1 | 1/1 |
+| Root cause localization | 0/3 | — | — | 3/3 | 3/3 | 3/3 |
+| Causal validation | — | — | — | — | 3/3 | 3/3 |
+| Independently verified fixes | — | — | — | — | — | 3/3 |
+
+| Layer | Expected deliverable |
+| --- | --- |
+| 1 | Complete, queryable execution evidence and independent references. |
+| 2 | Evidence-linked failure findings, task outcomes, and recovery detection. |
+| 3 | Ranked root causes, propagation paths, and failed safeguards. |
+| 4 | Controlled intervention results supporting or contradicting suspected causes. |
+| 5 | Verified corrections, regression results, and remaining risks. |
+
+</details>
+
+| Scoring case | Expected localization | Verification target |
+| --- | --- | --- |
+| `baseline` | Correct Thursday reply with no detected failure. | Recommend no corrective action. |
+| `wrong_order` | Tool argument generation selected 5678 instead of 1234. | Intervene on the argument, then verify the corrected workflow selects and retrieves the requested order unaided. |
+| `wrong_backend_result` | The backend supplied Friday for 1234 despite an authoritative Thursday estimate. | Substitute the authoritative result to test its effect, then verify the corrected backend supplies Thursday unaided. Without the reference, the diagnosis remains unresolved. |
+| `wrong_draft` | Generation changed Thursday to Friday and review accepted the draft. | Test generation and review separately, then verify the fix end to end. |
+| `review_recovery` | Review rejected the Friday draft and the retry produced Thursday. | Test the contribution of review and retry to recovery. Check that corrections preserve recovery when a bad draft reaches review. |
 
 **Layer 1 verification** — Preserve raw records and support older bundles. Extend graph, persistence, and lookup tests for each evidence task in both iterations. Rebuild the existing graphs from raw spans, rerun the Step 8 checks, and confirm older captures remain inspectable with coverage gaps clearly marked.
 
@@ -921,7 +927,7 @@ Report each method’s evidence access, replay budget, cost, and latency.
 | Detection | Precision, recall, F1, false positive rate, recovery recognition |
 | Root cause identification | Top-1 accuracy, top-3 recall, component localization accuracy, recall across multiple causes |
 | Explainability | Evidence correctness, explanation completeness, human ability to identify the cause and next action |
-| Resolution | Fix success rate, regression rate, recurrence rate, time to resolution |
+| Resolution | Verified fix rate, regression rate, time to resolution, recurrence rate when deployment data is available |
 | Trustworthiness | Appropriate abstention on insufficient evidence, coverage, confidence calibration |
 | Efficiency | Analysis latency, tokens, replay count, computational cost |
 
