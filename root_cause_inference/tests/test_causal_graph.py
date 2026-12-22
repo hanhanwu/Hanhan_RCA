@@ -73,3 +73,11 @@ def test_offline_html_and_saved_graph_coverage():
         assert all({e["from"], e["to"]} <= keys for e in doc["edges"])
         assert all(any(e["from"] == n["id"] and e["layer"] == "suspected"
                        for e in doc["edges"]) for n in doc["nodes"] if n["layer"] == "hypothesis")
+
+
+def test_unranked_export_protects_ranked_demo(tmp_path):
+    from root_cause_inference.causal_graph import export
+
+    (tmp_path / "baseline-ranking.json").write_text("{}")
+    with pytest.raises(FileExistsError, match="unranked"):
+        export(tmp_path, tmp_path / "mappings.jsonl", tmp_path)

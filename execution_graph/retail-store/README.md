@@ -7,10 +7,13 @@ remembers delivery-update preferences, and reviews draft replies.
 ## Run it
 
 ```sh
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+python -m venv ../.venv
+../.venv/bin/python -m pip install -r requirements.txt
 cp .env.example .env      # local overrides and sign-in settings
-./run.sh                  # run.cmd on Windows
+../.venv/bin/python main.py
 ```
+
+The standalone launchers `run.sh` and `run.cmd` maintain a separate environment inside `retail-store/`.
 
 Then talk to it at http://localhost:8800/chat.
 
@@ -224,14 +227,10 @@ per turn, including an empty list when no failures were detected.
 ## Tests
 
 ```sh
-python -m pytest
+../.venv/bin/python -m pytest
 ```
 
-Each domain has a placeholder test asserting that its API adapter is still
-unimplemented. Replace it with real tests as you build the adapter: what it
-sends and parses, and the domain rules your tools depend on. Nothing here
-calls a model — to see how the agent behaves, run it and talk to it.
-
-`OrdersAPI` and `DisputesAPI` raise `NotImplementedError` on purpose. Only you
-know what your backends look like, so the scaffold declares the contract and
-leaves the implementation to you; until then the fakes are what run.
+The offline suite checks evidence graphs, state history, benchmark isolation,
+customer-specific order access and dispute handling. Development and test runs
+use in-memory services. The production adapters `OrdersAPI` and `DisputesAPI`
+raise `NotImplementedError` until a backend is configured and implemented.

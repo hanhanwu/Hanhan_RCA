@@ -221,7 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# macOS metadata
 *.DS_Store*
-execution_graph/.DS_Store
-execution_graph/retail-store/.DS_Store
-.DS_Store

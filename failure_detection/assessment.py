@@ -7,6 +7,7 @@ from time import perf_counter
 import httpx
 from pydantic import ValidationError
 
+from .outputs import write_results
 from .detection import required_checks
 from .expectations import sources
 from .llm import DeepInfra
@@ -53,16 +54,8 @@ def run(cases, rows, prefix, client):
     prior = {r["case"]: r for r in rows}
     if len(prior) != len(rows) or cases.keys() != prior.keys():
         raise ValueError("Step 3 IDs must match the graph export exactly once")
-    results = []
-    with (Path(f"{prefix}.jsonl").open("x") as stream,
-          Path(f"{prefix}.pretty.json").open("x") as pretty):
-        for key, case in cases.items():
-            row = {"case": key, **assess(case, prior[key], client)}
-            print(json.dumps(row), file=stream, flush=True)
-            results.append(row)
-            print(key, row.get("evaluation_error", "validated"), flush=True)
-        print(json.dumps(results, indent=2), file=pretty)
-    return results
+    rows = ({"case": key, **assess(case, prior[key], client)} for key, case in cases.items())
+    return write_results(Path(f"{prefix}.jsonl"), rows)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import networkx as nx
 
 from failure_detection.detection import required_checks
 from failure_detection.schemas import AssessedTurn, EdgeReference, NodeReference
+from failure_detection.outputs import write_results
 from .schemas import Checkpoint, Divergence, SymptomTrace, TraceResult
 
 # Time order and shared context alone do not establish a dependency.
@@ -180,12 +181,7 @@ def run(cases, rows, prefix):
         except (ValueError, KeyError, TypeError) as exc:
             result = {"evaluation_error": str(exc)}
         results.append({"case": uid, **result})
-    with (Path(f"{prefix}.jsonl").open("x") as stream,
-          Path(f"{prefix}.pretty.json").open("x") as pretty):
-        for result in results:
-            print(json.dumps(result), file=stream)
-        print(json.dumps(results, indent=2), file=pretty)
-    return results
+    return write_results(Path(f"{prefix}.jsonl"), results, progress=False)
 
 
 if __name__ == "__main__":

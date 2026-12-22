@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from failure_detection.llm import DeepInfra
 from failure_detection.schemas import AssessedTurn, check_metadata
+from failure_detection.outputs import write_results
 from .prompts import GENERATE
 from .schemas import Alternatives, TraceResult
 from .tracing import trace
@@ -61,16 +62,8 @@ def run(cases, assessments, traces, prefix, client):
         return indexed
 
     prior, saved = index(assessments), index(traces)
-    results = []
-    with (Path(f"{prefix}.jsonl").open("x") as stream,
-          Path(f"{prefix}.pretty.json").open("x") as pretty):
-        for uid, case in cases.items():
-            row = {"case": uid, **generate(case, prior[uid], saved[uid], client)}
-            results.append(row)
-            print(json.dumps(row), file=stream, flush=True)
-            print(uid, row.get("evaluation_error", row.get("status")), flush=True)
-        print(json.dumps(results, indent=2), file=pretty)
-    return results
+    rows = ({"case": key, **generate(case, prior[key], saved[key], client)} for key, case in cases.items())
+    return write_results(Path(f"{prefix}.jsonl"), rows)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from time import perf_counter
 import httpx
 from pydantic import ValidationError
 
+from .outputs import write_results
 from .llm import DeepInfra
 from .prompts import EXTRACT
 from .schemas import ExplainedExpectations, check_metadata
@@ -58,18 +59,8 @@ def main():
     args = parser.parse_args()
     client = DeepInfra()
     cases = json.loads(args.cases.read_text())
-    pretty = args.output.with_suffix(".pretty.json")
-    if pretty.exists() or pretty == args.output:
-        raise FileExistsError(pretty)
-    results = []
-    with args.output.open("x") as output:
-        for key, case in cases.items():
-            row = extract(case, client)
-            results.append({"case": key, **row})
-            print(json.dumps(results[-1]), file=output, flush=True)
-            print(key, row.get("evaluation_error", "validated"), flush=True)
-    with pretty.open("x") as stream:
-        print(json.dumps(results, indent=2), file=stream)
+    rows = ({"case": key, **extract(case, client)} for key, case in cases.items())
+    write_results(args.output, rows)
 
 
 if __name__ == "__main__":

@@ -152,6 +152,8 @@ VARIANTS = {"a01": "missing_reference", "a02": "conflicting_references",
 def export(folder, mappings, output, rankings=None):
     from .viewer import render
     from .ranking import validate_saved
+    if not rankings and any(output.glob("*-ranking.json")):
+        raise FileExistsError("Use a separate directory for unranked graphs")
     inputs = load_inputs(folder)
     maps = indexed(mappings)
     scores = indexed(rankings) if rankings else {}

@@ -82,7 +82,7 @@ Step 2 JSONL from the same export. Use a fresh output prefix for each run.
 ```sh
 graphs=execution_graph/retail-store/parlant-data/benchmark-02/graphs
 execution_graph/.venv/bin/python -m failure_detection.detection \
-  "$graphs/cases.json" "$graphs/expectations.jsonl" "$graphs/detection"
+  "$graphs/cases.json" "$graphs/expectations.jsonl" "$graphs/step3-judgments"
 ```
 
 The command produces JSONL and an indented `.pretty.json` array. Case IDs must
@@ -129,7 +129,10 @@ resolution. These checks do not measure task outcomes or establish causation.
 ## Assess the task
 
 Use the same blinded export and the complete Step 3 JSONL. Choose a new prefix
-for each run. The two examples below use the saved benchmark and variant inputs.
+for each run. The first command reads the detection output above. The second requires a
+separate variant export and its matching judgments. Skip it when running only
+the five benchmark cases. Each stage reserves both output files before making
+requests. Choose a fresh prefix if either file already exists.
 
 ```sh
 graphs=execution_graph/retail-store/parlant-data/benchmark-02/graphs

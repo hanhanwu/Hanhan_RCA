@@ -1,15 +1,18 @@
-"""Tests for the orders domain.
-
-A placeholder: all that can be said about OrdersAPI is that it still raises.
-Replace it with tests for your adapter and your domain rules once you write
-them. Nothing here calls a model.
-"""
-
 import pytest
 
-from domains.orders.service import OrdersAPI
+from domains.orders.service import DEMO_CUSTOMER_ID, FakeOrders, OrdersAPI
 
 
-def test_that_the_orders_backend_is_not_implemented_yet() -> None:
+def test_unconfigured_adapter_fails_explicitly() -> None:
     with pytest.raises(NotImplementedError):
         OrdersAPI("https://api.example.com")
+
+
+@pytest.mark.asyncio
+async def test_orders_are_scoped_to_customer():
+    orders = FakeOrders()
+    order = await orders.find(DEMO_CUSTOMER_ID, "1234")
+    assert order is not None
+    assert order in await orders.list_for_customer(DEMO_CUSTOMER_ID)
+    assert await orders.find("other", "1234") is None
+    assert await orders.list_for_customer("other") == []

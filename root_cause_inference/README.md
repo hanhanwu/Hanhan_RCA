@@ -1,6 +1,10 @@
-# Layer 3 · Step 1 — Backward tracing
+# Layer 3 — Root cause inference
+
+## Step 1 — Backward tracing
 
 Run from the repository root with the existing environment and fresh output prefixes.
+The first command uses the five benchmark cases. The second requires four
+additional evidence variants. Steps 3 and 4 load both sets together.
 
 ```sh
 g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
@@ -93,7 +97,7 @@ g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
 execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
   "$g" "$g/layer3-step3.jsonl"
 execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
-  "$g" "$g/layer3-step3.jsonl" --export root_cause_inference/demo
+  "$g" "$g/layer3-step3.jsonl" --export "$g/unranked-demo"
 ```
 
 ## Step 4 — Ranked hypotheses and evidence
