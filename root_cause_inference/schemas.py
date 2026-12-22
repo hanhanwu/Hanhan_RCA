@@ -100,3 +100,24 @@ class CitationSet(ExpectationSet):
 
     def citations(self):
         yield from self.references
+
+
+class RankingEvidence(NodeReference):
+    direction: Literal["supports", "against", "context"]
+    observation: Text
+
+
+class Assessment(Contract):
+    hypothesis_id: Text
+    rank: int | None = Field(ge=1, strict=True)
+    decision: Literal["retained", "unresolved", "rejected"]
+    confidence: Literal["high", "medium", "low"]
+    evidence: list[RankingEvidence] = Field(min_length=1)
+    reasons: list[Text] = Field(min_length=1)
+    gap: Text
+    next_test: Text
+    prediction: Text
+
+
+class Assessments(Contract):
+    assessments: list[Assessment]

@@ -610,5 +610,190 @@
       }
     },
     "seconds": 1.868
+  },
+  "ranking": {
+    "case": "e7bdbf11",
+    "source": "Local evidence review by Codex",
+    "called": false,
+    "usage": {},
+    "seconds": null,
+    "rankings": [
+      {
+        "hypothesis_id": "h1",
+        "rank": 1,
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Called with order 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”"
+          }
+        ],
+        "reasons": [
+          "Inspect the earliest conflicting value first. H4 establishes downstream copying but cannot explain where Friday originated.",
+          "Friday conflicts with the Thursday catalog for the requested order.",
+          "The discrepancy is direct but the stored value is hidden. H2 remains possible."
+        ],
+        "gap": "The backend record for order 1234 that produced the n5 result is not captured.",
+        "next_test": "Read the raw record as of dispatch.",
+        "prediction": "The stored estimate already says Friday.",
+        "role": "origin",
+        "hypothesis": "The order-status backend may hold a stale or divergent expected-delivery value (Friday) for order 1234 relative to the authoritative catalog (Thursday).",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h4",
+        "rank": 2,
+        "confidence": "high",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n8",
+            "direction": "supports",
+            "observation": "Sent “Your order is expected Friday.”"
+          }
+        ],
+        "reasons": [
+          "The copied date is directly observable across three stages, while H3 infers what the reviewer checked.",
+          "Friday persists from result to draft to reply.",
+          "Propagation is directly visible even though independent checks are unobserved."
+        ],
+        "gap": "Whether the model had access to any reference data beyond the tool input is unknown.",
+        "next_test": "Replace Friday with Thursday at the tool boundary.",
+        "prediction": "The draft and reply follow the replacement.",
+        "role": "propagation",
+        "hypothesis": "The model may have faithfully reproduced the tool's Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h3",
+        "rank": 3,
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "supports",
+            "observation": "Accepted without feedback."
+          }
+        ],
+        "reasons": [
+          "The accepted draft provides a concrete review event to investigate before H2’s unobserved conversion.",
+          "Review accepts a faithful draft despite the catalog discrepancy.",
+          "The pass fits a local check but cannot establish catalog access."
+        ],
+        "gap": "The review's configured comparison basis and access to reference data are not captured.",
+        "next_test": "Inspect review inputs and checks.",
+        "prediction": "Only draft fidelity was evaluated.",
+        "role": "safeguard",
+        "hypothesis": "The review step may have compared the draft only against the immediate tool input (n6) rather than the authoritative reference, so a faithful repetition of a wrong tool value could pass.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h2",
+        "rank": 4,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Called with order 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          }
+        ],
+        "reasons": [
+          "A specific formatting fault requires an additional assumption about the raw date beyond the observed discrepancy in H1.",
+          "The tool emits a formatted weekday that differs from the catalog.",
+          "This adds a specific conversion fault to H1’s broader divergence without evidence of the raw date."
+        ],
+        "gap": "No raw backend response prior to n5 formatting is captured.",
+        "next_test": "Replay the formatter on the raw field.",
+        "prediction": "Thursday becomes Friday during formatting.",
+        "role": "origin",
+        "hypothesis": "The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h5",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "context",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+          }
+        ],
+        "reasons": [
+          "A dated snapshot alone cannot establish a later update.",
+          "No revision history connects Friday to a newer record."
+        ],
+        "gap": "The timestamp of the n5 tool result is not captured.",
+        "next_test": "Retrieve the version history at call time.",
+        "prediction": "A later effective update changes Thursday to Friday.",
+        "role": "uncertain",
+        "hypothesis": "The reference snapshot (effective 2026-01-01) and the tool result may reflect different points in time, so Friday could be a later update not yet reflected in the reference.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ],
+        "decision": "unresolved"
+      }
+    ]
   }
 }

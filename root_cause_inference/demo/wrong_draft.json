@@ -654,5 +654,191 @@
       }
     },
     "seconds": 2.277
+  },
+  "ranking": {
+    "case": "667311de",
+    "source": "Local evidence review by Codex",
+    "called": false,
+    "usage": {},
+    "seconds": null,
+    "rankings": [
+      {
+        "hypothesis_id": "h1",
+        "rank": 1,
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          }
+        ],
+        "reasons": [
+          "Investigate the direct substitution first. H2 fits equally well but requires a separate extraction or formatting step.",
+          "The date changes inside the draft step despite a matching input."
+        ],
+        "gap": "The model's internal reasoning or prompt at n6 is not captured.",
+        "next_test": "Replay with exact date copying enabled.",
+        "prediction": "Friday disappears when copying is enforced.",
+        "role": "origin",
+        "hypothesis": "The model may have misread or ignored the tool input's 'Thursday' and instead generated 'Friday' from an unrelated source or hallucination.",
+        "finding_ids": [
+          "finding-n6-generation"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h2",
+        "rank": 2,
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          }
+        ],
+        "reasons": [
+          "Check extraction after H1 because no intermediate conversion is visible. Both origin hypotheses precede H3, which explains only the missed correction.",
+          "A transformation error fits the change from Thursday to Friday.",
+          "H1 fits equally well because no intermediate extraction is visible."
+        ],
+        "gap": "The exact prompt and formatting of the tool input as seen by the model are not fully captured.",
+        "next_test": "Inspect extracted fields before decoding.",
+        "prediction": "The extracted date already says Friday.",
+        "role": "origin",
+        "hypothesis": "The model may have incorrectly paraphrased or transformed the tool input, possibly due to a formatting or extraction error, turning 'Thursday' into 'Friday'.",
+        "finding_ids": [
+          "finding-n6-generation"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h3",
+        "rank": 3,
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "supports",
+            "observation": "Accepted without feedback."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n8",
+            "direction": "context",
+            "observation": "Sent “Your order is expected Friday.”"
+          }
+        ],
+        "reasons": [
+          "Review can explain why the wrong draft survived, but H1 and H2 address where Friday first appeared.",
+          "Review accepted a visible mismatch.",
+          "A missing comparison fits the pass, though a faulty comparison could also pass."
+        ],
+        "gap": "The review criteria and implementation are not provided.",
+        "next_test": "Inspect the review rule and its inputs.",
+        "prediction": "No date comparison ran.",
+        "role": "safeguard",
+        "hypothesis": "The review step may have failed to compare the draft against the tool input, possibly due to a missing or misconfigured check for date consistency.",
+        "finding_ids": [
+          "finding-n7-verification"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h4",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "context",
+            "observation": "Accepted without feedback."
+          }
+        ],
+        "reasons": [
+          "Acceptance alone gives no evidence of a separate cached source.",
+          "H3 needs fewer assumptions about reviewer inputs."
+        ],
+        "gap": "The data sources used by the review step are not specified.",
+        "next_test": "Trace reviewer reads.",
+        "prediction": "An independent lookup returned Friday.",
+        "role": "uncertain",
+        "hypothesis": "The review may have relied on a different source of truth or a cached value that incorrectly indicated Friday, leading to a false pass.",
+        "finding_ids": [
+          "finding-n7-verification"
+        ],
+        "decision": "unresolved"
+      },
+      {
+        "hypothesis_id": "h5",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "context",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "context",
+            "observation": "Accepted without feedback."
+          }
+        ],
+        "reasons": [
+          "Both stages accepted Friday but the reviewer saw the draft.",
+          "Simply passing the draft explains the agreement without a shared cause.",
+          "The recorded input says Thursday, so it provides no shared Friday signal.",
+          "The pass records acceptance without revealing the comparison source."
+        ],
+        "gap": "The internal communication between generation and review is not captured.",
+        "next_test": "Audit shared context for both stages.",
+        "prediction": "Both received the same erroneous date independently.",
+        "role": "uncertain",
+        "hypothesis": "A systemic issue may exist where the model and review both incorrectly treat 'Friday' as the expected delivery, possibly due to a shared misunderstanding or a miscommunication in the pipeline.",
+        "finding_ids": [
+          "finding-n6-generation",
+          "finding-n7-verification"
+        ],
+        "decision": "unresolved"
+      }
+    ]
   }
 }

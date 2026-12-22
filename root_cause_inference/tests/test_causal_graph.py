@@ -64,7 +64,7 @@ def test_baseline_without_call_and_incomplete_coverage():
 def test_offline_html_and_saved_graph_coverage():
     assert "</script><script>alert" not in render({"name": "</script><script>alert"})
     demo = Path(__file__).resolve().parents[1] / "demo"
-    docs = [json.loads(p.read_text()) for p in demo.glob("*.json")]
+    docs = [json.loads(p.read_text()) for p in demo.glob("*.json") if not p.name.endswith("-ranking.json")]
     assert len(docs) == 9
     assert sum(n["layer"] == "hypothesis" for d in docs for n in d["nodes"]) == 40
     for doc in docs:

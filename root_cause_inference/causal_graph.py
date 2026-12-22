@@ -149,10 +149,14 @@ VARIANTS = {"a01": "missing_reference", "a02": "conflicting_references",
             "a03": "uncaptured_handoff", "a04": "empty_payload"}
 
 
-def export(folder, mappings, output):
+def export(folder, mappings, output, rankings=None):
     from .viewer import render
+    from .ranking import validate_saved
     inputs = load_inputs(folder)
     maps = indexed(mappings)
+    scores = indexed(rankings) if rankings else {}
+    if rankings and scores.keys() != inputs.keys():
+        raise ValueError("Ranking IDs do not match the graph export")
     if inputs.keys() != maps.keys():
         raise ValueError("Mapping IDs do not match the graph export")
     # Scenario names are added offline, after inference.
@@ -170,9 +174,15 @@ def export(folder, mappings, output):
             checkpoints=saved["checkpoints"], trace=saved["traces"],
             inference={k: maps[uid][k] for k in ("called", "model", "usage", "seconds") if k in maps[uid]},
         )
+        if rankings:
+            validate_saved(graph, scores[uid])
+            documents[name]["ranking"] = scores[uid]
     output.mkdir(parents=True, exist_ok=True)
     for name, doc in documents.items():
         (output / f"{name}.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        if rankings:
+            data = dict(scenario=name, outcome=doc["outcome"], reference=doc["reference"], **doc["ranking"])
+            (output / f"{name}-ranking.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         (output / f"{name}.html").write_text(render({name: doc}))
     (output / "index.html").write_text(render(documents))
 
@@ -182,9 +192,10 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("mappings", type=Path)
     parser.add_argument("--export", type=Path, help="Offline output directory, no model calls")
+    parser.add_argument("--rankings", type=Path)
     args = parser.parse_args()
     if args.export:
-        export(args.folder, args.mappings, args.export)
+        export(args.folder, args.mappings, args.export, args.rankings)
     else:
         generate(args.folder, args.mappings)
         indexed(args.mappings)

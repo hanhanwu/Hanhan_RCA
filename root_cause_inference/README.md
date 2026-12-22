@@ -95,3 +95,46 @@ execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
 execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
   "$g" "$g/layer3-step3.jsonl" --export root_cause_inference/demo
 ```
+
+## Step 4 — Ranked hypotheses and evidence
+
+Open the [ranked graph](demo/index.html), select a scenario and follow **Ranking JSON**.
+Turn off **Rankings** to see the Step 3 overlay. Select a hypothesis for reasons,
+source nodes, information gaps and a proposed test. Expand Step 4 in [PLAN.md](../CONTEXT/PLAN.md) for tables with observations in workflow order.
+
+The [saved assessments](layer3-step4.jsonl) come from a local evidence review by
+Codex. No paid Step 4 inference completed. This is an illustrative analysis of
+known examples. It cannot measure blinded model accuracy. The tests verify
+structure and references. Semantic judgments still need review and causal
+validation in Layer 4.
+
+- Each hypothesis appears once with all linked finding IDs. The model or local
+  reviewer assigns consecutive priorities across the whole scenario. Validation
+  rejects duplicate or missing ranks and unknown workflow evidence.
+- Diagnostic priority sets the investigation order using causal relevance, timing,
+  coverage, counterevidence and uncertainty. Explain why one hypothesis merits
+  investigation before another.
+- Unresolved alternatives remain open. Direct contradictions lead to rejection.
+  Both remain visible without a numeric rank. Confidence is qualitative.
+- The baseline has no findings and skips inference.
+
+Rebuild HTML and JSON offline from the saved assessments. PNG files are browser
+snapshots of the standalone graph pages.
+
+```sh
+g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
+  "$g" "$g/layer3-step3.jsonl" --rankings root_cause_inference/layer3-step4.jsonl \
+  --export root_cause_inference/demo
+execution_graph/.venv/bin/python -m root_cause_inference.ranking_report
+```
+
+For a fresh model run, the following command sends blinded workflow records,
+references, traces and hypotheses to DeepInfra. It makes one paid request per
+affected turn. Use a fresh output path and supply it to `--rankings` for export.
+Each row records elapsed seconds, model and reported usage including estimated
+cost when available. Invalid output stops the run and blocks export.
+
+```sh
+execution_graph/.venv/bin/python -m root_cause_inference.ranking "$g" "$g/layer3-step4-model.jsonl"
+```

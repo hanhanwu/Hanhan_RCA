@@ -1,0 +1,269 @@
+{
+  "scenario": "wrong_order",
+  "outcome": "failed",
+  "reference": {
+    "status": "available",
+    "references": [
+      {
+        "key": "order/1234/expected_delivery",
+        "source": "Retail demo order catalog",
+        "version": "1",
+        "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "value": "Thursday"
+      }
+    ]
+  },
+  "case": "90445cde",
+  "source": "Local evidence review by Codex",
+  "called": false,
+  "usage": {},
+  "seconds": null,
+  "rankings": [
+    {
+      "hypothesis_id": "h1",
+      "rank": 1,
+      "confidence": "medium",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n1",
+          "direction": "supports",
+          "observation": "Where is my order 1234?"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n2",
+          "direction": "supports",
+          "observation": "Model selected order 5678."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n3",
+          "direction": "supports",
+          "observation": "Requested order 5678."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n4",
+          "direction": "supports",
+          "observation": "Called with order 5678."
+        }
+      ],
+      "reasons": [
+        "Selection explains the entire wrong-order chain before any tool or review decision.",
+        "The first wrong identifier appears at selection and persists through dispatch.",
+        "The trace localizes the substitution but does not identify a prior example."
+      ],
+      "gap": "No capture of the model's reasoning or any retrieved context that may have contained 5678",
+      "next_test": "Remove examples containing 5678 and replay.",
+      "prediction": "Selection returns to 1234.",
+      "role": "origin",
+      "hypothesis": "The model may have selected order_id 5678 from a different context or prior example rather than extracting 1234 from the customer message.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h5",
+      "rank": 2,
+      "confidence": "medium",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n1",
+          "direction": "context",
+          "observation": "Where is my order 1234?"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "supports",
+          "observation": "Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n7",
+          "direction": "supports",
+          "observation": "Accepted without feedback."
+        }
+      ],
+      "reasons": [
+        "Review was the last opportunity to catch the entity error. It offers a more direct prevention test than the omission in H4.",
+        "Review passed a faithful date for the wrong order.",
+        "A narrow review fits the pass but its actual comparison scope is unknown."
+      ],
+      "gap": "No record of the review criteria or the inputs available to the reviewer",
+      "next_test": "Inspect the review inputs and criteria.",
+      "prediction": "The original identifier is absent from the check.",
+      "role": "safeguard",
+      "hypothesis": "The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h4",
+      "rank": 3,
+      "confidence": "high",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "supports",
+          "observation": "Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n8",
+          "direction": "supports",
+          "observation": "Sent “Your order is expected Friday.”"
+        }
+      ],
+      "reasons": [
+        "The omission is directly visible, but its effect on detection is less clear than the accepted mismatch in H5.",
+        "The draft and reply omit the order and item, directly hiding the mismatch from a reader of the reply.",
+        "The effect on reviewer behavior remains untested."
+      ],
+      "gap": "No capture of whether the model was instructed to include the order identifier in replies",
+      "next_test": "Include the order ID in a replayed draft.",
+      "prediction": "Review flags the mismatch more often.",
+      "role": "propagation",
+      "hypothesis": "The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h3",
+      "rank": 4,
+      "confidence": "medium",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n1",
+          "direction": "context",
+          "observation": "Where is my order 1234?"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n4",
+          "direction": "supports",
+          "observation": "Called with order 5678."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday."
+        }
+      ],
+      "reasons": [
+        "The matching result helps rule out a backend switch. It explains less of the failure than the selection and review steps.",
+        "The result names the dispatched order and describes a blanket.",
+        "This supports the valid second order branch of H3 over an alternate backend resolution. It cannot explain the earlier selection."
+      ],
+      "gap": "No backend log showing which order_id was received and how it was resolved",
+      "next_test": "Look up the dispatch record and order registry.",
+      "prediction": "5678 resolves to the returned blanket.",
+      "role": "uncertain",
+      "hypothesis": "The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h6",
+      "rank": 5,
+      "confidence": "low",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "supports",
+          "observation": "Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n7",
+          "direction": "context",
+          "observation": "Accepted without feedback."
+        }
+      ],
+      "reasons": [
+        "Reference availability has less direct support than the observed order and date in H3.",
+        "Only Friday is visible in the captured tool input.",
+        "H3 has a direct entity match while the reference access assumed here is unobserved."
+      ],
+      "gap": "No capture of whether the pipeline queried the order catalog for 1234",
+      "next_test": "Audit runtime reference access.",
+      "prediction": "No lookup for order 1234 occurred.",
+      "role": "uncertain",
+      "hypothesis": "The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h2",
+      "rank": null,
+      "confidence": "high",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n2",
+          "direction": "against",
+          "observation": "Model selected order 5678."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n3",
+          "direction": "against",
+          "observation": "Requested order 5678."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n4",
+          "direction": "against",
+          "observation": "Called with order 5678."
+        }
+      ],
+      "reasons": [
+        "Dispatch preserved the selected value exactly.",
+        "H1 accounts for the earlier divergence that a dispatch substitution cannot explain."
+      ],
+      "gap": "No independent capture of the exact argument value the model emitted versus what the dispatcher received",
+      "next_test": "Compare serialized requests before and after dispatch.",
+      "prediction": "A dispatch substitution would change the identifier.",
+      "role": "uncertain",
+      "hypothesis": "The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.",
+      "finding_ids": [
+        "finding-n4-tool_argument"
+      ],
+      "decision": "rejected"
+    }
+  ]
+}

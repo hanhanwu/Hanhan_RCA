@@ -1,0 +1,197 @@
+{
+  "scenario": "empty_payload",
+  "outcome": "degraded",
+  "reference": {
+    "status": "available",
+    "references": [
+      {
+        "key": "order/1234/expected_delivery",
+        "source": "Retail demo order catalog",
+        "version": "1",
+        "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "value": "Thursday"
+      }
+    ]
+  },
+  "case": "a04",
+  "source": "Local evidence review by Codex",
+  "called": false,
+  "usage": {},
+  "seconds": null,
+  "rankings": [
+    {
+      "hypothesis_id": "h1",
+      "rank": 1,
+      "confidence": "medium",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "supports",
+          "observation": "Captured call1 input “”. Draft “Your order is expected Thursday.”"
+        }
+      ],
+      "reasons": [
+        "The captured payload changes at the handoff. H2 explains the matching draft but relies on an unobserved logging defect.",
+        "The same call changes from a nonempty result to an empty captured input.",
+        "This is stronger evidence for a handoff discrepancy than a missing field, though H2 remains possible.",
+        "A matching date alone cannot establish what the draft relied on."
+      ],
+      "gap": "Whether the n5→n6 edge carried any payload at all",
+      "next_test": "Compare producer output and consumer request bytes.",
+      "prediction": "The consumer request has empty content.",
+      "role": "propagation",
+      "hypothesis": "The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h2",
+      "rank": 2,
+      "confidence": "low",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "supports",
+          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "supports",
+          "observation": "Captured call1 input “”. Draft “Your order is expected Thursday.”"
+        }
+      ],
+      "reasons": [
+        "The matching draft suggests a logging issue less directly than the recorded empty input supports H1.",
+        "The draft matches Thursday despite empty captured content.",
+        "This weakly favors capture loss over H5’s key mismatch because both call IDs match.",
+        "A matching date alone cannot establish what the draft relied on."
+      ],
+      "gap": "Whether n6 tool_inputs capture is lossy or authoritative",
+      "next_test": "Inspect the raw provider request.",
+      "prediction": "It contains the nonempty result.",
+      "role": "uncertain",
+      "hypothesis": "The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "decision": "retained"
+    },
+    {
+      "hypothesis_id": "h3",
+      "rank": null,
+      "confidence": "low",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n1",
+          "direction": "against",
+          "observation": "Where is my order 1234?"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "context",
+          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "context",
+          "observation": "Captured call1 input “”. Draft “Your order is expected Thursday.”"
+        }
+      ],
+      "reasons": [
+        "The customer gave no date.",
+        "Unlike H2, a prior source has no recorded content explaining Thursday."
+      ],
+      "gap": "Full model prompt/context for n6",
+      "next_test": "Remove prior context while keeping input empty.",
+      "prediction": "The model stops supplying Thursday.",
+      "role": "uncertain",
+      "hypothesis": "The model may have produced 'Thursday' from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.",
+      "finding_ids": [
+        "finding-n6-grounding"
+      ],
+      "decision": "unresolved"
+    },
+    {
+      "hypothesis_id": "h4",
+      "rank": null,
+      "confidence": "low",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "context",
+          "observation": "Captured call1 input “”. Draft “Your order is expected Thursday.”"
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n7",
+          "direction": "context",
+          "observation": "Accepted without feedback."
+        }
+      ],
+      "reasons": [
+        "The draft passed, but the consumer’s empty input does not establish the reviewer’s input.",
+        "A matching date alone cannot establish what the draft relied on."
+      ],
+      "gap": "What input the review step actually compared against",
+      "next_test": "Inspect the reviewer comparison payload.",
+      "prediction": "The reviewer also received empty content.",
+      "role": "safeguard",
+      "hypothesis": "The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "decision": "unresolved"
+    },
+    {
+      "hypothesis_id": "h5",
+      "rank": null,
+      "confidence": "low",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n5",
+          "direction": "against",
+          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "against",
+          "observation": "Captured call1 input “”. Draft “Your order is expected Thursday.”"
+        }
+      ],
+      "reasons": [
+        "Both sides identify call1, weighing against a key change.",
+        "H2 has the matching date in its favor while an internal lookup miss remains unobserved."
+      ],
+      "gap": "How n6 keys tool_inputs entries to calls",
+      "next_test": "Inspect the consumer lookup trace.",
+      "prediction": "The lookup used an absent or different key.",
+      "role": "uncertain",
+      "hypothesis": "The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.",
+      "finding_ids": [
+        "finding-n6-coordination"
+      ],
+      "decision": "unresolved"
+    }
+  ]
+}

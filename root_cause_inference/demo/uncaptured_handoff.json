@@ -517,5 +517,194 @@
       }
     },
     "seconds": 1.943
+  },
+  "ranking": {
+    "case": "a03",
+    "source": "Local evidence review by Codex",
+    "called": false,
+    "usage": {},
+    "seconds": null,
+    "rankings": [
+      {
+        "hypothesis_id": "h1",
+        "rank": 1,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "Input missing from capture. Draft “Your order is expected Thursday.”"
+          }
+        ],
+        "reasons": [
+          "The matching dates give this capture explanation the only positive signal. The remaining mechanisms lack direct evidence.",
+          "Matching Thursday values give indirect support for consumption.",
+          "Missing input capture cannot distinguish an omitted log from H3’s routing failure. H5 lacks even a cache signal.",
+          "A matching date alone cannot establish what the draft relied on."
+        ],
+        "gap": "whether n6 received the n5 tool result at all",
+        "next_test": "Compare provider requests with capture logs.",
+        "prediction": "The provider received the result despite the missing field.",
+        "role": "uncertain",
+        "hypothesis": "The tool result may have been consumed by n6 but the tool_inputs field was not populated in the captured record, so both the coordination and grounding gaps could be capture omissions rather than missing consumption.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "decision": "retained"
+      },
+      {
+        "hypothesis_id": "h2",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n1",
+            "direction": "against",
+            "observation": "Where is my order 1234?"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "context",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Input missing from capture. Draft “Your order is expected Thursday.”"
+          }
+        ],
+        "reasons": [
+          "The request supplies no weekday and the input field is absent.",
+          "A correct draft cannot establish an independent source.",
+          "A matching date alone cannot establish what the draft relied on."
+        ],
+        "gap": "tool_inputs or source citation for n6 draft",
+        "next_test": "Replay with a randomized result date.",
+        "prediction": "The draft ignores the randomized date.",
+        "role": "origin",
+        "hypothesis": "n6 may have produced the Thursday claim without the tool result, e.g. from the customer message context or a prior/parametric source, leaving the draft coincidentally correct but ungrounded.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "decision": "unresolved"
+      },
+      {
+        "hypothesis_id": "h3",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "context",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Input missing from capture. Draft “Your order is expected Thursday.”"
+          }
+        ],
+        "reasons": [
+          "The missing field leaves routing unobserved.",
+          "A capture omission in H1 produces the same gap."
+        ],
+        "gap": "any edge or field linking n5 result to n6",
+        "next_test": "Inspect delivery acknowledgments.",
+        "prediction": "The consumer never received the result.",
+        "role": "propagation",
+        "hypothesis": "The tool result may not have been routed to n6 at all, so the draft could be generated from a separate path and the coordination gap reflects a genuine handoff break.",
+        "finding_ids": [
+          "finding-n6-coordination"
+        ],
+        "decision": "unresolved"
+      },
+      {
+        "hypothesis_id": "h4",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Input missing from capture. Draft “Your order is expected Thursday.”"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "context",
+            "observation": "Accepted without feedback."
+          }
+        ],
+        "reasons": [
+          "Review passed but no record identifies which sources it saw.",
+          "A correct date would also pass an informed check.",
+          "A matching date alone cannot establish what the draft relied on."
+        ],
+        "gap": "inputs available to the n7 review",
+        "next_test": "Inspect the reviewer request.",
+        "prediction": "Neither tool nor reference was supplied.",
+        "role": "safeguard",
+        "hypothesis": "The review at n7 may have passed the draft without access to the tool result or reference, so it could not detect the grounding gap even though the value happens to be correct.",
+        "finding_ids": [
+          "finding-n6-grounding"
+        ],
+        "decision": "unresolved"
+      },
+      {
+        "hypothesis_id": "h5",
+        "rank": null,
+        "confidence": "low",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Called with order 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "context",
+            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Input missing from capture. Draft “Your order is expected Thursday.”"
+          }
+        ],
+        "reasons": [
+          "A result is recorded but cache provenance is absent.",
+          "H1 has a matching draft while no observation identifies cached data.",
+          "A matching date alone cannot establish what the draft relied on."
+        ],
+        "gap": "whether check_order_status queried a live backend or a sample store",
+        "next_test": "Inspect backend cache logs.",
+        "prediction": "A cached response served this call.",
+        "role": "uncertain",
+        "hypothesis": "The n5 tool result may itself be a sample or cached value rather than a live lookup, so the Thursday claim could be correct against the reference without the draft being grounded in a real status check.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "decision": "unresolved"
+      }
+    ]
   }
 }

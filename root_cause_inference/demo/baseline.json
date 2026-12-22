@@ -176,5 +176,13 @@
     "called": false,
     "usage": {},
     "seconds": 0
+  },
+  "ranking": {
+    "case": "4981b4cb",
+    "source": "Local evidence review by Codex",
+    "called": false,
+    "usage": {},
+    "seconds": null,
+    "rankings": []
   }
 }

@@ -51,11 +51,13 @@ details{margin:5px 0}summary{cursor:pointer;font-weight:500}
 .ref{padding:5px 9px;margin:2px;font-size:12px;color:#145486}
 #hint{position:absolute;bottom:21px;right:18px;font-size:12px;color:#556b84;pointer-events:none}
 @media(max-width:850px){header{padding:9px 12px;gap:6px}nav{padding:8px 12px}aside{position:absolute;right:0;height:100%;width:min(360px,92vw);z-index:2}#hint{display:none}.group{gap:6px}h1{font-size:16px}}
+.badge{align-self:flex-start;font-weight:650;background:#ffffffbf;border-radius:5px;padding:3px 6px}
+#rankingLink{color:#145486;font-weight:600}
 </style>
 <header>
 <div class="group"><div class="logo"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7v10m3-12h5q6 0 6 6v6"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></svg></div>
 <div><small>ROOT CAUSE ANALYSIS — 03</small><h1>Execution &amp; hypotheses</h1></div></div>
-<div class="group"><select id="cases" aria-label="Scenario"></select><span id="outcome"></span><label><input type="checkbox" checked id="toggle"> <span id="count">Hypotheses</span></label></div>
+<div class="group"><a hidden id="rankingLink">Ranking JSON ↗</a><label hidden id="rankControl"><input type="checkbox" checked id="ranked"> Rankings</label><select id="cases" aria-label="Scenario"></select><span id="outcome"></span><label><input type="checkbox" checked id="toggle"> <span id="count">Hypotheses</span></label></div>
 </header>
 <nav aria-label="Legend"><span><i class="line"></i>Observed</span><span><i class="line dashed"></i>Inferred</span></nav>
 <main>
@@ -100,6 +102,12 @@ function workflow(r){
  if(r.messages)return ['Final output',r.messages.map(quote).join('\n')]
  return [r.event,r.content==null?'':quote(r.content)]
 }
+function ranking(n){
+ return $('#ranked').checked ? doc.ranking?.rankings.find(r=>r.hypothesis_id===n.record.hypothesis_id) : null
+}
+function rankLabel(r){
+ return r.rank?'#'+r.rank+' · Diagnostic priority':r.decision
+}
 function makeCard(n,x,y,w,min){
  const e=el('button',world,null,'card '+n.layer)
  Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',minHeight:min+'px'})
@@ -113,6 +121,8 @@ function makeCard(n,x,y,w,min){
   const [emoji,title,bg,border,ink]=roles[n.role]
   Object.assign(e.style,{background:bg,borderColor:border,color:ink})
   b.textContent=emoji+' '+(n.record.hypothesis_id?.toUpperCase()||'')+' '+title
+  const row=ranking(n)
+  if(row)el('span',e,rankLabel(row),'badge')
   el('span',e,n.summary)
  }
  underlineTools(e)
@@ -278,7 +288,18 @@ function inspect(id){
   }
  }else if(item.layer==='hypothesis'){
   el('h2',body,roles[item.role].slice(0,2).join(' '))
-  para(r.hypothesis);title('Explanation');para(r.explanation)
+  para(r.hypothesis)
+  const a=ranking(item)
+  if(a){
+   title(rankLabel(a)+' · '+a.finding_ids.join(', '))
+   para(a.decision+' · '+a.confidence+' confidence')
+   const reasons=el('ul',body)
+   for(const reason of a.reasons)el('li',reasons,reason)
+   for(const ev of a.evidence)link(ev.node_id,ev.node_id+' · '+ev.direction)
+   title('Open question');para(a.gap)
+   title('Next test');para(a.next_test);para('Prediction — '+a.prediction)
+  }
+  title('Explanation');para(r.explanation)
   for(const edge of doc.edges.filter(e=>e.from===id)){
    title('Proposed relationship');link(edge.to,edge.to+' — '+workflow(boxes.get(edge.to).n.record)[0])
    para(edge.justification)
@@ -297,11 +318,15 @@ function inspect(id){
 function clearSelection(){selected=null;panel.hidden=true;highlight(null)}
 function load(){
  doc=docs[$('#cases').value];document.title=doc.name+' — Execution & hypotheses'
+ $('#rankingLink').hidden=$('#rankControl').hidden=!doc.ranking
+ $('#rankingLink').href=doc.name+'-ranking.json'
+ $('#ranked').disabled=!doc.ranking?.rankings.length
  $('#outcome').textContent=doc.outcome
  const n=doc.nodes.filter(x=>x.layer==='hypothesis').length
  $('#count').textContent=n+' hypotheses';$('#toggle').disabled=!n
  $('#toggle').checked=!!n;panel.hidden=true;selected=null;draw()
 }
+$('#ranked').onchange=()=>{clearSelection();draw()}
 $('#cases').onchange=load;$('#toggle').onchange=()=>{clearSelection();draw()}
 $('#close').onclick=clearSelection;$('#fit').onclick=fit;$('#actual').onclick=()=>zoom(1)
 $('#minus').onclick=()=>zoom(scale/1.2);$('#plus').onclick=()=>zoom(scale*1.2)
