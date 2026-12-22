@@ -18,7 +18,8 @@
 - Evaluate task success separately from runtime completion. Record intermediate errors even when the agent recovers.
 - Distinguish originating faults, propagation, failed safeguards, user-visible symptoms, and recovery. Allow multiple causes.
 - State what remains unknown and which observation or experiment could distinguish competing explanations.
-- Verify the proposed correction against the original incident and related tasks. A workaround can prevent a symptom while the defect remains.
+- Start with the smallest targeted correction that can test an actionable hypothesis. Use representative conditions when the original environment is unavailable and document material differences.
+- Assess causal support and resolution separately. One test can inform both decisions. A successful mitigation can leave the originating defect unresolved.
 
 ## Architecture overview
 
@@ -27,10 +28,10 @@
 | 1. Execution evidence graph | What happened? | Queryable execution records and observed relationships |
 | 2. Semantic failure detection | What went wrong? | Findings and task impact |
 | 3. Root cause inference | Where and why might it have gone wrong? | Ranked hypotheses and suspected propagation paths |
-| 4. Causal validation | Which suspected causes contributed to the failure? | Intervention results and qualified causal conclusions |
-| 5. Resolution and verification | Which fix works and how do we know? | Corrective actions and regression results |
+| 4. Corrective action and causal validation | Which change could address the failure, and what does testing it reveal about the suspected cause? | Correction trials, step comparisons, and evidence for individual and joint contributions |
+| 5. Resolution verification and regression testing | Did the correction address the defect and restore the task outcome? | Resolution status, regression results, and remaining risks |
 
-Each layer contributes to the RCA report and is evaluated independently. If an experiment contradicts a hypothesis or a fix fails, revisit Layer 3 and collect any missing evidence.
+Each layer contributes to the RCA report and is evaluated independently. In Iteration 1, preserve unresolved investigations and suspected evidence gaps. Investigate those gaps in Iteration 2.
 
 ## Iteration 1
 
@@ -820,18 +821,25 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    </details>
 
-### Layer 4 — Causal validation
+### Layer 4 — Corrective action and causal validation
 
-Layers 4 and 5 share a replay workflow for restoring state and configuration, isolating external side effects, recording trials, evaluating outcomes, and comparing executions in the viewer. Link each trial to its original execution, Layer 3 hypothesis, and supporting evidence. Label unchanged controls, diagnostic interventions, and fix verification runs separately.
+1. **Design targeted corrections.** Start with the ranked Layer 3 hypotheses, linked findings, and observed execution graph. Give each correction an ID and link it to every hypothesis it addresses. Allow several corrections per hypothesis. Describe the actual change, intended role (underlying fix, mitigation, or defensive improvement), predicted effects at relevant steps, and criteria for success before testing.
+2. **Test corrections and compare execution steps.** Test prioritized corrections individually in isolation. Compare each trial with the original evidence and independent expectations, including trials where the task still fails. When several corrections succeed independently, compare where they act and which defects remain. When individual changes fall short, test selected combinations suggested by the propagation paths. For successful combinations, remove one change at a time to assess its contribution.
+3. **Determine causal contributions.** Compare predictions with observed changes. Distinguish originating faults, contributing faults, propagation, failed safeguards, and recovery. Record support for each hypothesis separately from the effectiveness of each correction. Explain individual and joint contributions, confidence, and remaining uncertainty. If no tested correction resolves the incident, preserve partial improvements and mark the investigation unresolved for later review.
 
-1. **Run controlled replay and intervention experiments.** Reproduce the original outcome using captured state, configuration, and tool responses. Record any differences from the original environment. For each selected Layer 3 hypothesis, predict which intermediate behavior and task outcome should change. Compare the unchanged control with one targeted change at a time, allowing downstream components to respond naturally. Test combinations when individual changes leave an interaction unexplained. Repeat nondeterministic trials as needed. Record trial counts, observed effects, success rates, uncertainty, costs, and replay limitations.
-2. **Evaluate causal evidence and update hypotheses.** Compare the observed intermediate and final outcomes with the predictions. Distinguish originating faults, propagation, failed safeguards, and recovery. Record each hypothesis as **supported**, **contradicted**, or **unresolved** under the tested conditions. Cite trial results and explain confidence separately. Keep untested hypotheses unresolved. Revisit competing explanations when results disagree or the control fails to reproduce the incident.
+#### Experiment records and comparison rules
 
-### Layer 5 — Resolution and verification
+- **Inputs.** Join blinded records by case ID. Reuse [Layer 3 traces, hypotheses, mappings and rankings](../root_cause_inference/README.md) and [Layer 2 assessments](../failure_detection/README.md#assess-the-task). Keep the original evidence immutable. Keep scenario labels, injected faults, private targets, and labeled demo exports out of correction selection.
+- **Execution.** Start with a targeted correction in an isolated fixture or representative environment. Full replay is outside Iteration 1. Record the comparison basis, changed and uncontrolled conditions, and any differences from the incident. Allow downstream components to respond naturally. Never substitute an expected intermediate value or final answer as a fix.
+- **Trial record.** Save a trial ID, case ID, correction IDs and versions, comparison references, predicted effects, observed graph and assessment references, and actual intermediate and final outcomes. Keep trial counts, cost, latency, errors, and limitations. Distinguish a failed task from an invalid experiment or unavailable evidence. Repeat variable trials when needed and report mixed outcomes.
+- **Step comparison.** Align operations by role, tool or component, dependencies, and attempt. Local node IDs and timestamps alone cannot establish correspondence across runs. Cite nodes from both graphs where available. Mark unchanged, changed, added, removed, and ambiguous steps. Distinguish missing capture from confirmed absence. Identify the earliest meaningful change on each affected path, downstream effects, and eliminated, remaining, or new findings.
+- **Attribution.** Link each conclusion to specific trials and step differences. Classify hypotheses as supported, contradicted, or unresolved under the tested conditions. A failed correction alone cannot disprove a hypothesis. A successful correction can support several explanations without distinguishing them. Preserve competing explanations when the evidence cannot separate them.
+- **Unresolved cases.** Record attempted corrections, residual failures, suspected gaps, the earlier layer that might supply each missing observation, and the next useful check. Leave the reason unknown when appropriate. Stop here for Iteration 1 without automatically reopening earlier layers.
 
-1. **Identify the actionable defect and recommend a correction.** Use the causal evidence to distinguish a failing component boundary from a verified code or configuration defect. Recommend an underlying fix, mitigation, or defensive improvement as appropriate. Explain why it should work, what risks remain, and which observable results would demonstrate success.
-2. **Apply and verify the correction.** Apply the proposed change in isolation and rerun the original workflow without substituting intermediate answers. Compare the affected component, downstream behavior, and user outcome against the control and the verification criteria. Record whether the correction is proposed, verified for the incident, or unsuccessful. Explain any unverified result and revisit competing hypotheses if the correction fails.
-3. **Check regressions and remaining risks.** Rerun related cases, including the successful baseline and the recovered review case. Check for unintended changes in behavior, safeguards, and recovery. Cite regression results alongside the incident result and document remaining risks and evidence gaps.
+### Layer 5 — Resolution verification and regression testing
+
+1. **Verify resolution.** Reuse Layer 4 trials when they demonstrate both the mechanism and the task outcome. Run only the missing checks when feasible. For each correction or combination, cite the evidence against its predefined criteria. Record a verified fix when the targeted defect is corrected and the task succeeds, a successful mitigation when the symptom is prevented but the defect remains, an unsuccessful correction when a valid test misses the target, or an unverified proposal when evidence is insufficient. Preserve partial improvements and explain what remains unverified.
+2. **Check regressions and remaining risks.** Test the same correction version against related cases, including the successful baseline and review recovery. Check intermediate behavior, final outcomes, and newly introduced failures. Record passed, failed, skipped, or inconclusive checks with evidence or reasons. Report incident resolution separately from regression status. Flag remaining risks and missing checks even when the original task succeeds.
 
 ### Explainability and RCA reporting
 
@@ -840,7 +848,8 @@ Extend the execution graph viewer with a concise incident summary and a detailed
 - Summarize the affected task, user impact, likely causes, confidence, and recommended action.
 - Highlight the relevant execution steps, expected and observed values, suspected propagation paths, missed safeguards, and recovery. Let readers inspect the original records behind each claim.
 - Show competing explanations, evidence gaps, and what would resolve them. Distinguish observations from inferences and experimental results.
-- Compare the original execution, controlled interventions, and actual fix verification side by side. Include unresolved risks and regression results.
+- Let readers compare trials by execution step and inspect which corrections were applied or removed. Link each observed change to the original and trial evidence.
+- Show the proposed correction, predicted changes, and observed results alongside the original evidence. Explain what the test establishes about the cause and the resolution. Include regression results, remaining risks, and verification steps for untested proposals.
 
 ## Iteration 2
 
@@ -865,7 +874,7 @@ Compare rules, graph traversal, LLM reasoning, probabilistic inference, and comb
 
 ### Layers 4 and 5 — Broader experiments and resolution
 
-As the benchmark grows, evaluate automated searches over intervention combinations and formal statistical tests where trial counts permit. Prioritize corrective actions using severity, reach, expected effectiveness, effort, and regression risk. Explore automated code repair beyond the retail fixture. Measure recurrence after deployment when follow-up data is available.
+Review unresolved Iteration 1 cases for missing execution evidence, incomplete findings, and overlooked hypotheses. Check whether new observations from Layers 1–3 change the diagnosis. Expand combination testing to more complex interacting faults. Evaluate which tests distinguish competing explanations at the lowest cost. Use formal statistical tests where trial counts permit. Prioritize corrections by severity, reach, expected effectiveness, effort, and regression risk. Explore automated code repair beyond the retail fixture. Measure recurrence after deployment when follow-up data is available.
 
 ## Verification and Evaluation
 
@@ -876,9 +885,37 @@ As the benchmark grows, evaluate automated searches over intervention combinatio
 - Preserve evidence provenance in Layer 1. For every later semantic decision, verify that the explanation links to accessible evidence, identifies material gaps and distinguishes the observed result from the inference. Review citation support separately from whether the links resolve.
 - Link each conclusion to execution records and any applicable reference data.
 - Leave unsupported claims unresolved. An uncaptured handoff cannot establish payload loss.
-- For each failure, recommend a correction and report intervention outcomes separately from fix verification. Explain any unverified result.
-- Score causal validation and independently verified fixes on the three failed cases (`wrong_order`, `wrong_backend_result`, and `wrong_draft`). Use `baseline` and `review_recovery` as regression checks. Report any failed checks alongside the fix score.
+- For each failure, link the proposed correction to a Layer 3 hypothesis and define success before testing. Preserve successful and unsuccessful trials, comparison conditions, and predicted and observed intermediate and final outcomes. If testing is infeasible, record why and provide a verification plan.
+- Classify each hypothesis as supported, contradicted, or unresolved. Explain confidence and limitations separately. A correct final answer alone cannot establish the cause.
+- Reuse the same evidence for resolution when it covers both the suspected mechanism and the task outcome. Count successful mitigations separately from verified fixes.
+- Score causal validation and verified fixes separately across the three failed cases (`wrong_order`, `wrong_backend_result`, and `wrong_draft`). Keep unresolved and untested cases in the denominator. Use `baseline` and `review_recovery` as regression checks. Report failed or missing checks alongside the fix score.
 - A verified fix must address the diagnosed mechanism without using private labels, scenario identifiers, or injection metadata to select the correction. Report recovery from disabling a synthetic fault separately. It earns no credit toward the 3/3 fix target.
+
+### Layer 4 and 5 acceptance tests
+
+Use deterministic fixtures for these tests. The examples below describe expected behavior, separate from measured benchmark results.
+
+1. **Independent successes.** For a wrong draft, compare a change that prevents the wrong date during generation with a reviewer change that catches it and triggers a successful retry. Both replies are correct. The comparison must show the remaining draft error and added retry in the second trial. Credit the safeguard separately from the generation defect.
+2. **Joint success.** Use the eight configurations below. Verify that A and B each improve a distinct intermediate step even when the task fails. Report the successful pair and the effect of removing each change. Keep the contribution of any untested configuration unknown.
+3. **No successful correction.** Preserve all trials, partial improvements, residual failures, and possible evidence gaps. Verify that the case remains unresolved and produces no verified fix or automatic collection request.
+4. **Insufficient evidence and regressions.** Verify that an ambiguous match, missing trace, or evaluation error cannot establish a fix. Reuse a sufficient Layer 4 trial without duplicating it. With a passing incident and a failing regression, show both results and identify the affected behavior.
+
+#### Example ablation test
+
+A, B, and C are corrections. The original failure supplies the comparison when conditions are comparable.
+
+| Applied corrections | Task outcome | What the trial shows |
+| --- | --- | --- |
+| None | Failed | Original failure |
+| A | Failed | First defect corrected, second remains |
+| B | Failed | Second defect corrected, first remains |
+| C | Failed | Neither defect corrected |
+| A + B + C | Successful | The combination works |
+| B + C | Failed | Removing A loses success |
+| A + C | Failed | Removing B loses success |
+| A + B | Successful | Removing C preserves success |
+
+Here A + B is the smallest successful set among the tested configurations. C may still affect other outcomes. For larger sets, prioritize likely interactions and record untested combinations. A removal test establishes necessity only within the tested combination and conditions.
 
 ### Benchmark targets
 
@@ -895,41 +932,41 @@ The answer-only baseline shows measured results. Layer columns show cumulative t
 | Intermediate failure detection | — | — | 4/4 | 4/4 | 4/4 | 4/4 |
 | Recovery recognition | 0/1 | — | 1/1 | 1/1 | 1/1 | 1/1 |
 | Root cause localization | 0/3 | — | — | 3/3 | 3/3 | 3/3 |
-| Causal validation | — | — | — | — | 3/3 | 3/3 |
-| Independently verified fixes | — | — | — | — | — | 3/3 |
+| Cases with experimental support for the expected cause | — | — | — | — | 3/3 | 3/3 |
+| Verified fixes | — | — | — | — | — | 3/3 |
 
 | Layer | Expected deliverable |
 | --- | --- |
 | 1 | Complete, queryable execution evidence and independent references. |
 | 2 | Evidence-linked failure findings, task outcomes, and recovery detection. |
 | 3 | Ranked root causes, propagation paths, and failed safeguards. |
-| 4 | Controlled intervention results supporting or contradicting suspected causes. |
-| 5 | Verified corrections, regression results, and remaining risks. |
+| 4 | Linked correction trials, step comparisons, causal assessments, and unresolved evidence gaps. |
+| 5 | Resolution status for each correction, regression results, and remaining risks. |
 
 </details>
 
 | Scoring case | Expected localization | Verification target |
 | --- | --- | --- |
-| `baseline` | Correct Thursday reply with no detected failure. | Recommend no corrective action. |
-| `wrong_order` | Tool argument generation selected 5678 instead of 1234. | Intervene on the argument, then verify the corrected workflow selects and retrieves the requested order unaided. |
-| `wrong_backend_result` | The backend supplied Friday for 1234 despite an authoritative Thursday estimate. | Substitute the authoritative result to test its effect, then verify the corrected backend supplies Thursday unaided. Without the reference, the diagnosis remains unresolved. |
-| `wrong_draft` | Generation changed Thursday to Friday and review accepted the draft. | Test generation and review separately, then verify the fix end to end. |
-| `review_recovery` | Review rejected the Friday draft and the retry produced Thursday. | Test the contribution of review and retry to recovery. Check that corrections preserve recovery when a bad draft reaches review. |
+| `baseline` | Correct Thursday reply with no detected failure. | Recommend no correction. Check that related changes preserve the correct answer. |
+| `wrong_order` | Tool argument generation selected 5678 instead of 1234. | Check that the corrected workflow selects 1234 from the request, retrieves that order, and answers for it without a forced argument. |
+| `wrong_backend_result` | The backend supplied Friday for 1234 despite an authoritative Thursday estimate. | Check that the corrected backend returns Thursday for 1234 and the reply agrees. Leave the diagnosis unresolved without an authoritative reference. |
+| `wrong_draft` | Generation changed Thursday to Friday and review accepted the draft. | Inspect the draft, review decision, and final reply. If review catches a still-incorrect draft, credit the safeguard and leave the generation defect open. |
+| `review_recovery` | Review rejected the Friday draft and the retry produced Thursday. | Check that review still catches an incorrect draft and that recovery produces the correct answer. |
 
 **Layer 1 verification** — Preserve raw records and support older bundles. Extend graph, persistence, and lookup tests for each evidence task in both iterations. Rebuild the existing graphs from raw spans, rerun the Step 8 checks, and confirm older captures remain inspectable with coverage gaps clearly marked.
 
 ### Evaluation measures
 
-Report each method’s evidence access, replay budget, cost, and latency.
+Report each method’s evidence access, test conditions, trial count, cost, and latency. Count a shared test once even when it informs both layers.
 
 | Objective | Measures |
 | --- | --- |
 | Detection | Precision, recall, F1, false positive rate, recovery recognition |
 | Root cause identification | Top-1 accuracy, top-3 recall, component localization accuracy, recall across multiple causes |
 | Explainability | Evidence correctness, explanation completeness, human ability to identify the cause and next action |
-| Resolution | Verified fix rate, regression rate, time to resolution, recurrence rate when deployment data is available |
+| Resolution | Verified fix rate, successful mitigations, unsuccessful corrections, unverified proposals, regression rate, time to resolution, recurrence rate when deployment data is available |
 | Trustworthiness | Appropriate abstention on insufficient evidence, coverage, confidence calibration |
-| Efficiency | Analysis latency, tokens, replay count, computational cost |
+| Efficiency | Analysis latency, tokens, correction trials, computational cost |
 
 ## Reference examples
 
