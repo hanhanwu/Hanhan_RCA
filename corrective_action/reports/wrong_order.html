@@ -13,9 +13,11 @@ h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
 p{margin:6px 0 14px;max-width:96ch}
 .legend,footer{flex-wrap:wrap;gap:8px 20px}
 .legend span{padding:2px 6px;border-radius:4px}
-strong{color:#145bb6}
+.outline{box-shadow:inset 0 0 0 2px #246ace}
+.actions{margin-top:12px;font-size:14px}
+.actions>div+div{margin-top:4px}
 .scroll{overflow-x:auto}
-.flow{display:grid;grid-template-columns:128px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow{display:grid;grid-template-columns:158px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
 .flow small{text-align:center;font-weight:550}
 .flow small:first-child{text-align:left}
 .flow b{font-size:14px}
@@ -36,6 +38,10 @@ strong{color:#145bb6}
 .pair .node{width:100px;line-height:30px}
 .pair small{margin-right:5px}
 aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;margin:0}
+dt{font-weight:650}
+dd{margin:0}
+@media(max-width:700px){dl{grid-template-columns:1fr;gap:4px}dd+dt{margin-top:10px}}
 footer{margin-top:24px;font-size:13px}
 .case{padding:18px 0;text-decoration:none}
 .case:hover{background:#f5f6f8}
@@ -49,30 +55,34 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Wrong order &nbsp; · &nbsp; failed</header><h1>Wrong order number led to wrong delivery date</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
-    <div class="scroll"><div class="flow" style="--cols:6"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node bad " title="Select · n2">× 5678</span><span class="node bad " title="Dispatch · n4">× 5678</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node bad " title="Answer · n8">× Friday</span><b>Bind</b><span class="node good change" title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good " title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div>
+    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <div class="actions"><div><b>Use requested order</b> — The agent takes the order number directly from the customer’s message.</div><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node bad " title="Select · n2">× 5678</span><span class="node bad " title="Dispatch · n4">× 5678</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node bad " title="Answer · n8">× Friday</span><b>Use requested order</b><span class="node good change" title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good " title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <div class="hyp" title="The model may have selected order_id 5678 from a different context or prior example rather than extracting 1234 from the customer message.">
-            <div><b>H1 &nbsp; Possibly copied order number from another example</b><small><strong>Bind</strong> · took the number from the customer message and the reply became Thursday</small></div>
+            <div><b>H1 &nbsp; Order number may come from another context</b><small>Use requested order</small></div>
             <div class="pair"><small>Select</small><span class="node bad " title="Select · n2">× 5678</span> → <span class="node good change" title="Select · t1">✓ 1234</span></div>
             <small>Component supported</small></div><div class="hyp" title="The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.">
-            <div><b>H2 &nbsp; A stale order number may have been sent</b><small>Original evidence · The sent number matched the chosen one in both runs</small></div>
+            <div><b>H2 &nbsp; Stale or default order number at dispatch</b><small>Original evidence · Compare selected and dispatched values</small></div>
             <div class="pair"><small>Dispatch</small><span class="node bad " title="Dispatch · n4">× 5678</span> → <span class="node">No trial</span></div>
             <small>Contradicted</small></div><div class="hyp" title="The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.">
-            <div><b>H3 &nbsp; The lookup may have returned a different order</b><small>Untested · Compare the requested and returned order numbers</small></div>
+            <div><b>H3 &nbsp; Lookup may have returned a different valid order</b><small>Untested · Compare dispatch record with lookup</small></div>
             <div class="pair"><small>Dispatch</small><span class="node bad " title="Dispatch · n4">× 5678</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.">
-            <div><b>H4 &nbsp; Draft may have left out the order number</b><small>Untested · Add the order number to the draft</small></div>
+            <div><b>H4 &nbsp; Draft may omit order number and item</b><small>Untested · Add order number to draft</small></div>
             <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.">
-            <div><b>H5 &nbsp; Review may have checked only the looked-up order</b><small>Untested · Widen what the reviewer compares</small></div>
+            <div><b>H5 &nbsp; Review may not compare with the customer message</b><small>Untested · Widen review to compare order numbers</small></div>
             <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.">
-            <div><b>H6 &nbsp; Thursday may not have been available at the time</b><small>Untested · Check whether order 1234&#x27;s date was reachable</small></div>
+            <div><b>H6 &nbsp; Thursday date may not have been available</b><small>Untested · Audit date availability at runtime</small></div>
             <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; What happened?</h2><p>In simulations, a customer asked about order 1234 on an unrecorded date. The assistant looked up order 5678 and replied that it would arrive Friday. When the order number was forced to come from the customer message, the reply changed to Thursday.</p>
-    <h2>03 &nbsp; Why did the assistant pick order 5678 when the customer wrote 1234?</h2><p>The wrong number first appeared when the assistant chose which order to look up. Forcing that choice to come from the customer message fixed the whole chain in simulation. Why it picked 5678 is still unknown.</p>
-    <aside><b>Next action</b> &nbsp; Keep the forced order-number step as a test case and check whether the assistant still picks the wrong order without it.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234 the reply said Friday. The lookup used order 5678, whose record shows Friday. In simulations, forcing the order number from the customer message changed the lookup to 1234 and the reply to Thursday.</p>
+    <h2>03 &nbsp; Why did the assistant pick order 5678 when the customer asked about order 1234?</h2><p>The error first appeared when the order number was chosen: 5678 was selected instead of 1234. The evidence does not show where 5678 came from, only that the later steps copied it.</p>
+    <aside><dl>
+    <dt>Recommended solution</dt><dd>Take the order number directly from the customer message before the lookup, as the simulation did, and keep that as the first safeguard. Also have the reviewer compare the order number in the reply with the customer&#x27;s message.</dd>
+    <dt>Remaining uncertainty</dt><dd>The evidence cannot show whether 5678 came from an earlier example, a default value, or another source.</dd>
+    <dt>Next experiment</dt><dd>Run the order-number extraction on the actual assistant with ten varied customer messages, including order 1234, and pass only if every lookup uses the number written in the message.</dd>
+    </dl></aside>
     <footer><a href="wrong_order.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#wrong-order">Full report</a> ·
     <a href="../../root_cause_inference/demo/wrong_order.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

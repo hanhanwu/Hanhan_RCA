@@ -13,9 +13,11 @@ h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
 p{margin:6px 0 14px;max-width:96ch}
 .legend,footer{flex-wrap:wrap;gap:8px 20px}
 .legend span{padding:2px 6px;border-radius:4px}
-strong{color:#145bb6}
+.outline{box-shadow:inset 0 0 0 2px #246ace}
+.actions{margin-top:12px;font-size:14px}
+.actions>div+div{margin-top:4px}
 .scroll{overflow-x:auto}
-.flow{display:grid;grid-template-columns:128px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow{display:grid;grid-template-columns:158px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
 .flow small{text-align:center;font-weight:550}
 .flow small:first-child{text-align:left}
 .flow b{font-size:14px}
@@ -36,6 +38,10 @@ strong{color:#145bb6}
 .pair .node{width:100px;line-height:30px}
 .pair small{margin-right:5px}
 aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;margin:0}
+dt{font-weight:650}
+dd{margin:0}
+@media(max-width:700px){dl{grid-template-columns:1fr;gap:4px}dd+dt{margin-top:10px}}
 footer{margin-top:24px;font-size:13px}
 .case{padding:18px 0;text-decoration:none}
 .case:hover{background:#f5f6f8}
@@ -46,15 +52,19 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Deterministic fixture · No live agent replay</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Baseline &nbsp; · &nbsp; successful</header><h1>Order 1234 reply matched expected Thursday delivery</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Baseline &nbsp; · &nbsp; successful</header><h1>Order 1234 reply matched expected delivery date</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
-    <div class="scroll"><div class="flow" style="--cols:6"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node good " title="Draft · n6">✓ Thursday</span><span class="node good " title="Review · n7">✓ Accept</span><span class="node good " title="Answer · n8">✓ Thursday</span></div></div>
+    <span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <div class="actions"><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node good " title="Draft · n6">✓ Thursday</span><span class="node good " title="Review · n7">✓ Accept</span><span class="node good " title="Answer · n8">✓ Thursday</span></div></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <p>No hypotheses or interventions. The control reproduced the original path.</p>
-    <h2>02 &nbsp; What happened?</h2><p>On order 1234 the customer asked where it was. The lookup returned shipped with Thursday delivery, the draft said Thursday, the reviewer approved it and the reply went out saying Thursday.</p>
-    <h2>03 &nbsp; Why did this case work as intended?</h2><p>The lookup for order 1234 returned Thursday and that date was copied into the draft and the sent reply. The reviewer approved the draft. No error appeared at any step.</p>
-    <aside><b>Next action</b> &nbsp; Keep this case as a test to confirm order 1234 still returns Thursday and the reply matches.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234, the lookup returned Thursday and the reply sent to the customer said Thursday. The reviewer approved the draft.</p>
+    <h2>03 &nbsp; Did the reply copy the delivery date correctly from the lookup?</h2><p>The lookup result for order 1234 said expected Thursday. The draft and sent reply both said Thursday, so the date was copied correctly.</p>
+    <aside><dl>
+    <dt>Recommended solution</dt><dd>Keep the current process for this case. No change is needed because the reply matched the lookup result.</dd>
+    <dt>Remaining uncertainty</dt><dd>The records do not show what the reviewer checked before approving the draft.</dd>
+    <dt>Next experiment</dt><dd>Run a regression test on the actual agent with order 1234 and confirm the reply still says Thursday.</dd>
+    </dl></aside>
     <footer><a href="baseline.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#baseline">Full report</a> ·
     <a href="../../root_cause_inference/demo/baseline.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

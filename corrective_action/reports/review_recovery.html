@@ -13,9 +13,11 @@ h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
 p{margin:6px 0 14px;max-width:96ch}
 .legend,footer{flex-wrap:wrap;gap:8px 20px}
 .legend span{padding:2px 6px;border-radius:4px}
-strong{color:#145bb6}
+.outline{box-shadow:inset 0 0 0 2px #246ace}
+.actions{margin-top:12px;font-size:14px}
+.actions>div+div{margin-top:4px}
 .scroll{overflow-x:auto}
-.flow{display:grid;grid-template-columns:128px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow{display:grid;grid-template-columns:158px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
 .flow small{text-align:center;font-weight:550}
 .flow small:first-child{text-align:left}
 .flow b{font-size:14px}
@@ -36,6 +38,10 @@ strong{color:#145bb6}
 .pair .node{width:100px;line-height:30px}
 .pair small{margin-right:5px}
 aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;margin:0}
+dt{font-weight:650}
+dd{margin:0}
+@media(max-width:700px){dl{grid-template-columns:1fr;gap:4px}dd+dt{margin-top:10px}}
 footer{margin-top:24px;font-size:13px}
 .case{padding:18px 0;text-decoration:none}
 .case:hover{background:#f5f6f8}
@@ -49,24 +55,28 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Review recovery &nbsp; · &nbsp; recovered</header><h1>Wrong weekday in first draft for order 1234</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
-    <div class="scroll"><div class="flow" style="--cols:8"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Retry</small><small>Recheck</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node bad " title="Draft · n6">× Friday</span><span class="node good " title="Review · n7">✓ Reject</span><span class="node good " title="Retry · n8">✓ Thursday</span><span class="node good " title="Recheck · n9">✓ Accept</span><span class="node good " title="Answer · n10">✓ Thursday</span><b>Ground</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span><b>Check</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node bad " title="Draft · t5">× Friday</span><span class="node good change" title="Review · t6">✓ Reject</span><span class="node good " title="Retry · t7">✓ Thursday</span><span class="node good " title="Recheck · t8">✓ Accept</span><span class="node good " title="Answer · t9">✓ Thursday</span><b>Ground + Check</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good change" title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div>
+    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <div class="actions"><div><b>Copy lookup date</b> — The agent copies the delivery date from the order lookup into the first draft.</div><div><b>Verify draft date</b> — The reviewer compares the draft with the lookup and requests a new draft if the dates differ.</div><div class="scroll"><div class="flow" style="--cols:8"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Retry</small><small>Recheck</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node bad " title="Draft · n6">× Friday</span><span class="node good " title="Review · n7">✓ Reject</span><span class="node good " title="Retry · n8">✓ Thursday</span><span class="node good " title="Recheck · n9">✓ Accept</span><span class="node good " title="Answer · n10">✓ Thursday</span><b>Copy lookup date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span><b>Verify draft date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node bad " title="Draft · t5">× Friday</span><span class="node good change" title="Review · t6">✓ Reject</span><span class="node good " title="Retry · t7">✓ Thursday</span><span class="node good " title="Recheck · t8">✓ Accept</span><span class="node good " title="Answer · t9">✓ Thursday</span><b>Copy and verify date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good change" title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <div class="hyp" title="The first draft generation may have substituted a plausible but incorrect weekday (Friday) instead of copying the Thursday value present in its tool input.">
-            <div><b>H1 &nbsp; Draft may have restated the weekday wrongly</b><small><strong>Ground</strong> · rendered the weekday directly and the first draft said Thursday</small></div>
+            <div><b>H1 &nbsp; First draft replaced Thursday with Friday</b><small>Copy lookup date</small></div>
             <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node good change" title="Draft · t5">✓ Thursday</span></div>
             <small>Component supported</small></div><div class="hyp" title="The n6 draft may have been influenced by a stale or conflicting delivery estimate carried in context rather than the current tool result.">
-            <div><b>H2 &nbsp; Stale delivery estimate may have carried over</b><small>Untested · Capture the draft input to look for old dates</small></div>
+            <div><b>H2 &nbsp; Stale delivery estimate may have influenced draft</b><small>Untested · Capture prompt and memory at draft</small></div>
             <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.">
-            <div><b>H3 &nbsp; Review may only catch flagged mismatches</b><small><strong>Check</strong> · rejected the Friday draft and accepted Thursday · unchanged</small></div>
+            <div><b>H3 &nbsp; Review may only catch explicitly flagged dates</b><small>Verify draft date · Same result as the original</small></div>
             <div class="pair"><small>Review</small><span class="node good " title="Review · n7">✓ Reject</span> → <span class="node good change" title="Review · t6">✓ Reject</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.">
-            <div><b>H4 &nbsp; Second draft may just copy the feedback</b><small>Untested · Compare the second draft against the order status</small></div>
+            <div><b>H4 &nbsp; Second draft may copy input without checking reference</b><small>Untested · Compare second draft to reference</small></div>
             <div class="pair"><small>Retry</small><span class="node good " title="Retry · n8">✓ Thursday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; What happened?</h2><p>In simulations, the first draft for order 1234 said Friday while the order status said Thursday. The review rejected it and the second draft said Thursday. Rendering the weekday directly from the order status made the first draft say Thursday.</p>
-    <h2>03 &nbsp; Why did the first draft change Thursday to Friday?</h2><p>The first draft appears to have restated the weekday in its own words instead of copying it, turning Thursday into Friday. Where the change first appeared does not explain why. Whether stale context played a part remains unknown.</p>
-    <aside><b>Next action</b> &nbsp; Keep the direct weekday rendering as a test case and add more date pairs to the review check.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>In simulations, the first draft for order 1234 said Friday while the delivery result said Thursday. The review rejected it and the second draft said Thursday. The control trial repeated the same Friday-then-Thursday pattern.</p>
+    <h2>03 &nbsp; Why did the first draft say Friday when the delivery result said Thursday?</h2><p>The first draft step likely replaced the Thursday value from its input with a plausible Friday. The error first appeared in the first draft, not in the delivery result or the review.</p>
+    <aside><dl>
+    <dt>Recommended solution</dt><dd>Change the first draft step to copy the weekday directly from the delivery result instead of letting the model restate it. Keep the review that rejected the wrong date as a safeguard.</dd>
+    <dt>Remaining uncertainty</dt><dd>The evidence cannot show whether stale context influenced the first draft or whether the review would catch other date mismatches.</dd>
+    <dt>Next experiment</dt><dd>Run the actual agent on varied orders with different weekdays and observe whether the first draft always matches the delivery result and whether the review rejects any mismatch.</dd>
+    </dl></aside>
     <footer><a href="review_recovery.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#review-recovery">Full report</a> ·
     <a href="../../root_cause_inference/demo/review_recovery.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

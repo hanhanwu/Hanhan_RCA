@@ -24,7 +24,9 @@ class Brief(Contract):
     observation: Text
     question: Text
     cause: Text
-    advice: Text
+    recommended_solution: Text
+    remaining_uncertainty: Text
+    next_experiment: Text
     evidence: list[Text] = Field(min_length=1)
     outcomes: dict[str, bool]
     captions: list[Caption]
@@ -35,8 +37,18 @@ Use plain English, no codes, jargon, markdown or technical shorthand in prose.
 heading: specific headline under 10 words. observation: what happened and what changed in tests. Skip the request unless the order number changed. Use concrete dates and order numbers.
 question: short natural question about why this happened or what is unknown.
 cause: answer the question with evidence. Separate where the error first appeared
-from why it happened. Say what remains unknown. Use 20 to 30 words each for
-observation and cause. advice: one concrete next action under 25 words.
+from why it happened. Use 20 to 30 words each for observation and cause.
+End with three distinct fields of one plain sentence each, about 20 words.
+recommended_solution: what to change in the actual agent based on results. Prioritize
+preventing the first error and include any effective safeguard. For a clean case
+recommend no change. When evidence is missing, defer repair and say what to capture.
+remaining_uncertainty: the specific cause or behavior the evidence cannot establish.
+next_experiment: a NEW check with a concrete pass condition. Completed trials are
+simulations. If a correction succeeded, test it on the actual agent across varied
+inputs, specifying what to observe. Do not suggest repeating completed simulation
+trials. For a clean case suggest a regression test. For a gap, say what records
+to compare and how to tell competing explanations apart before proposing a fix.
+Never assume changes are deployed. Give actual actions, not a request to plan them.
 Experiments are simulations only. Never claim a real fix. If no trials, never imply
 testing occurred. An accepted reply does not tell us what the reviewer checked.
 A missing input log differs from a logged empty field. Neither proves delivery failed.
@@ -97,7 +109,11 @@ def validate(brief, data):
             raise ValueError("Changed causal status or experiment coverage")
     if remaining:
         raise ValueError("Missing hypotheses")
-    prose = " ".join([brief.heading, brief.observation, brief.question, brief.cause, brief.advice])
+    fields = (brief.recommended_solution, brief.remaining_uncertainty, brief.next_experiment)
+    if len({s.strip().casefold() for s in fields}) != 3:
+        raise ValueError("Provide three distinct closing statements")
+    prose = " ".join([brief.heading, brief.observation, brief.question, brief.cause,
+                      brief.recommended_solution, brief.remaining_uncertainty, brief.next_experiment])
     if re.search(r"\bcustomer (?:number )?\d+|\bn\d+\b|capture omission|handoff break", prose, re.I):
         raise ValueError("Use plain English without node IDs. Numbers refer to orders, not customers.")
     if not data["trials"] and re.search(r"in simulations?|simulated|customer input", prose, re.I):
@@ -117,7 +133,8 @@ def generate_brief(client, report, data, path=CACHE):
     """Reuse the exact accepted response for unchanged evidence, validating it again."""
     index_path = path.with_name("report-index.json")
     index = json.loads(index_path.read_text()) if index_path.exists() else {}
-    digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    inputs = [PROMPT, Brief.model_json_schema(), data]
+    digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     uid = report["case"]
     if digest in index and path.exists():
         for row in map(json.loads, path.read_text().splitlines()):
@@ -136,7 +153,11 @@ def generate_brief(client, report, data, path=CACHE):
             if attempt or str(exc).startswith("Choose a new cache"):
                 raise
             payload = dict(data, correction=f"Correct invalid output. {str(exc)[:120]}. "
-                           f"Allowed focus keys: {list(data['original'])}. Copy status and tested exactly.")
+                           f"Allowed focus keys: {list(data['original'])}. Copy status and tested exactly. "
+                           "Numbers identify orders, never customers. No node IDs in prose. "
+                           "For each tested caption start check with its exact operation name and a space. "
+                           + ("Include In simulations in observation with an explicit before and after result."
+                              if data["operations"] else "Describe only what happened in the original case."))
         else:
             index[digest] = row["key"]
             index_path.write_text(json.dumps(index, indent=2)+"\n")

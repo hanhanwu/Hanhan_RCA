@@ -13,9 +13,11 @@ h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
 p{margin:6px 0 14px;max-width:96ch}
 .legend,footer{flex-wrap:wrap;gap:8px 20px}
 .legend span{padding:2px 6px;border-radius:4px}
-strong{color:#145bb6}
+.outline{box-shadow:inset 0 0 0 2px #246ace}
+.actions{margin-top:12px;font-size:14px}
+.actions>div+div{margin-top:4px}
 .scroll{overflow-x:auto}
-.flow{display:grid;grid-template-columns:128px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow{display:grid;grid-template-columns:158px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
 .flow small{text-align:center;font-weight:550}
 .flow small:first-child{text-align:left}
 .flow b{font-size:14px}
@@ -36,6 +38,10 @@ strong{color:#145bb6}
 .pair .node{width:100px;line-height:30px}
 .pair small{margin-right:5px}
 aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;margin:0}
+dt{font-weight:650}
+dd{margin:0}
+@media(max-width:700px){dl{grid-template-columns:1fr;gap:4px}dd+dt{margin-top:10px}}
 footer{margin-top:24px;font-size:13px}
 .case{padding:18px 0;text-decoration:none}
 .case:hover{background:#f5f6f8}
@@ -46,30 +52,34 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Deterministic fixture · No live agent replay</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Wrong draft &nbsp; · &nbsp; failed</header><h1>Wrong delivery date sent for order 1234</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Wrong draft &nbsp; · &nbsp; failed</header><h1>Wrong delivery day sent for order 1234</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
-    <div class="scroll"><div class="flow" style="--cols:8"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Retry</small><small>Recheck</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node bad " title="Draft · n6">× Friday</span><span class="node bad " title="Review · n7">× Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node bad " title="Answer · n8">× Friday</span><b>Ground</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span><b>Check</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node bad " title="Draft · t5">× Friday</span><span class="node good change" title="Review · t6">✓ Reject</span><span class="node good " title="Retry · t7">✓ Thursday</span><span class="node good " title="Recheck · t8">✓ Accept</span><span class="node good " title="Answer · t9">✓ Thursday</span><b>Ground + Check</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good change" title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div>
+    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <div class="actions"><div><b>Copy lookup date</b> — The agent copies the delivery date from the order lookup into the first draft.</div><div><b>Verify draft date</b> — The reviewer compares the draft with the lookup and requests a new draft if the dates differ.</div><div class="scroll"><div class="flow" style="--cols:8"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Retry</small><small>Recheck</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node bad " title="Draft · n6">× Friday</span><span class="node bad " title="Review · n7">× Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node bad " title="Answer · n8">× Friday</span><b>Copy lookup date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span><b>Verify draft date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node bad " title="Draft · t5">× Friday</span><span class="node good change" title="Review · t6">✓ Reject</span><span class="node good " title="Retry · t7">✓ Thursday</span><span class="node good " title="Recheck · t8">✓ Accept</span><span class="node good " title="Answer · t9">✓ Thursday</span><b>Copy and verify date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good change" title="Draft · t5">✓ Thursday</span><span class="node good change" title="Review · t6">✓ Accept</span><span class="skip">—</span><span class="skip">—</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <div class="hyp" title="The model may have misread or ignored the tool input&#x27;s &#x27;Thursday&#x27; and instead generated &#x27;Friday&#x27; from an unrelated source or hallucination.">
-            <div><b>H1 &nbsp; Model may have misread the date</b><small><strong>Ground · shared</strong> · copied the date directly and the draft said Thursday</small></div>
+            <div><b>H1 &nbsp; Draft may have misread the lookup</b><small>Copy lookup date · One test for H1 and H2</small></div>
             <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node good change" title="Draft · t5">✓ Thursday</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The model may have incorrectly paraphrased or transformed the tool input, possibly due to a formatting or extraction error, turning &#x27;Thursday&#x27; into &#x27;Friday&#x27;.">
-            <div><b>H2 &nbsp; Possible paraphrase error changing the date</b><small><strong>Ground · shared</strong> · copied the date directly and the draft said Thursday</small></div>
+            <div><b>H2 &nbsp; Draft may have paraphrased the date wrongly</b><small>Copy lookup date · One test for H1 and H2</small></div>
             <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node good change" title="Draft · t5">✓ Thursday</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review step may have failed to compare the draft against the tool input, possibly due to a missing or misconfigured check for date consistency.">
-            <div><b>H3 &nbsp; Review may not compare dates</b><small><strong>Check</strong> · rejected the Friday draft and accepted a Thursday draft</small></div>
+            <div><b>H3 &nbsp; Review may lack a date comparison</b><small>Verify draft date</small></div>
             <div class="pair"><small>Review</small><span class="node bad " title="Review · n7">× Accept</span> → <span class="node good change" title="Review · t6">✓ Reject</span></div>
             <small>Component supported</small></div><div class="hyp" title="The review may have relied on a different source of truth or a cached value that incorrectly indicated Friday, leading to a false pass.">
-            <div><b>H4 &nbsp; Review may have used a stale date</b><small>Untested</small></div>
+            <div><b>H4 &nbsp; Review may have used a stale Friday value</b><small>Untested · Capture reviewer data sources</small></div>
             <div class="pair"><small>Review</small><span class="node bad " title="Review · n7">× Accept</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="A systemic issue may exist where the model and review both incorrectly treat &#x27;Friday&#x27; as the expected delivery, possibly due to a shared misunderstanding or a miscommunication in the pipeline.">
-            <div><b>H5 &nbsp; Possible shared misunderstanding of the date</b><small>Untested · No test isolated a shared cause</small></div>
+            <div><b>H5 &nbsp; Shared misunderstanding of the date is possible</b><small>Untested · Compare draft and review inputs</small></div>
             <div class="pair"><small>Tool</small><span class="node good " title="Tool · n5">✓ Thursday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; What happened?</h2><p>In simulations, order 1234 was expected Thursday but the draft and sent reply said Friday. Copying the date directly from the order record changed the draft and reply to Thursday.</p>
-    <h2>03 &nbsp; Why did the draft say Friday when the order record said Thursday?</h2><p>The draft first showed Friday at the writing step, not the order lookup. The reviewer approved it. Copying the date directly fixed the output, but the exact reason for the change remains unknown.</p>
-    <aside><b>Next action</b> &nbsp; Keep the direct date copying as a test case and add a review check that compares the draft date with the order record.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234 the lookup returned Thursday but the draft and reply said Friday. The reviewer approved the wrong date. In simulations, copying the date from the lookup and adding a date check each fixed the reply.</p>
+    <h2>03 &nbsp; Why did the draft change Thursday to Friday, and why did the review accept it?</h2><p>The error first appeared in the draft, which said Friday despite the Thursday lookup. The review then approved it. The records do not show whether the draft misread the lookup or the review lacked a date comparison.</p>
+    <aside><dl>
+    <dt>Recommended solution</dt><dd>Copy the delivery date directly from the lookup into the draft instead of letting the model restate it. Also add a review rule that rejects any draft whose date differs from the lookup.</dd>
+    <dt>Remaining uncertainty</dt><dd>The records cannot establish whether the draft misread the lookup or the review simply had no date comparison.</dd>
+    <dt>Next experiment</dt><dd>Run the actual agent on ten orders with varied delivery days and confirm every draft and reply matches the lookup date, with any mismatch rejected at review.</dd>
+    </dl></aside>
     <footer><a href="wrong_draft.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#wrong-draft">Full report</a> ·
     <a href="../../root_cause_inference/demo/wrong_draft.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

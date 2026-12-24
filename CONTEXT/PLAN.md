@@ -879,6 +879,18 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    In [wrong_draft](../corrective_action/reports/wrong_draft.html), grounding prevented the first error. Review alone caught the incorrect draft and triggered a successful retry. Both restored the reply, but only grounding prevented the generation error.
 
+   | Scenario | Report | Preview |
+   | --- | --- | --- |
+   | wrong_draft | [Open](../corrective_action/reports/wrong_draft.html) | [PNG](../corrective_action/reports/wrong_draft.png) |
+   | wrong_order | [Open](../corrective_action/reports/wrong_order.html) | [PNG](../corrective_action/reports/wrong_order.png) |
+   | wrong_backend_result | [Open](../corrective_action/reports/wrong_backend_result.html) | [PNG](../corrective_action/reports/wrong_backend_result.png) |
+   | review_recovery | [Open](../corrective_action/reports/review_recovery.html) | [PNG](../corrective_action/reports/review_recovery.png) |
+   | baseline | [Open](../corrective_action/reports/baseline.html) | [PNG](../corrective_action/reports/baseline.png) |
+   | missing_reference | [Open](../corrective_action/reports/missing_reference.html) | [PNG](../corrective_action/reports/missing_reference.png) |
+   | conflicting_references | [Open](../corrective_action/reports/conflicting_references.html) | [PNG](../corrective_action/reports/conflicting_references.png) |
+   | uncaptured_handoff | [Open](../corrective_action/reports/uncaptured_handoff.html) | [PNG](../corrective_action/reports/uncaptured_handoff.png) |
+   | empty_payload | [Open](../corrective_action/reports/empty_payload.html) | [PNG](../corrective_action/reports/empty_payload.png) |
+
    These trials show how components behaved in the fixture. They cannot establish the original model’s internal reasoning or backend state. All four evidence variants remain unresolved.
 
    </details>

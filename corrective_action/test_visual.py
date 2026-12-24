@@ -35,6 +35,10 @@ def test_visual_reports():
             continue
         r = reports[name]
         assert html.count("<h2>") == 3
+        assert "Next action" not in html
+        assert re.findall(r"<dt>(.*?)</dt>", html) == [
+            "Recommended solution", "Remaining uncertainty", "Next experiment"]
+        assert len(set(re.findall(r"<dd>(.+?)</dd>", html, re.S))) == 3
         assert html.count('class="hyp"') == len(r["conclusions"])
         for c in r["conclusions"]:
             assert escape(c["hypothesis"]) in html
@@ -49,7 +53,13 @@ def test_visual_reports():
                     assert f'title="{LABEL[role]} · {node}"' in flow
                     assert value in flow
         assert flow.count(' change"') == sum(len(t["changes"]) for t in r["trials"])
-    assert pages["wrong_draft"].count("Ground · shared") == 2
+    assert pages["wrong_draft"].count("One test for H1 and H2") == 2
+    for name in ("wrong_draft", "review_recovery"):
+        for label in ("Copy lookup date", "Verify draft date", "Copy and verify date"):
+            assert f"<b>{label}</b>" in pages[name]
+    for html in pages.values():
+        assert "Ground + Check" not in html
+        assert "Blue outline · intervention" not in html
 
 
 @pytest.mark.skipif(not MODEL_TRIALS.exists(), reason="Local model trials absent")
@@ -72,11 +82,12 @@ def test_report_contract():
                 trials=[dict(id="simulation", success=False)],
                 hypotheses=[dict(id="h7", status="Unresolved", tested=[])])
     brief = Brief(heading="Order", observation="Monday", question="Why?", cause="Unknown",
-                  advice="Check source", evidence=["n3"], outcomes={"simulation": False},
+                  recommended_solution="Check source", remaining_uncertainty="Which source?",
+                  next_experiment="Compare dates.", evidence=["n3"], outcomes={"simulation": False},
                   captions=[dict(id="h7", focus="Delivery", label="Old estimate", check="Check date",
                                  status="Unresolved", tested=[])])
     assert validate(brief, data) == brief
-    for update in [dict(evidence=["n4"]), dict(outcomes={"simulation": True}),
+    for update in [dict(next_experiment=brief.recommended_solution), dict(evidence=["n4"]), dict(outcomes={"simulation": True}),
                    dict(captions=[]), dict(captions=brief.captions*2)]:
         with pytest.raises(ValueError):
             validate(brief.model_copy(update=update), data)
@@ -87,14 +98,15 @@ def test_report_contract():
             validate(brief.model_copy(update={"captions": [bad]}), data)
 
 
-def test_new_incident_and_offline_replay(tmp_path):
+def test_new_incident_and_offline_replay(tmp_path, monkeypatch):
     from unittest.mock import Mock
     from .narrative import generate_brief
     path = tmp_path / "report-responses.jsonl"
     data = dict(original={"Delivery": ["n1", "Tuesday"]}, nodes=[dict(id="n1")],
                 trials=[], hypotheses=[])
     brief = Brief(heading="Tuesday", observation="The lookup returned Tuesday.",
-                  question="What is known?", cause="No error found.", advice="Keep this test.",
+                  question="What is known?", cause="No error found.", recommended_solution="Keep this test.",
+                  remaining_uncertainty="Other dates unknown.", next_experiment="Try another date.",
                   evidence=["n1"], captions=[], outcomes={})
     client = Mock(model="test")
     client.complete.return_value = {"choices": [{"message": {"content": brief.model_dump_json()}}]}
@@ -104,3 +116,6 @@ def test_new_incident_and_offline_replay(tmp_path):
     client.complete.assert_called_once()
     with pytest.raises(ValueError, match="No validated report"):
         generate_brief(None, report, dict(data, outcome="changed"), path)
+    monkeypatch.setattr("corrective_action.narrative.PROMPT", "Updated report instructions")
+    with pytest.raises(ValueError, match="No validated report"):
+        generate_brief(None, report, data, path)

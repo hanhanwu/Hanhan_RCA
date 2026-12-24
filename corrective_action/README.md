@@ -2,7 +2,7 @@
 
 [Open the nine visual reports](reports/index.html) · [Example preview](reports/wrong_draft.png)
 
-Each report compares the original execution with the fixture, then separates observations from suggested causes and next actions. Shared labels identify hypotheses that rely on the same trial. Untested rows show a question mark and, when available, a proposed check. Hover over a hypothesis to read the original wording.
+Each report compares the original execution with the fixture, then separates observations from suggested causes. Each report closes with the recommended solution, remaining uncertainty and next experiment. The graph explains each correction in plain language. A blue outline marks the step where the change was applied. Hypotheses that share an experiment identify the same test. Untested rows show a question mark and, when available, a proposed check. Hover over a hypothesis to read the original wording.
 
 [LLM investigations](MODEL_RESULTS.md) · [Compare methods](COMPARISON.md) · [Rule baseline](RESULTS.md)
 
@@ -40,9 +40,9 @@ The fixture assumes a faithful formatter when the original values agree and mode
 
 ## Rebuild the visual reports
 
-The LLM writes the headline, hypothesis labels, checks, observations, causal explanation and next action for each incident. Python renders the recorded paths, checks original node IDs, trial outcomes, tested operations and hypothesis statuses, and escapes generated text. These checks cannot prove every sentence is accurate.
+The LLM writes the headline, hypothesis labels, checks, observations, causal explanation, recommended solution, remaining uncertainty and next experiment for each incident. Python renders the recorded paths, checks original node IDs, trial outcomes, tested operations and hypothesis statuses, and escapes generated text. These checks cannot prove every sentence is accurate.
 
-Run the command below from the repository root for offline regeneration. Add `--live` to generate missing reports with DeepInfra. Each new case sends the original workflow, references, trial results and validated hypotheses to the configured provider. One validation retry is allowed. These calls incur charges. The report index reuses accepted responses for unchanged evidence. To regenerate after a prompt change, preserve and move the index aside first.
+Run the command below from the repository root for offline regeneration. Add `--live` to generate missing reports with DeepInfra. Each new case sends the original workflow, references, trial results and validated hypotheses to the configured provider. One validation retry is allowed. These calls incur charges. The report index reuses accepted responses when the evidence, prompt and response schema are unchanged.
 
 The renderer expects a matching Layer 3 workflow export for each ledger entry and the existing retail workflow structure. The PNG exporter requires Node.js and Chrome. Set `CHROME` to the executable path outside the default macOS installation.
 
