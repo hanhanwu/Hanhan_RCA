@@ -58,7 +58,7 @@ Compare isolated changes first. For successful combinations, inspect the result 
 
 ## Limits
 
-The fixture assumes a faithful formatter when the original values agree and models the recorded rejection as a date check. Other mechanisms could produce the same observations. The benchmark snapshot and local catalog share the same underlying retail data. A refreshed read shows the effect of bypassing a divergent value without identifying the original storage defect. This is a projected single-path comparison. Parallel tools, arbitrary branching, live model variability, full replay, and Layer 5 cross-case regression verification remain outside these results.
+The fixture assumes a faithful formatter when the original values agree and models the recorded rejection as a date check. Other mechanisms could produce the same observations. The benchmark snapshot and local catalog share the same underlying retail data. A refreshed read shows the effect of bypassing a divergent value without identifying the original storage defect. This is a projected single-path comparison. Parallel tools, arbitrary branching, live model variability and full replay remain outside these results. [Layer 5](../resolution_verification/README.md) checks cross-case regressions in the fixture.
 
 
 ## Rebuild the visual reports
@@ -70,6 +70,7 @@ Run the command below from the repository root for offline regeneration. Add `--
 The renderer expects a matching Layer 3 workflow export for each ledger entry and the existing retail workflow structure. The PNG exporter requires Node.js and Chrome. Set `CHROME` to the executable path outside the default macOS installation.
 
 ```sh
+execution_graph/.venv/bin/python -m resolution_verification
 execution_graph/.venv/bin/python -m corrective_action.visual --previews
 ```
 

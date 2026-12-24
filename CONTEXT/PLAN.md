@@ -917,8 +917,42 @@ Iteration 1 uses a representative retail fixture. Full agent replay remains outs
 
 ### Layer 5 — Resolution verification and regression testing
 
-1. **Verify resolution.** Reuse Layer 4 trials when they demonstrate both the mechanism and the task outcome. Run only the missing checks when feasible. For each correction or combination, cite the evidence against its predefined criteria. Record a verified fix when the targeted defect is corrected and the task succeeds, a successful mitigation when the symptom is prevented but the defect remains, an unsuccessful correction when a valid test misses the target, or an unverified proposal when evidence is insufficient. Preserve partial improvements and explain what remains unverified.
-2. **Check regressions and remaining risks.** Test the same correction version against related cases, including the successful baseline and review recovery. Check intermediate behavior, final outcomes, and newly introduced failures. Record passed, failed, skipped, or inconclusive checks with evidence or reasons. Report incident resolution separately from regression status. Flag remaining risks and missing checks even when the original task succeeds.
+1. ✅ **[Verify resolution](../resolution_verification/README.md#verify-resolution)** in the retail fixture. Reuse Layer 4 trials when they demonstrate both the mechanism and the task outcome. Run only the missing checks when feasible. For each correction or combination, cite the evidence against its predefined criteria. Record a verified fix when the targeted defect is corrected and the task succeeds, a successful mitigation when the symptom is prevented but the defect remains, an unsuccessful correction when a valid test misses the target, or an unverified proposal when evidence is insufficient. Preserve partial improvements and explain what remains unverified.
+   <details>
+   <summary><strong>Step 1 results — resolution by correction</strong></summary>
+
+   Layer 5 reads each Layer 4 next experiment and checks whether the requested environment is available. [All nine requests are pending](../resolution_verification/RESULTS.md#layer-4-next-experiments). Eight require actual agent runs and one needs raw dates with record versions. Section 04 shows one successful simulation when available. Expand **View all experiments and results** for requested tests, follow-ups, earlier trials and regression checks. Section 05 summarizes causal findings and remaining uncertainty.
+
+   DeepSeek selected [five additional simulation tests](../resolution_verification/RESULTS.md#additional-simulations). Each repeated a mismatch on two other orders. All 10 comparisons passed. The loop excludes repeated tests and stops when available tests or the configured budget run out.
+
+   The [independent scoring key](../resolution_verification/RESULTS.md) confirmed component support and a verified fixture fix for **3/3 failed cases**. In [wrong_draft](../corrective_action/reports/wrong_draft.html#verification), copying the date prevented the error. Review alone caught it and earned mitigation credit. The combined trial never challenged the reviewer with a wrong date.
+
+   </details>
+
+2. ✅ **[Check regressions and remaining risks](../resolution_verification/README.md#check-regressions)** in the retail fixture. Test the same correction version against related cases, including the successful baseline and review recovery. Check intermediate behavior, final outcomes, and newly introduced failures. Record passed, failed, skipped, or inconclusive checks with evidence or reasons. Report incident resolution separately from regression status. Flag remaining risks and missing checks even when the original task succeeds.
+
+   <details>
+   <summary><strong>Step 2 results — regression checks</strong></summary>
+
+   Five correction configurations preserved the baseline and review recovery. Across seven testable inputs, 8 reused comparisons and 27 new tests showed **no new failures**. Ten comparisons left an existing failure in place. Four evidence gaps blocked 20 checks.
+
+   [Results by scenario](../resolution_verification/RESULTS.md) · [HTML reports](../corrective_action/reports/index.html)
+
+   #### Layer 5 reports by scenario
+
+   | Scenario | Resolution in the fixture | Regression checks | Report | Preview |
+   | --- | --- | --- | --- | --- |
+   | wrong_draft | Verified fix and separate mitigation | No new failures | [Layer 5](../corrective_action/reports/wrong_draft.html#verification) | [PNG](../corrective_action/reports/wrong_draft.png) |
+   | wrong_order | Verified fix | No new failures | [Layer 5](../corrective_action/reports/wrong_order.html#verification) | [PNG](../corrective_action/reports/wrong_order.png) |
+   | wrong_backend_result | Verified fix | No new failures | [Layer 5](../corrective_action/reports/wrong_backend_result.html#verification) | [PNG](../corrective_action/reports/wrong_backend_result.png) |
+   | review_recovery | First draft corrected before review | No new failures | [Layer 5](../corrective_action/reports/review_recovery.html#verification) | [PNG](../corrective_action/reports/review_recovery.png) |
+   | baseline | No correction needed | No new failures | [Layer 5](../corrective_action/reports/baseline.html#verification) | [PNG](../corrective_action/reports/baseline.png) |
+   | missing_reference | Unverified | Skipped | [Layer 5](../corrective_action/reports/missing_reference.html#verification) | [PNG](../corrective_action/reports/missing_reference.png) |
+   | conflicting_references | Unverified | Skipped | [Layer 5](../corrective_action/reports/conflicting_references.html#verification) | [PNG](../corrective_action/reports/conflicting_references.png) |
+   | uncaptured_handoff | Unverified | Skipped | [Layer 5](../corrective_action/reports/uncaptured_handoff.html#verification) | [PNG](../corrective_action/reports/uncaptured_handoff.png) |
+   | empty_payload | Unverified | Skipped | [Layer 5](../corrective_action/reports/empty_payload.html#verification) | [PNG](../corrective_action/reports/empty_payload.png) |
+
+   </details>
 
 ### Explainability and RCA reporting
 
@@ -959,7 +993,7 @@ Review unresolved Iteration 1 cases for missing execution evidence, incomplete f
 
 ## Verification and Evaluation
 
-Layer 5 resolution checks, regression testing and independent benchmark scoring remain open.
+[Layer 5 fixture results](../resolution_verification/RESULTS.md) cover resolution, regression checks and benchmark scoring. Live agent verification remains open.
 
 ### Iteration 1 acceptance criteria
 

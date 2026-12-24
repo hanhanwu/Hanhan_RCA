@@ -48,6 +48,18 @@ try{
       height=result.value;
     }
     if(!height) throw Error('Could not load '+file);
+    if (!ranking && file !== 'index.html') {
+      const check=await call('Runtime.evaluate',{expression:`(() => {
+        const history=document.querySelector('#verification .history');
+        if(!history || history.open) return false;
+        history.querySelector('summary').click();
+        const visible=history.open && history.querySelector('.matrix').offsetHeight>0;
+        const overflow=[...history.querySelectorAll('.scroll,.node')].some(el=>el.scrollWidth>el.clientWidth+1);
+        history.open=false;
+        return visible && !overflow;
+      })()`});
+      if(!check.result.value) throw Error('Invalid expanded history in '+file);
+    }
     const {result}=await call('Runtime.evaluate',{expression:
       '[...document.querySelectorAll("main,.scroll,.node")].some(el=>el.scrollWidth>el.clientWidth+1)'});
     if(result.value) throw Error('Overflow in '+file);

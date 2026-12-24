@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 from failure_detection.llm import DeepInfra
+from resolution_verification import html as verification
 from .paths import HERE, MODEL_TRIALS
 
 from .narrative import workflow, evidence, generate_brief
@@ -172,7 +173,7 @@ def page(title, body):
 <style>{css}</style><body><main>{body}</main></body></html>'''
 
 
-def render(name, r, before, brief):
+def render(name, r, before, brief, verified):
     heading, observation, question, cause = map(escape, (
         brief.heading, brief.observation, brief.question, brief.cause))
     captions = brief.captions
@@ -180,7 +181,7 @@ def render(name, r, before, brief):
     scope = "Original evidence only · No trials" if r["gap"] else "Deterministic fixture · No live agent replay"
     outline = '<span class="outline">Step where we applied the change</span>' if r["trials"][1:] else ""
     return page(title, f'''<nav><a href="index.html">← All cases</a><span>{scope}</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; {title} &nbsp; · &nbsp; {r["outcome"]}</header><h1>{heading}</h1>
+    <header>Layers 4–5 &nbsp; / &nbsp; {title} &nbsp; · &nbsp; {r["outcome"]}</header><h1>{heading}</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     {outline}<span>Gray · unverified</span><span>— No step</span></div>
@@ -194,23 +195,27 @@ def render(name, r, before, brief):
     <dt>Remaining uncertainty</dt><dd>{escape(brief.remaining_uncertainty)}</dd>
     <dt>Next experiment</dt><dd>{escape(brief.next_experiment)}</dd>
     </dl></aside>
+    {verified}
     <footer><a href="{name}.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#{name.replace('_','-')}">Full report</a> ·
     <a href="../../root_cause_inference/demo/{name}.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer>''')
 
 
 def build(client=None):
     reports = json.loads(MODEL_TRIALS.read_text())
+    ledger = verification.load()
+    names = {r["case"]: k.replace("_"," ").capitalize() for k,r in reports.items()}
     briefs = {}
     for name, report in reports.items():
         before = original(name, report)
         data = evidence(report, before, *workflow(name))
         brief = generate_brief(client, report, data)
         briefs[name] = brief
-        yield name, render(name, report, before, brief)
+        verified = verification.section(ledger, report, names, trial_label, brief)
+        yield name, render(name, report, before, brief, verified)
     links = "".join(f'<a class="case" href="{k}.html"><b>{k.replace("_"," ").capitalize()}</b>'
                     f'<span>{escape(v.heading)}</span><small>{len(v.captions)} hypotheses →</small></a>'
                     for k,v in briefs.items())
-    yield "index", page("Retail investigations", f"""<header>Layer 4 &nbsp; / &nbsp; Retail investigations</header>
+    yield "index", page("Retail investigations", f"""<header>Layers 4–5 &nbsp; / &nbsp; Retail investigations</header>
     <h1>What changed after correction?</h1><p>Choose a case to compare paths.</p>{links}""")
 
 

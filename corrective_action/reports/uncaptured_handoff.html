@@ -51,8 +51,30 @@ footer{margin-top:24px;font-size:13px}
 main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b{flex:100%}
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
+.checks{width:100%;border-collapse:collapse;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.checks td,.checks th{padding:10px 8px;border-bottom:1px solid #dbe1e8;vertical-align:top}
+.checks th{background:#f5f6f8}
+details{margin:14px 0}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:600px){.checks{font-size:12px;table-layout:fixed}.checks td,.checks th{padding:6px 3px}}
+.route{display:flex;align-items:center;gap:10px;margin:12px 0;color:#586470}
+.route .node,.matrix .node{display:block;line-height:1.35;padding:8px 10px}
+.route .node{flex:1}
+.route .node:nth-child(5){flex:2}
+.flow.verify{grid-template-columns:140px repeat(var(--cols),minmax(96px,1fr)) 133px;min-width:0}
+.verify b:last-child,.verify small:last-of-type{text-align:left}
+.matrix{margin:12px 0;table-layout:fixed;min-width:690px}
+.matrix th,.matrix td{text-align:center;padding:5px 7px}
+.matrix th:first-child{text-align:left;width:195px;background:white}
+.matrix tbody th{font-size:14px}
+@media(max-width:750px){.route{flex-wrap:wrap}.route .node{flex-basis:38%}}
+.history{border-block:1px solid #dbe1e8;padding:12px 0}
+.history h3{font-size:16px;margin:22px 0 7px}
+.history summary:hover{text-decoration:underline}
+.history details{padding-left:12px}
+#verification{scroll-margin-top:20px}
 </style><body><main><nav><a href="index.html">← All cases</a><span>Original evidence only · No trials</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Uncaptured handoff &nbsp; · &nbsp; unresolved</header><h1>Thursday date matched but source records are incomplete</h1>
+    <header>Layers 4–5 &nbsp; / &nbsp; Uncaptured handoff &nbsp; · &nbsp; unresolved</header><h1>Thursday date matched but source records are incomplete</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     <span>Gray · unverified</span><span>— No step</span></div>
@@ -81,5 +103,6 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <dt>Remaining uncertainty</dt><dd>The records cannot show whether the drafting step used the lookup result, a cached value, or another source, or what the reviewer actually compared.</dd>
     <dt>Next experiment</dt><dd>Run the actual agent on several orders with different delivery dates and confirm each saved drafting record contains the lookup result and each reply matches it.</dd>
     </dl></aside>
+    <section id="verification"><h2>04 &nbsp; No verified solution</h2><small>Actual agent · Pending</small><details class="history"><summary>View all experiments and results</summary><h3>Original simulations from Layer 4</h3><p>No simulation ran for this case.</p><small>3 additional proposals remain untested.</small><h3>1 · Requested experiment</h3><div class="route"><span class="node ">Actual agent</span>→<span class="node ">several orders with different delivery dates</span>→<span class="node ">Draft input contains lookup result · Reply matches record</span>→<span class="node ">Pending</span></div><p class="hint">No actual-agent runner with recorded steps is connected.</p><details><summary>Requested test conditions</summary><p>Run the actual agent on several orders with different delivery dates and confirm each saved drafting record contains the lookup result and each reply matches it.</p>Minimum runs · 3 · Observe current behavior</details><small>No further supported simulation tests.</small><h3>Regression checks · Corrections on this case</h3><p>0 passed · 0 failed · 5 skipped · 0 inconclusive</p><p>Capture the consumer input. Missing capture cannot establish payload loss.</p><div class="scroll"><table class="checks matrix"><thead><tr><th>Test case</th><th>Use requested order</th><th>Verify draft date</th><th>Copy lookup date</th><th>Copy and verify date</th><th>Read catalog date</th></tr></thead><tbody><tr><th>Uncaptured handoff</th><td data-check="a03"><span class="node ">Skipped</span></td><td data-check="a03"><span class="node ">Skipped</span></td><td data-check="a03"><span class="node ">Skipped</span></td><td data-check="a03"><span class="node ">Skipped</span></td><td data-check="a03"><span class="node ">Skipped</span></td></tr></tbody></table></div><details><summary>Execution paths and skipped checks</summary><table class="checks"><thead><tr><th>Case</th><th>Correction</th><th>Source</th><th>Lookup → date → draft → review → reply</th><th>Result</th></tr></thead><tbody><tr><td>Uncaptured handoff</td><td>Use requested order</td><td>—</td><td>Capture the consumer input. Missing capture cannot establish payload loss.</td><td></td></tr><tr><td>Uncaptured handoff</td><td>Verify draft date</td><td>—</td><td>Capture the consumer input. Missing capture cannot establish payload loss.</td><td></td></tr><tr><td>Uncaptured handoff</td><td>Copy lookup date</td><td>—</td><td>Capture the consumer input. Missing capture cannot establish payload loss.</td><td></td></tr><tr><td>Uncaptured handoff</td><td>Copy and verify date</td><td>—</td><td>Capture the consumer input. Missing capture cannot establish payload loss.</td><td></td></tr><tr><td>Uncaptured handoff</td><td>Read catalog date</td><td>—</td><td>Capture the consumer input. Missing capture cannot establish payload loss.</td><td></td></tr></tbody></table></details></details><h2>05 &nbsp; Final causal findings</h2><p><b>Evidence gap</b> &nbsp; The recorded input at the drafting step is missing, so the evidence cannot establish payload loss.</p><p><b>Still unknown</b> &nbsp; It cannot be concluded whether the drafting step used the lookup result, a cached value, or another source, or what the reviewer actually compared.</p></section>
     <footer><a href="uncaptured_handoff.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#uncaptured-handoff">Full report</a> ·
     <a href="../../root_cause_inference/demo/uncaptured_handoff.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

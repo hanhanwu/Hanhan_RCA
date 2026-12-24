@@ -34,7 +34,7 @@ def test_visual_reports():
         if name == "index":
             continue
         r = reports[name]
-        assert html.count("<h2>") == 3
+        assert html.count("<h2>") == 5
         assert "Next action" not in html
         assert re.findall(r"<dt>(.*?)</dt>", html) == [
             "Recommended solution", "Remaining uncertainty", "Next experiment"]
