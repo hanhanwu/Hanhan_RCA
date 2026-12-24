@@ -1,2 +1,0 @@
--r ../failure_detection/requirements.txt
-networkx>=3,<4
