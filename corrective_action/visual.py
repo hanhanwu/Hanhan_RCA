@@ -1,0 +1,176 @@
+"""Render static, offline Layer 4 reports from saved evidence."""
+from html import escape
+import json
+from .paths import HERE, MODEL_TRIALS
+
+from .briefs import BRIEFS
+
+OUT = HERE / "reports"
+LABEL = {"Selection":"Select", "Lookup":"Dispatch", "Delivery":"Tool", "Input":"Draft input",
+         "Draft 1":"Draft", "Review 1":"Review", "Draft 2":"Retry", "Review 2":"Recheck", "Reply":"Answer"}
+ACTION = {"Ground":"Use tool date", "Bind":"Use request ID", "Check":"Compare dates", "Refresh":"Read catalog"}
+TARGET = {"Ground":"Draft 1", "Bind":"Selection", "Check":"Review 1", "Refresh":"Delivery"}
+
+
+def original(name, report):
+    graph = json.loads((HERE.parent / "root_cause_inference/demo" / (name+".json")).read_text())
+    nodes = [n["record"] for n in graph["nodes"] if n["layer"] == "workflow"]
+    steps = {}
+    attempt = 0
+    for n in nodes:
+        event = n["event"]
+        if n.get("requests"):
+            role, value = "Selection", n["requests"][0]["arguments"]["order_id"]
+        elif event == "tool.called":
+            role, value = "Lookup", n["arguments"]["order_id"]
+        elif event == "tool.result":
+            role, value = "Delivery", n["result"].split("expected ")[1].rstrip(".")
+        elif n.get("drafts"):
+            attempt += 1
+            if "tool_inputs" not in n:
+                steps["Input"] = [n["id"], "Missing"]
+            elif not n["tool_inputs"][0]["content"]:
+                steps["Input"] = [n["id"], "Empty"]
+            role, value = f"Draft {attempt}", n["drafts"][0].split("expected ")[1].rstrip(".")
+        elif event == "retail.message_reviewed":
+            role, value = f"Review {attempt}", "Accept" if n["passed"] else "Reject"
+        elif event == "retail.messages_emitted":
+            role, value = "Reply", n["messages"][0].split("expected ")[1].rstrip(".")
+        else:
+            continue
+        steps[role] = [n["id"], value]
+    if report["trials"]:
+        control = report["trials"][0]["steps"]
+        for key, pair in steps.items():
+            if pair != report["original"][key] or pair[1] != control[key][1]:
+                raise ValueError(f"Control mismatch {name} {key}")
+    return steps
+
+
+def tone(role, values, r):
+    value = values[role][1]
+    if role in ("Selection", "Lookup"):
+        return "good" if value == "1234" else "bad"
+    if role == "Input":
+        return "bad" if value == "Empty" else ""
+    if r["gap"]:
+        if "Input" in values and role in ("Delivery", "Reply"):
+            return "good" if value == "Thursday" else "bad"
+        return ""
+    if role == "Delivery" and values["Lookup"][1] != r["order"]:
+        return ""
+    if role.startswith("Review"):
+        if values["Delivery"][1] != r["expected"] or values["Lookup"][1] != r["order"]:
+            return ""
+        match = values["Draft "+role[-1]][1] == values["Delivery"][1]
+        return "good" if match == (value == "Accept") else "bad"
+    if role.startswith("Draft") and value == values["Delivery"][1] != r["expected"]:
+        return ""
+    return "good" if value == r["expected"] else "bad"
+
+
+def node(role, steps, r, intervention=False):
+    if role not in steps:
+        return '<span class="skip">—</span>'
+    ref, text = steps[role]
+    color = tone(role, steps, r)
+    mark = {"good":"✓ ", "bad":"× ", "":""}[color]
+    return (f'<span class="node {color} {"change" if intervention else ""}" '
+            f'title="{LABEL[role]} · {escape(ref)}">{mark}{escape(text)}</span>')
+
+
+def diagram(r, before):
+    runs = r["trials"][1:]
+    roles = [k for k in LABEL if k in before or any(k in t["steps"] for t in runs)]
+    rows = ['<div class="scroll"><div class="flow" style="--cols:'+str(len(roles))+'">',
+            '<small>Execution</small>', *(f'<small>{LABEL[k]}</small>' for k in roles)]
+    for t in [None, *runs]:
+        changes = t["changes"] if t else []
+        steps = t["steps"] if t else before
+        if t and t.get("error"):
+            raise ValueError("Invalid trial "+t["id"])
+        rows.append('<b>'+(" + ".join(changes) or "Original")+'</b>')
+        rows.extend(node(k, steps, r, any(TARGET[c] == k for c in changes)) for k in roles)
+    return "".join(rows)+'</div></div>'
+
+
+def hypotheses(r, before, captions):
+    conclusions = {c["id"]: c for c in r["conclusions"]}
+    if len(captions) != len(conclusions):
+        raise ValueError("Hypothesis count changed")
+    if not captions:
+        return '<p>No hypotheses or interventions. The control reproduced the original path.</p>'
+    rows = []
+    for i, (caption, role, check) in enumerate(captions, 1):
+        hid = f"h{i}"
+        c = conclusions[hid]
+        tested = [t for t in r["trials"] if len(t["changes"]) == 1 and
+                  hid in r["proposals"][t["changes"][0]]["hypotheses"]]
+        for t in tested or [None]:
+            status = c["status"].replace("Supported at component level", "Component supported")
+            old = node(role, before, r)
+            if t:
+                op = t["changes"][0]
+                links = r["proposals"][op]["hypotheses"]
+                shared = " · shared" if len(links) > 1 else ""
+                action = f'<strong>{op}{shared}</strong> · {ACTION[op]}'
+                new = node(role, t["steps"], r, True)
+                if t["first_change"] is None:
+                    action += " · unchanged"
+            elif status == "Contradicted":
+                old = node("Selection", before, r)
+                new = node("Lookup", before, r)
+                action = "Original selection → dispatch"
+            else:
+                action = "Untested · "+check
+                new = '<span class="node">?</span>'
+            rows.append(f'''<div class="hyp" title="{escape(c["hypothesis"])}">
+            <div><b>H{i} &nbsp; {caption}</b><small>{action}</small></div>
+            <div class="pair"><small>{LABEL[role]}</small>{old} → {new}</div>
+            <small>{status}</small></div>''')
+    return "".join(rows)
+
+
+def page(title, body):
+    css = (HERE/"visual.css").read_text()
+    return f'''<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(title)}</title>
+<style>{css}</style><body><main>{body}</main></body></html>'''
+
+
+def render(name, r):
+    heading, observation, cause, advice, captions = BRIEFS[name]
+    before = original(name, r)
+    title = name.replace("_"," ").capitalize()
+    scope = "Original evidence only · No trials" if r["gap"] else "Deterministic fixture · No live agent replay"
+    return page(title, f'''<nav><a href="index.html">← All cases</a><span>{scope}</span></nav>
+    <header>Layer 4 &nbsp; / &nbsp; {title} &nbsp; · &nbsp; {r["outcome"]}</header><h1>{heading}</h1>
+    <h2>01 &nbsp; Hypotheses and experiments</h2>
+    <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
+    <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    {diagram(r,before)}
+    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    {hypotheses(r,before,captions)}
+    <h2>02 &nbsp; Observations</h2><p>{observation}</p>
+    <h2>03 &nbsp; Suggested causal contributions</h2><p>{cause}</p>
+    <aside><b>Next action</b> &nbsp; {advice}</aside>
+    <footer><a href="{name}.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#{name.replace('_','-')}">Full report</a> ·
+    <a href="../../root_cause_inference/demo/{name}.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer>''')
+
+
+def build():
+    reports = json.loads(MODEL_TRIALS.read_text())
+    if reports.keys() != BRIEFS.keys():
+        raise ValueError("Review case captions")
+    for name in BRIEFS:
+        yield name, render(name, reports[name])
+    links = "".join(f'<a class="case" href="{k}.html"><b>{k.replace("_"," ").capitalize()}</b>'
+                    f'<span>{v[0]}</span><small>{len(v[4])} hypotheses →</small></a>' for k,v in BRIEFS.items())
+    yield "index", page("Retail investigations", f'''<header>Layer 4 &nbsp; / &nbsp; Retail investigations</header>
+    <h1>What changed after correction?</h1><p>Five retail cases and four evidence gaps. Choose a case to compare paths.</p>{links}''')
+
+
+if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    for name, html in build():
+        (OUT/f"{name}.html").write_text(html)

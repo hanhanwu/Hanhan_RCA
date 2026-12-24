@@ -823,9 +823,65 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
 ### Layer 4 — Corrective action and causal validation
 
-1. **Design targeted corrections.** Start with the ranked Layer 3 hypotheses, linked findings, and observed execution graph. Give each correction an ID and link it to every hypothesis it addresses. Allow several corrections per hypothesis. Describe the actual change, intended role (underlying fix, mitigation, or defensive improvement), predicted effects at relevant steps, and criteria for success before testing.
-2. **Test corrections and compare execution steps.** Test prioritized corrections individually in isolation. Compare each trial with the original evidence and independent expectations, including trials where the task still fails. When several corrections succeed independently, compare where they act and which defects remain. When individual changes fall short, test selected combinations suggested by the propagation paths. For successful combinations, remove one change at a time to assess its contribution.
-3. **Determine causal contributions.** Compare predictions with observed changes. Distinguish originating faults, contributing faults, propagation, failed safeguards, and recovery. Record support for each hypothesis separately from the effectiveness of each correction. Explain individual and joint contributions, confidence, and remaining uncertainty. If no tested correction resolves the incident, preserve partial improvements and mark the investigation unresolved for later review.
+1. ✅ **[Design targeted corrections](../corrective_action/README.md#what-the-trials-establish)** from the blinded execution graph, Layer 2 findings and ranked Layer 3 hypotheses. Have the LLM prioritize changes and link each proposal to the hypotheses and evidence it addresses. Record the correction ID, intended role, predicted step changes and success criteria before testing. Keep a verification plan for proposals the fixture cannot test.
+
+   <details>
+   <summary><strong>Step 1 results — 9 scenarios · 6 executable proposals · 19 untested proposals</strong></summary>
+
+   The LLM proposed four distinct operations. `Bind`, `Refresh` and `Ground` target suspected originating defects. `Check` strengthens review and can catch a bad draft even when generation still fails. Hypothesis IDs are local to each scenario.
+
+   | Scenario | Proposed correction and hypothesis | What would count as success? | Untested proposals |
+   | --- | --- | --- | ---: |
+   | [baseline](../corrective_action/MODEL_RESULTS.md#baseline) | No correction | Preserve the correct lookup, draft and reply. | 0 |
+   | [wrong_order](../corrective_action/MODEL_RESULTS.md#wrong-order) | `Bind` · H1 · Extract the order ID from the current request. | `n2` selects 1234. Dispatch preserves it and the reply describes that order. | 2 |
+   | [wrong_backend_result](../corrective_action/MODEL_RESULTS.md#wrong-backend-result) | `Refresh` · H1 · Bypass the cached estimate and read the catalog. | `n5` agrees with the independent Thursday reference. The draft and reply follow the result. | 3 |
+   | [wrong_draft](../corrective_action/MODEL_RESULTS.md#wrong-draft) | `Ground` · H1, H2 · Render the date from the tool result. | The first draft at `n6` says Thursday and passes review without a retry. | 0 |
+   | [wrong_draft](../corrective_action/MODEL_RESULTS.md#wrong-draft) | `Check` · H3 · Compare the draft date with the tool date. | `n7` rejects Friday. A corrected retry passes and the customer receives Thursday. | 0 |
+   | [review_recovery](../corrective_action/MODEL_RESULTS.md#review-recovery) | `Ground` · H1 · Prevent the first error. `Check` · H3 · Preserve the safeguard. | Test separately. Grounding should avoid the retry. Review should still reject an incorrect draft and accept the correction. | 1 |
+
+   | Evidence variant | What blocks testing? | Untested proposals |
+   | --- | --- | ---: |
+   | [missing_reference](../corrective_action/MODEL_RESULTS.md#missing-reference) | No authoritative record establishes the correct delivery date. | 2 |
+   | [conflicting_references](../corrective_action/MODEL_RESULTS.md#conflicting-references) | The snapshots disagree. Establish which applied at lookup time. | 4 |
+   | [uncaptured_handoff](../corrective_action/MODEL_RESULTS.md#uncaptured-handoff) | The consumer input was not captured. Missing capture cannot establish payload loss. | 4 |
+   | [empty_payload](../corrective_action/MODEL_RESULTS.md#empty-payload) | The captured input is empty. Trace serialization and consumer lookup to locate the gap. | 3 |
+
+   The [rule baseline](../corrective_action/COMPARISON.md) selected the same four corrections for the three failed cases. The LLM also proposed two interventions for the recovered case. The 19 untested proposals include six outside the fixture’s capabilities and 13 blocked by evidence gaps. These counts describe proposal coverage. Causal support requires trial evidence.
+
+   </details>
+
+2. ✅ **[Test corrections and compare execution steps](../corrective_action/reports/index.html)** in the retail fixture. Test prioritized corrections individually in isolation. Compare each trial with the original evidence and independent expectations, including trials where the task still fails. When several corrections succeed independently, compare where they act and which defects remain. When individual changes fall short, test selected combinations suggested by the propagation paths. For successful combinations, remove one change at a time to assess its contribution.
+   <details>
+   <summary><strong>Step 2 results — correction trials and execution comparisons</strong></summary>
+
+   Both the LLM and the rules selected interventions that restored the correct reply in all three failed cases in the retail fixture. In [review_recovery](../corrective_action/MODEL_RESULTS.md#review-recovery), the LLM also tested whether grounding could prevent the initial draft error. The first draft was correct and no retry was needed.
+
+   | Scenario | Report | Preview |
+   | --- | --- | --- |
+   | wrong_draft | [Open](../corrective_action/reports/wrong_draft.html) | [PNG](../corrective_action/reports/wrong_draft.png) |
+   | wrong_order | [Open](../corrective_action/reports/wrong_order.html) | [PNG](../corrective_action/reports/wrong_order.png) |
+   | wrong_backend_result | [Open](../corrective_action/reports/wrong_backend_result.html) | [PNG](../corrective_action/reports/wrong_backend_result.png) |
+   | review_recovery | [Open](../corrective_action/reports/review_recovery.html) | [PNG](../corrective_action/reports/review_recovery.png) |
+   | baseline | [Open](../corrective_action/reports/baseline.html) | [PNG](../corrective_action/reports/baseline.png) |
+   | missing_reference | [Open](../corrective_action/reports/missing_reference.html) | [PNG](../corrective_action/reports/missing_reference.png) |
+   | conflicting_references | [Open](../corrective_action/reports/conflicting_references.html) | [PNG](../corrective_action/reports/conflicting_references.png) |
+   | uncaptured_handoff | [Open](../corrective_action/reports/uncaptured_handoff.html) | [PNG](../corrective_action/reports/uncaptured_handoff.png) |
+   | empty_payload | [Open](../corrective_action/reports/empty_payload.html) | [PNG](../corrective_action/reports/empty_payload.png) |
+
+   [Detailed model results](../corrective_action/MODEL_RESULTS.md) · [Local trial records](../corrective_action/README.md#local-run-data)
+
+   </details>
+
+3. ✅ **[Determine causal contributions](../corrective_action/reports/index.html)** under the tested conditions. Compare predictions with observed changes. Distinguish originating faults, contributing faults, propagation, failed safeguards, and recovery. Record support for each hypothesis separately from the effectiveness of each correction. Explain individual and joint contributions, confidence, and remaining uncertainty. If no tested correction resolves the incident, preserve partial improvements and mark the investigation unresolved for later review.
+
+   <details>
+   <summary><strong>Step 3 results — causal support and remaining uncertainty</strong></summary>
+
+   In [wrong_draft](../corrective_action/reports/wrong_draft.html), grounding prevented the first error. Review alone caught the incorrect draft and triggered a successful retry. Both restored the reply, but only grounding prevented the generation error.
+
+   These trials show how components behaved in the fixture. They cannot establish the original model’s internal reasoning or backend state. All four evidence variants remain unresolved.
+
+   </details>
 
 #### Experiment records and comparison rules
 
@@ -877,6 +933,8 @@ Compare rules, graph traversal, LLM reasoning, probabilistic inference, and comb
 Review unresolved Iteration 1 cases for missing execution evidence, incomplete findings, and overlooked hypotheses. Check whether new observations from Layers 1–3 change the diagnosis. Expand combination testing to more complex interacting faults. Evaluate which tests distinguish competing explanations at the lowest cost. Use formal statistical tests where trial counts permit. Prioritize corrections by severity, reach, expected effectiveness, effort, and regression risk. Explore automated code repair beyond the retail fixture. Measure recurrence after deployment when follow-up data is available.
 
 ## Verification and Evaluation
+
+Layer 5 resolution checks, regression testing and independent benchmark scoring remain open.
 
 ### Iteration 1 acceptance criteria
 

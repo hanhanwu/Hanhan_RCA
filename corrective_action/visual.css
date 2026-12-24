@@ -1,0 +1,45 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#202831;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1220px;margin:auto;padding:30px 44px;background:white;min-height:100vh}
+nav,footer,.legend,.hyp,.case,.pair{display:flex;align-items:center;gap:14px}
+nav{justify-content:space-between;border-bottom:1px solid #dfe3e7;padding-bottom:12px}
+nav,footer,small,.hint,.legend{color:#586470;font-size:14px}
+a{color:inherit;text-underline-offset:3px}
+header{font-weight:650;letter-spacing:1.8px;text-transform:uppercase;font-size:12px;margin-top:24px;color:#586470}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.14;letter-spacing:-1.2px;margin:7px 0 22px}
+h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
+p{margin:6px 0 14px;max-width:96ch}
+.legend,footer{flex-wrap:wrap;gap:8px 20px}
+.legend span{padding:2px 6px;border-radius:4px}
+strong{color:#145bb6}
+.scroll{overflow-x:auto}
+.flow{display:grid;grid-template-columns:128px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow small{text-align:center;font-weight:550}
+.flow small:first-child{text-align:left}
+.flow b{font-size:14px}
+.node,.skip{text-align:center;line-height:34px;position:relative;font-size:14px;font-weight:600;border-radius:7px;font-variant-numeric:tabular-nums}
+.node{background:#eff1f4;color:#505b66}
+.flow .node:before,.flow .skip:before{content:"→";position:absolute;left:-16px;color:#88929b;font-weight:400;width:16px}
+.flow b+.node:before{content:none}
+.good{background:#e3f5ec;color:#10613f}
+.bad{background:#feebeb;color:#a0232d}
+.change{box-shadow:inset 0 0 0 2px #246ace}
+.skip{color:#697480}
+.hyp,.case{padding:11px 0;border-top:1px solid #e2e6ea;justify-content:space-between}
+.hyp b{font-size:15px}
+.hyp small{display:block}
+.hyp>div:first-child{flex:1}
+.hyp>small{text-align:right;width:160px}
+.pair{gap:6px}
+.pair .node{width:100px;line-height:30px}
+.pair small{margin-right:5px}
+aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+footer{margin-top:24px;font-size:13px}
+.case{padding:18px 0;text-decoration:none}
+.case:hover{background:#f5f6f8}
+.case b{width:230px}
+.case span{flex:1}
+@media(max-width:930px){
+main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b{flex:100%}
+.hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
+}
