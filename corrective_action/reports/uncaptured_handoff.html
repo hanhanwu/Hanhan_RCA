@@ -55,24 +55,24 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Uncaptured handoff &nbsp; · &nbsp; unresolved</header><h1>Thursday reply matches reference but source unclear</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div class="scroll"><div class="flow" style="--cols:7"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft input</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node  " title="Draft input · n6">Missing</span><span class="node  " title="Draft · n6">Thursday</span><span class="node  " title="Review · n7">Accept</span><span class="node good " title="Answer · n8">✓ Thursday</span></div></div></div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The tool result may have been consumed by n6 but the tool_inputs field was not populated in the captured record, so both the coordination and grounding gaps could be capture omissions rather than missing consumption.">
-            <div><b>H1 &nbsp; Input may not have been recorded</b><small>Untested · Capture drafting step input</small></div>
-            <div class="pair"><small>Draft input</small><span class="node  " title="Draft input · n6">Missing</span> → <span class="node">?</span></div>
+            <div><b>H1 &nbsp; Input may not have been recorded</b><small><b>Missing evidence</b> · Capture lacks n6 tool_inputs, so we cannot tell omitted logging from missing consumption.</small></div>
+            <div class="pair"><small>Draft input</small><span class="node  " title="Draft input · n6">Missing</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="n6 may have produced the Thursday claim without the tool result, e.g. from the customer message context or a prior/parametric source, leaving the draft coincidentally correct but ungrounded.">
-            <div><b>H2 &nbsp; Draft may not rely on lookup</b><small>Untested · Replay with varied dates</small></div>
-            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Thursday</span> → <span class="node">?</span></div>
+            <div><b>H2 &nbsp; Draft may not rely on lookup</b><small><b>Missing evidence</b> · No record shows what source n6 used; the request names no weekday.</small></div>
+            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Thursday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result may not have been routed to n6 at all, so the draft could be generated from a separate path and the coordination gap reflects a genuine handoff break.">
-            <div><b>H3 &nbsp; Lookup result may not be routed</b><small>Untested · Trace result to drafting step</small></div>
-            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; Lookup result may not be routed</b><small><b>Missing evidence</b> · No delivery acknowledgment links the n5 result to n6, so routing is unobserved.</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have passed the draft without access to the tool result or reference, so it could not detect the grounding gap even though the value happens to be correct.">
-            <div><b>H4 &nbsp; Review may lack lookup result</b><small>Untested · Record what reviewer saw</small></div>
-            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
+            <div><b>H4 &nbsp; Review may lack lookup result</b><small><b>Missing evidence</b> · No record shows which sources the reviewer saw before passing the draft.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The n5 tool result may itself be a sample or cached value rather than a live lookup, so the Thursday claim could be correct against the reference without the draft being grounded in a real status check.">
-            <div><b>H5 &nbsp; Lookup may be sample or cached</b><small>Untested · Compare with live order log</small></div>
-            <div class="pair"><small>Tool</small><span class="node good " title="Tool · n5">✓ Thursday</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Lookup may be sample or cached</b><small><b>Missing evidence</b> · The result is recorded but nothing shows whether it came from a live lookup or sample data.</small></div>
+            <div class="pair"><small>Tool</small><span class="node good " title="Tool · n5">✓ Thursday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
     <h2>02 &nbsp; What happened?</h2><p>On order 1234 the lookup returned Thursday and the reply said Thursday. The record for the drafting step shows no captured input, so we cannot see what it used.</p>
     <h2>03 &nbsp; Did the drafting step actually receive the lookup result?</h2><p>The first gap is at the drafting step, where the captured record has no input field. That could mean the result never arrived, or that the input simply was not recorded.</p>

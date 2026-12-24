@@ -55,27 +55,27 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Wrong order &nbsp; · &nbsp; failed</header><h1>Wrong order number led to wrong delivery date</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div><b>Use requested order</b> — The agent takes the order number directly from the customer’s message.</div><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node bad " title="Select · n2">× 5678</span><span class="node bad " title="Dispatch · n4">× 5678</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node bad " title="Answer · n8">× Friday</span><b>Use requested order</b><span class="node good change" title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good " title="Tool · t4">✓ Thursday</span><span class="node good " title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div></div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The model may have selected order_id 5678 from a different context or prior example rather than extracting 1234 from the customer message.">
-            <div><b>H1 &nbsp; Order number may come from another context</b><small>Use requested order</small></div>
+            <div><b>H1 &nbsp; Order number may come from another context</b><small><b>Tested</b> · Use requested order</small></div>
             <div class="pair"><small>Select</small><span class="node bad " title="Select · n2">× 5678</span> → <span class="node good change" title="Select · t1">✓ 1234</span></div>
             <small>Component supported</small></div><div class="hyp" title="The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.">
-            <div><b>H2 &nbsp; Stale or default order number at dispatch</b><small>Original evidence · Compare selected and dispatched values</small></div>
+            <div><b>H2 &nbsp; Stale or default order number at dispatch</b><small><b>Contradicted by evidence</b> · Model, request, and call all show 5678, so dispatch did not substitute a value.</small></div>
             <div class="pair"><small>Dispatch</small><span class="node bad " title="Dispatch · n4">× 5678</span> → <span class="node">No trial</span></div>
             <small>Contradicted</small></div><div class="hyp" title="The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.">
-            <div><b>H3 &nbsp; Lookup may have returned a different valid order</b><small>Untested · Compare dispatch record with lookup</small></div>
-            <div class="pair"><small>Dispatch</small><span class="node bad " title="Dispatch · n4">× 5678</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; Lookup may have returned a different valid order</b><small><b>Missing evidence</b> · No backend record shows which order was received or how 5678 was resolved.</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node bad " title="Dispatch · n4">× 5678</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.">
-            <div><b>H4 &nbsp; Draft may omit order number and item</b><small>Untested · Add order number to draft</small></div>
-            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">?</span></div>
+            <div><b>H4 &nbsp; Draft may omit order number and item</b><small><b>Missing evidence</b> · No record shows whether replies were required to include the order number.</small></div>
+            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.">
-            <div><b>H5 &nbsp; Review may not compare with the customer message</b><small>Untested · Widen review to compare order numbers</small></div>
-            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Review may not compare with the customer message</b><small><b>Missing evidence</b> · No record shows what the reviewer compared or which criteria were applied.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.">
-            <div><b>H6 &nbsp; Thursday date may not have been available</b><small>Untested · Audit date availability at runtime</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H6 &nbsp; Thursday date may not have been available</b><small><b>Missing evidence</b> · No record shows whether order 1234&#x27;s Thursday date was looked up at all.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
     <h2>02 &nbsp; What happened?</h2><p>On order 1234 the reply said Friday. The lookup used order 5678, whose record shows Friday. In simulations, forcing the order number from the customer message changed the lookup to 1234 and the reply to Thursday.</p>
     <h2>03 &nbsp; Why did the assistant pick order 5678 when the customer asked about order 1234?</h2><p>The error first appeared when the order number was chosen: 5678 was selected instead of 1234. The evidence does not show where 5678 came from, only that the later steps copied it.</p>

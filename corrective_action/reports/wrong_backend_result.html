@@ -55,24 +55,24 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Wrong backend result &nbsp; · &nbsp; failed</header><h1>Wrong delivery date given for order 1234</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div><b>Read catalog date</b> — The lookup reads the delivery date directly from the catalog instead of using a saved copy.</div><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node bad " title="Tool · n5">× Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node bad " title="Answer · n8">× Friday</span><b>Read catalog date</b><span class="node good " title="Select · t1">✓ 1234</span><span class="node good " title="Dispatch · t3">✓ 1234</span><span class="node good change" title="Tool · t4">✓ Thursday</span><span class="node good " title="Draft · t5">✓ Thursday</span><span class="node good " title="Review · t6">✓ Accept</span><span class="node good " title="Answer · t7">✓ Thursday</span></div></div></div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The order-status backend may hold a stale or divergent expected-delivery value (Friday) for order 1234 relative to the authoritative catalog (Thursday).">
-            <div><b>H1 &nbsp; Stale cached delivery date</b><small>Read catalog date</small></div>
+            <div><b>H1 &nbsp; Stale cached delivery date</b><small><b>Tested</b> · Read catalog date</small></div>
             <div class="pair"><small>Tool</small><span class="node bad " title="Tool · n5">× Friday</span> → <span class="node good change" title="Tool · t4">✓ Thursday</span></div>
             <small>Component supported</small></div><div class="hyp" title="The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.">
-            <div><b>H2 &nbsp; Date copied incorrectly in result</b><small>Untested · Capture raw stored date</small></div>
-            <div class="pair"><small>Tool</small><span class="node bad " title="Tool · n5">× Friday</span> → <span class="node">?</span></div>
+            <div><b>H2 &nbsp; Date copied incorrectly in result</b><small><b>Missing evidence</b> · No raw backend field before formatting is captured, so a mapping fault cannot be checked.</small></div>
+            <div class="pair"><small>Tool</small><span class="node bad " title="Tool · n5">× Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review step may have compared the draft only against the immediate tool input (n6) rather than the authoritative reference, so a faithful repetition of a wrong tool value could pass.">
-            <div><b>H3 &nbsp; Review compared only to lookup result</b><small>Untested · Send mismatched draft to review</small></div>
-            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; Review compared only to lookup result</b><small><b>Missing evidence</b> · Review inputs and comparison basis are not recorded; what the reviewer checked is unknown.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The model may have faithfully reproduced the tool&#x27;s Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.">
-            <div><b>H4 &nbsp; Model copied lookup date without checking</b><small>Untested · Compare draft to catalog</small></div>
-            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">?</span></div>
+            <div><b>H4 &nbsp; Model copied lookup date without checking</b><small><b>Missing evidence</b> · Whether the model had any independent delivery source beyond the tool text is unrecorded.</small></div>
+            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The reference snapshot (effective 2026-01-01) and the tool result may reflect different points in time, so Friday could be a later update not yet reflected in the reference.">
-            <div><b>H5 &nbsp; Friday may be a later update</b><small>Untested · Check catalog version history</small></div>
-            <div class="pair"><small>Tool</small><span class="node bad " title="Tool · n5">× Friday</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Friday may be a later update</b><small><b>Missing evidence</b> · No timestamp or version history for the tool result exists to compare with the catalog date.</small></div>
+            <div class="pair"><small>Tool</small><span class="node bad " title="Tool · n5">× Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
     <h2>02 &nbsp; What happened?</h2><p>On order 1234 the reply said Friday, but the catalog shows Thursday. In simulations, refreshing the order status changed the delivery date to Thursday and the reply followed.</p>
     <h2>03 &nbsp; Why did the order status lookup return Friday instead of Thursday?</h2><p>The error first appeared in the order status result, which said Friday. The refresh test showed a cached or stale value was read there, but the raw stored record was not captured.</p>

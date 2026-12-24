@@ -97,7 +97,12 @@ def test_model_outputs():
     assert "\n\n".join(compare(ledger(), model, calls)) + "\n" == (HERE / "COMPARISON.md").read_text()
     assert "\n\n".join(render(model)) + "\n" == (HERE / "MODEL_RESULTS.md").read_text()
     for r in model.values():
-        assert len(r["calls"]) == 2
+        stages = ["design", "design-review", "attribution"] if r["conclusions"] else ["design", "attribution"]
+        assert [call["stage"] for call in r["calls"]] == stages
+        assert r["investigations"].keys() == {c["id"] for c in r["conclusions"]}
+        for item in r["investigations"].values():
+            assert bool(item["trials"]) == (item["decision"] == "Tested")
+            assert item["reason"] and item["next_investigation"] and item["nodes"]
         if r["gap"]:
             assert not r["trials"] and not r["proposals"]
             assert all(c["status"] != "Supported at component level" for c in r["conclusions"])

@@ -55,24 +55,24 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Missing reference &nbsp; · &nbsp; unresolved</header><h1>Friday delivery date copied without a source check</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node  " title="Answer · n8">Friday</span></div></div></div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The tool result at n5 may reflect a stale or incorrect backend record for order 1234, so the expected-Friday claim could be wrong even though it was faithfully propagated.">
-            <div><b>H1 &nbsp; Lookup record may be stale or wrong</b><small>Untested · Compare lookup date to delivery record</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H1 &nbsp; Lookup record may be stale or wrong</b><small><b>Missing evidence</b> · No authoritative delivery record exists to compare against the tool&#x27;s Friday claim.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result at n5 may be accurate and the gap is purely an absence of reference data rather than a data defect.">
-            <div><b>H2 &nbsp; Lookup may be accurate, reference missing</b><small>Untested · Obtain delivery record for order 1234</small></div>
-            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
+            <div><b>H2 &nbsp; Lookup may be accurate, reference missing</b><small><b>Missing evidence</b> · Without reference data, we cannot tell whether the Friday claim is accurate or stale.</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool may have been dispatched against a different entity or environment than the customer&#x27;s order 1234, so the returned payload could describe another order despite the echoed order_id.">
-            <div><b>H3 &nbsp; Lookup may describe a different order</b><small>Untested · Confirm lookup matched order 1234</small></div>
-            <div class="pair"><small>Select</small><span class="node good " title="Select · n2">✓ 1234</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; Lookup may describe a different order</b><small><b>Missing evidence</b> · Customer, call and result all show 1234, but no record confirms which store or account was queried.</small></div>
+            <div class="pair"><small>Select</small><span class="node good " title="Select · n2">✓ 1234</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The draft at n6 and the review at n7 may have narrowed the tool result to only the expected-Friday claim, omitting the shipped status and item details, so the reply could be incomplete rather than incorrect.">
-            <div><b>H4 &nbsp; Draft may have dropped shipped status</b><small>Untested · Compare draft to full lookup result</small></div>
-            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">?</span></div>
+            <div><b>H4 &nbsp; Draft may have dropped shipped status</b><small><b>Missing evidence</b> · No record states whether the reply had to include shipped status and item details.</small></div>
+            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have checked only draft-versus-tool-input consistency and not the tool result&#x27;s provenance, so an unverifiable tool result could pass review.">
-            <div><b>H5 &nbsp; Review may not check date source</b><small>Untested · Ask reviewer what was compared</small></div>
-            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Review may not check date source</b><small><b>Missing evidence</b> · The review record shows a pass but not what the reviewer checked or which sources were used.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
     <h2>02 &nbsp; What happened?</h2><p>On order 1234 the lookup returned a shipped lamp expected Friday, the draft repeated Friday, the reviewer approved it and the reply went out. No independent delivery record was available to compare against.</p>
     <h2>03 &nbsp; Was the Friday date in the lookup result correct for order 1234?</h2><p>The error, if any, first appears in the lookup result for order 1234. Why it happened is unknown because no authoritative delivery record exists to confirm or contradict the Friday date.</p>

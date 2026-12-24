@@ -128,13 +128,18 @@ def hypotheses(r, before, captions):
     if not captions:
         return '<p>No hypotheses or interventions. The control reproduced the original path.</p>'
     rows = []
-    measured = {row.check for row in captions if row.tested}
+    decisions = r["investigations"]
+    if decisions.keys() != conclusions.keys():
+        raise ValueError("Investigation coverage mismatch")
     for row in sorted(captions, key=lambda item: item.id):
         hid = row.id
-        caption, role, check = escape(row.label), row.focus, escape(row.check)
+        caption = escape(row.label)
+        decision = decisions[hid]
         c = conclusions[hid]
         tested = [t for t in r["trials"] if len(t["changes"]) == 1 and
                   hid in r["proposals"][t["changes"][0]]["hypotheses"]]
+        if [t["id"] for t in tested] != decision["trials"] or bool(tested) != (decision["decision"] == "Tested"):
+            raise ValueError("Investigation and trial mismatch")
         for t in tested or [None]:
             status = c["status"].replace("Supported at component level", "Component supported")
             role = TARGET[t["changes"][0]] if t else row.focus
@@ -149,15 +154,12 @@ def hypotheses(r, before, captions):
                 new = node(role, t["steps"], r, True)
                 if t["first_change"] is None:
                     action += " · Same result as the original"
-            elif status == "Contradicted":
-                new = '<span class="node">No trial</span>'
-                action = "Original evidence · "+check
+                detail = f"<small><b>Tested</b> · {action}</small>"
             else:
-                # A shared result cannot stand in for an unperformed check.
-                action = "Untested" if row.check in measured else "Untested · "+check
-                new = '<span class="node">?</span>'
+                new = '<span class="node">No trial</span>'
+                detail = f'<small><b>{escape(decision["decision"])}</b> · {escape(decision["reason"])}</small>'
             rows.append(f'''<div class="hyp" title="{escape(c["hypothesis"])}">
-            <div><b>{escape(hid.upper())} &nbsp; {caption}</b><small>{action}</small></div>
+            <div><b>{escape(hid.upper())} &nbsp; {caption}</b>{detail}</div>
             <div class="pair"><small>{LABEL[role]}</small>{old} → {new}</div>
             <small>{status}</small></div>''')
     return "".join(rows)
@@ -181,9 +183,9 @@ def render(name, r, before, brief):
     <header>Layer 4 &nbsp; / &nbsp; {title} &nbsp; · &nbsp; {r["outcome"]}</header><h1>{heading}</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    {outline}<span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    {outline}<span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions">{diagram(r,before)}</div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     {hypotheses(r,before,captions)}
     <h2>02 &nbsp; What happened?</h2><p>{observation}</p>
     <h2>03 &nbsp; {question}</h2><p>{cause}</p>

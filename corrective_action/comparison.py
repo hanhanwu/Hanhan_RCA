@@ -35,7 +35,7 @@ def compare(base, model, calls):
         raise ValueError("Unpaired inputs")
     final = [c for r in model.values() for c in r["calls"]]
     yield "# Correction design comparison"
-    yield f"Model · {final[0]['model']}  \nFinal decisions · {usage(final)}  \nAll requests including superseded interpretations · {usage(calls)}"
+    yield f"Model · {final[0]['model']}<br>\nFinal decisions · {usage(final)}<br>\nAll requests including superseded responses · {usage(calls)}"
     yield "Rules use no inference calls. Both methods use the same local execution and assessment code. Times exclude local processing."
     labels = ["Failed cases with a passing intervention", "Passing isolated interventions on failures",
               "Isolated interventions meeting their fixture criteria on failures", "Executable proposals across nine cases",

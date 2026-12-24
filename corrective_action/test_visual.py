@@ -42,6 +42,11 @@ def test_visual_reports():
         assert html.count('class="hyp"') == len(r["conclusions"])
         for c in r["conclusions"]:
             assert escape(c["hypothesis"]) in html
+            decision = r["investigations"][c["id"]]
+            assert decision["decision"] in html
+            assert (escape(decision["reason"]) in html) == (not decision["trials"])
+            assert escape(decision["next_investigation"]) not in html
+            assert "Evidence ·" not in html and "Next —" not in html
             assert c["status"].replace("Supported at component level", "Component supported") in html
         if r["gap"]:
             assert "No trials" in html and " change\"" not in html

@@ -1,4 +1,4 @@
-"""Two blinded semantic decisions around an independently executed fixture."""
+"""Blinded proposal, investigation review and attribution around fixture trials."""
 import argparse
 import hashlib
 import json
@@ -9,6 +9,7 @@ from pydantic import Field
 
 from failure_detection.llm import DeepInfra
 from failure_detection.schemas import Contract, Text, check_metadata
+from .investigation import reconcile, review_design
 from .paths import MODEL_TRIALS, RESPONSES, RUNS
 from .retail import FIXTURE, RULES, gap, generate, investigate
 
@@ -144,7 +145,9 @@ def run(client, path):
                         rankings=ranks, blocked=gap(case), operations={k: v[3] for k,v in RULES.items()})
         design, first = request(client, path, uid, "design", DESIGN, Design, evidence)
         selected, pending = select(design, case, ranks)
+        review, checks = review_design(request, client, path, uid, evidence, selected)
         report = investigate(uid, case, assessment, ranks, selected)
+        report["investigations"] = reconcile(review, report)
         measured = [{k:v for k,v in t.items() if k not in ("seconds","diff")} for t in report["trials"]]
         analysis, last = request(client, path, uid, "attribution", ANALYZE, Analysis,
                                  dict(**evidence, design=design.model_dump(), records=measured,
@@ -152,7 +155,7 @@ def run(client, path):
         report.update(decision=design.decision, combination=design.combination, pending=pending,
                       summary=analysis.summary, next_check=analysis.next_check,
                       conclusions=validate(analysis, ranks, report),
-                      calls=[{k:v for k,v in row.items() if k!="response"} for row in (first,last)])
+                      calls=[{k:v for k,v in row.items() if k!="response"} for row in (first, *checks, last)])
         return report
     return generate(evaluate)
 

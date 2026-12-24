@@ -846,6 +846,18 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    | [uncaptured_handoff](../corrective_action/MODEL_RESULTS.md#uncaptured-handoff) | The consumer input was not captured. Missing capture cannot establish payload loss. | 4 |
    | [empty_payload](../corrective_action/MODEL_RESULTS.md#empty-payload) | The captured input is empty. Trace serialization and consumer lookup to locate the gap. | 3 |
 
+   The [investigation review](../corrective_action/README.md#investigation-decisions) accounts for all 40 hypotheses. The [visual reports](../corrective_action/reports/index.html) show decisions and outcomes. The [full report](../corrective_action/MODEL_RESULTS.md) explains each decision and gives a next check for every untested hypothesis.
+
+   | Investigation decision | Hypotheses |
+   | --- | ---: |
+   | Tested in the fixture | 7 |
+   | Testable but deferred | 0 |
+   | Missing evidence | 30 |
+   | Unsupported by environment | 2 |
+   | Contradicted by evidence | 1 |
+
+   A test can cover several hypotheses. In [wrong_draft](../corrective_action/reports/wrong_draft.html), H1 and H2 share one test and remain unresolved. The fixture cannot vary the reviewer’s source for H4. For H5, the records do not show what information the writer and reviewer shared.
+
    The [rule baseline](../corrective_action/COMPARISON.md) selected the same four corrections for the three failed cases. The LLM also proposed two interventions for the recovered case. The 19 untested proposals include six outside the fixture’s capabilities and 13 blocked by evidence gaps. These counts describe proposal coverage. Causal support requires trial evidence.
 
    </details>

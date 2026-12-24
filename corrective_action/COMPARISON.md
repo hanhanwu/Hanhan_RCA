@@ -1,8 +1,8 @@
 # Correction design comparison
 
-Model · deepseek-ai/DeepSeek-V4.1-Flash-1017  
-Final decisions · 18 calls · 61112 input tokens · 10572 output tokens · $0.007795 estimated · 64.04 s summed API latency  
-All requests including superseded interpretations · 20 calls · 70686 input tokens · 11635 output tokens · $0.008973 estimated · 70.22 s summed API latency
+Model · deepseek-ai/DeepSeek-V4.1-Flash-1017<br>
+Final decisions · 26 calls · 87211 input tokens · 13216 output tokens · $0.010704 estimated · 78.16 s summed API latency<br>
+All requests including superseded responses · 34 calls · 116667 input tokens · 16347 output tokens · $0.014183 estimated · 95.49 s summed API latency
 
 Rules use no inference calls. Both methods use the same local execution and assessment code. Times exclude local processing.
 

@@ -55,24 +55,24 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
     <header>Layer 4 &nbsp; / &nbsp; Empty payload &nbsp; · &nbsp; degraded</header><h1>Empty tool input yet correct delivery date</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
-    <span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
+    <span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div class="scroll"><div class="flow" style="--cols:7"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft input</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node good " title="Tool · n5">✓ Thursday</span><span class="node bad " title="Draft input · n6">× Empty</span><span class="node  " title="Draft · n6">Thursday</span><span class="node  " title="Review · n7">Accept</span><span class="node good " title="Answer · n8">✓ Thursday</span></div></div></div>
-    <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
+    <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.">
-            <div><b>H1 &nbsp; Result may have been dropped in handoff</b><small>Untested · Capture full request and lookup details</small></div>
-            <div class="pair"><small>Draft input</small><span class="node bad " title="Draft input · n6">× Empty</span> → <span class="node">?</span></div>
+            <div><b>H1 &nbsp; Result may have been dropped in handoff</b><small><b>Missing evidence</b> · No record shows the actual bytes sent from tool result to consumer model.</small></div>
+            <div class="pair"><small>Draft input</small><span class="node bad " title="Draft input · n6">× Empty</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.">
-            <div><b>H2 &nbsp; Empty value may be a recording gap</b><small>Untested · Compare recorded input with raw request</small></div>
-            <div class="pair"><small>Draft input</small><span class="node bad " title="Draft input · n6">× Empty</span> → <span class="node">?</span></div>
+            <div><b>H2 &nbsp; Empty value may be a recording gap</b><small><b>Missing evidence</b> · No raw provider request exists to show whether capture or delivery was lossy.</small></div>
+            <div class="pair"><small>Draft input</small><span class="node bad " title="Draft input · n6">× Empty</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The model may have produced &#x27;Thursday&#x27; from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.">
-            <div><b>H3 &nbsp; Date may come from prior context</b><small>Untested · Replay without the lookup result</small></div>
-            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Thursday</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; Date may come from prior context</b><small><b>Missing evidence</b> · No record shows the full prompt or context the consumer model saw.</small></div>
+            <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Thursday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.">
-            <div><b>H4 &nbsp; Review may have compared empty input</b><small>Untested · Inspect what the reviewer compared</small></div>
-            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
+            <div><b>H4 &nbsp; Review may have compared empty input</b><small><b>Missing evidence</b> · No record shows what the review step compared the draft against.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.">
-            <div><b>H5 &nbsp; Lookup may have used a wrong key</b><small>Untested · Trace the lookup key used</small></div>
-            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Lookup may have used a wrong key</b><small><b>Missing evidence</b> · No lookup trace shows which call key the consumer used to fetch results.</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
     <h2>02 &nbsp; What happened?</h2><p>On order 1234 the status lookup returned Thursday, but the next step recorded an empty input for call1. The draft still said Thursday and the reviewer approved it.</p>
     <h2>03 &nbsp; Why did the next step record an empty input while the draft still matched the lookup?</h2><p>The empty value first appears in the recorded input for call1 at the second step. Whether the result was dropped, the lookup missed, or the record itself lost it cannot be told from these records.</p>

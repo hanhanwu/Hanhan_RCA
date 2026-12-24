@@ -84,6 +84,12 @@ def section(name, report):
         yield "<details><summary>Evidence and remaining questions for each hypothesis</summary>"
         for c in report["conclusions"]:
             yield f"**{c['id'].upper()} · {c['status']}** · Layer 3 confidence {c['confidence']}<br>\n{c['hypothesis']}<br>\n{c['reason']}"
+            if "investigations" in report:
+                decision = report["investigations"][c["id"]]
+                refs = ", ".join(decision["nodes"] + decision["trials"])
+                yield f"**{decision['decision']}** · {decision['reason']} ({refs})"
+                if not decision["trials"]:
+                    yield f"**Next investigation** · {decision['next_investigation']}"
         yield "</details>"
 
 
