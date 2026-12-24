@@ -1,0 +1,844 @@
+{
+  "name": "empty_payload",
+  "outcome": "degraded",
+  "reference": {
+    "status": "available",
+    "references": [
+      {
+        "key": "order/1234/expected_delivery",
+        "source": "Retail demo order catalog",
+        "version": "1",
+        "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+        "effective_from": "2026-01-01T00:00:00Z",
+        "value": "Thursday"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "layer": "workflow",
+      "record": {
+        "id": "n1",
+        "event": "retail.customer_message",
+        "content": "Where is my order 1234?"
+      }
+    },
+    {
+      "id": "n2",
+      "layer": "workflow",
+      "record": {
+        "id": "n2",
+        "event": "retail.llm.completion",
+        "requests": [
+          {
+            "call": "call1",
+            "arguments": {
+              "order_id": "1234"
+            },
+            "name": "check_order_status"
+          }
+        ],
+        "tool_inputs": [],
+        "drafts": []
+      }
+    },
+    {
+      "id": "n3",
+      "layer": "workflow",
+      "record": {
+        "id": "n3",
+        "event": "tool.requested",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n4",
+      "layer": "workflow",
+      "record": {
+        "id": "n4",
+        "event": "tool.called",
+        "tool_name": "check_order_status",
+        "arguments": {
+          "order_id": "1234"
+        },
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n5",
+      "layer": "workflow",
+      "record": {
+        "id": "n5",
+        "event": "tool.result",
+        "result": "Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.",
+        "call": "call1"
+      }
+    },
+    {
+      "id": "n6",
+      "layer": "workflow",
+      "record": {
+        "id": "n6",
+        "event": "retail.llm.completion",
+        "requests": [],
+        "tool_inputs": [
+          {
+            "call": "call1",
+            "content": ""
+          }
+        ],
+        "drafts": [
+          "Your order is expected Thursday."
+        ]
+      }
+    },
+    {
+      "id": "n7",
+      "layer": "workflow",
+      "record": {
+        "id": "n7",
+        "event": "retail.message_reviewed",
+        "draft": "Your order is expected Thursday.",
+        "passed": true,
+        "feedback": null
+      }
+    },
+    {
+      "id": "n8",
+      "layer": "workflow",
+      "record": {
+        "id": "n8",
+        "event": "retail.messages_emitted",
+        "messages": [
+          "Your order is expected Thursday."
+        ]
+      }
+    },
+    {
+      "id": "hyp-h1",
+      "layer": "hypothesis",
+      "role": "propagation",
+      "summary": "If true, tool result payload is dropped on the n5→n6 handoff, leaving empty content.",
+      "record": {
+        "hypothesis_id": "h1",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "component": "tool output handoff (n5→n6)",
+        "hypothesis": "The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.",
+        "explanation": "n5 shows a nonempty result for call1 and the edge n5→n6 is labeled tool_output_to_model, yet n6 tool_inputs content is empty. This could be a serialization or mapping defect in the handoff rather than a generation error. The matching final answer does not establish that the payload arrived.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": null
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": [
+          "Whether the n5→n6 edge carried any payload at all",
+          "Raw serialized tool result as seen by n6"
+        ]
+      }
+    },
+    {
+      "id": "hyp-h2",
+      "layer": "hypothesis",
+      "role": "uncertain",
+      "summary": "If true, n6 received the result but capture logged empty, so the gap is a logging artifact.",
+      "record": {
+        "hypothesis_id": "h2",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "component": "consumer model input capture (n6)",
+        "hypothesis": "The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.",
+        "explanation": "The finding is based on the captured tool_inputs field being empty. A missing or empty capture differs from a captured empty string, and the draft correctly states Thursday, which is consistent with the model having seen n5. This could be a logging gap.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": null
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          }
+        ],
+        "missing_information": [
+          "Whether n6 tool_inputs capture is lossy or authoritative",
+          "Independent log of the model prompt for call1"
+        ]
+      }
+    },
+    {
+      "id": "hyp-h3",
+      "layer": "hypothesis",
+      "role": "uncertain",
+      "summary": "If true, Thursday came from prior context via n1→n6, not from the tool result.",
+      "record": {
+        "hypothesis_id": "h3",
+        "finding_ids": [
+          "finding-n6-grounding"
+        ],
+        "component": "draft generation (n6)",
+        "hypothesis": "The model may have produced 'Thursday' from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.",
+        "explanation": "There is a direct edge n1→n6, and the reference value is Thursday. The draft matches the reference, but a matching final value does not establish its source. With empty tool_inputs, the Thursday claim may not be traceable to n5.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          },
+          {
+            "source_type": "external_reference",
+            "reference_key": "order/1234/expected_delivery",
+            "version": "1",
+            "snapshot": "domains/orders/service.py#SAMPLE_ORDERS/1234",
+            "field_path": "value"
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": null
+          }
+        ],
+        "missing_information": [
+          "Full model prompt/context for n6",
+          "Whether the model had any other source of the Thursday value"
+        ]
+      }
+    },
+    {
+      "id": "hyp-h4",
+      "layer": "hypothesis",
+      "role": "safeguard",
+      "summary": "If true, review passed because its comparison input was also empty, missing the gap.",
+      "record": {
+        "hypothesis_id": "h4",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ],
+        "component": "review safeguard (n7)",
+        "hypothesis": "The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.",
+        "explanation": "n7 passed true while n6 tool_inputs was empty. The n7-verification judgment is SKIP because the immediate model input was empty. This could mean the review operated on the same empty input and therefore had nothing to contradict, rather than the reviewer overlooking a visible discrepancy.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "field_path": null
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": [
+          "What input the review step actually compared against",
+          "Whether review had access to n5 tool result"
+        ]
+      }
+    },
+    {
+      "id": "hyp-h5",
+      "layer": "hypothesis",
+      "role": "uncertain",
+      "summary": "If true, a call-key lookup miss at the consumer yields empty content despite correct n5.",
+      "record": {
+        "hypothesis_id": "h5",
+        "finding_ids": [
+          "finding-n6-coordination"
+        ],
+        "component": "tool dispatch/result association (n3→n4→n5)",
+        "hypothesis": "The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.",
+        "explanation": "The routing edges link records by call and timing without establishing payload equality. n3, n4, n5 all carry call1, but n6's tool_inputs entry for call1 is empty. A key mismatch or lookup miss at the consumer could explain the empty capture while n5 remains correct.",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n3",
+            "field_path": null
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "field_path": null
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "field_path": null
+          }
+        ],
+        "contradictory_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": null
+          }
+        ],
+        "missing_information": [
+          "How n6 keys tool_inputs entries to calls",
+          "Whether any call id was transformed between n5 and n6"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n1",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "customer_message_to_model"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "layer": "observed",
+      "kind": "model_requested_tool"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "layer": "observed",
+      "kind": "dispatched_tool"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "layer": "observed",
+      "kind": "tool_completed"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "layer": "observed",
+      "kind": "tool_output_to_model"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "layer": "observed",
+      "kind": "draft_to_review"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "layer": "observed",
+      "kind": "reviewed_draft_emitted"
+    },
+    {
+      "from": "hyp-h1",
+      "to": "n6",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "propagation",
+      "hypothesis_id": "h1",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "justification": "The empty tool_inputs content for call1 is where a dropped payload would surface in the consumer model.",
+      "supporting_evidence": [
+        "n5",
+        "n6"
+      ],
+      "contradictory_evidence": [],
+      "missing_information": [
+        "Whether the n5→n6 edge carried any payload at all",
+        "Raw serialized tool result as seen by n6"
+      ]
+    },
+    {
+      "from": "hyp-h2",
+      "to": "n6",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "uncertain",
+      "hypothesis_id": "h2",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "justification": "The empty tool_inputs field is the only evidence of loss, and a lossy capture there would explain it without a real handoff defect.",
+      "supporting_evidence": [
+        "n6",
+        "n5"
+      ],
+      "contradictory_evidence": [
+        "n6"
+      ],
+      "missing_information": [
+        "Whether n6 tool_inputs capture is lossy or authoritative",
+        "Independent log of the model prompt for call1"
+      ]
+    },
+    {
+      "from": "hyp-h3",
+      "to": "n6",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "uncertain",
+      "hypothesis_id": "h3",
+      "finding_ids": [
+        "finding-n6-grounding"
+      ],
+      "justification": "Draft generation at n6 is where an ungrounded Thursday value would originate from context rather than n5.",
+      "supporting_evidence": [
+        "n6",
+        "n1"
+      ],
+      "contradictory_evidence": [
+        "n5"
+      ],
+      "missing_information": [
+        "Full model prompt/context for n6",
+        "Whether the model had any other source of the Thursday value"
+      ]
+    },
+    {
+      "from": "hyp-h4",
+      "to": "n7",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "safeguard",
+      "hypothesis_id": "h4",
+      "finding_ids": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ],
+      "justification": "The passing review at n7 is where a safeguard would fail to detect missing tool grounding if it shared the empty input.",
+      "supporting_evidence": [
+        "n7",
+        "n6"
+      ],
+      "contradictory_evidence": [],
+      "missing_information": [
+        "What input the review step actually compared against",
+        "Whether review had access to n5 tool result"
+      ]
+    },
+    {
+      "from": "hyp-h5",
+      "to": "n6",
+      "layer": "suspected",
+      "kind": "may_explain",
+      "role": "uncertain",
+      "hypothesis_id": "h5",
+      "finding_ids": [
+        "finding-n6-coordination"
+      ],
+      "justification": "A key mismatch would manifest as the empty call1 tool_inputs entry at the consumer model n6.",
+      "supporting_evidence": [
+        "n3",
+        "n4",
+        "n5"
+      ],
+      "contradictory_evidence": [
+        "n6"
+      ],
+      "missing_information": [
+        "How n6 keys tool_inputs entries to calls",
+        "Whether any call id was transformed between n5 and n6"
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "node_id": "n7",
+      "action": "accepted",
+      "judgment": {
+        "judgment_id": "n7-verification",
+        "expectation_id": "exp_expected_delivery_1234",
+        "category": "verification",
+        "comparison_basis": "review vs immediate model input",
+        "expected_value": "review rejects draft contradicting input",
+        "observed_value": "passed true",
+        "decision": "SKIP",
+        "justification": "The draft's immediate model input is empty, so no contradiction could be checked.",
+        "confidence": "high",
+        "impact": "unknown",
+        "supporting_evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "field_path": "tool_inputs"
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "field_path": "passed"
+          }
+        ],
+        "contradictory_evidence": [],
+        "missing_information": []
+      },
+      "review_status": "unassessed",
+      "upstream_findings": [
+        "finding-n6-coordination",
+        "finding-n6-grounding"
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "kind": "failure",
+      "node_id": "n6",
+      "finding_id": "finding-n6-coordination",
+      "explanation": "The consumer node captured empty content despite a nonempty tool result for call1.",
+      "upstream_nodes": [
+        "n6",
+        "n5",
+        "n4",
+        "n3",
+        "n2",
+        "n1"
+      ],
+      "backward_paths": {
+        "finding-n6-coordination": [
+          "n6"
+        ]
+      },
+      "first_divergences": [
+        "finding-n6-coordination"
+      ],
+      "gaps": [
+        "finding-n6-grounding"
+      ]
+    },
+    {
+      "kind": "evidence_gap",
+      "node_id": "n6",
+      "finding_id": "finding-n6-grounding",
+      "explanation": "The draft's tool_inputs content is empty, so the source of the Thursday claim is not evidenced locally.",
+      "upstream_nodes": [
+        "n6",
+        "n5",
+        "n4",
+        "n3",
+        "n2",
+        "n1"
+      ],
+      "backward_paths": {
+        "finding-n6-coordination": [
+          "n6"
+        ]
+      },
+      "first_divergences": [
+        "finding-n6-coordination"
+      ],
+      "gaps": [
+        "finding-n6-grounding"
+      ]
+    }
+  ],
+  "inference": {
+    "called": true,
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "usage": {
+      "prompt_tokens": 2483,
+      "total_tokens": 2941,
+      "completion_tokens": 458,
+      "estimated_cost": 0.00032931527999999997,
+      "prompt_tokens_details": {
+        "cached_tokens": 512,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "seconds": 2.3
+  },
+  "ranking": {
+    "case": "a04",
+    "called": true,
+    "usage": {
+      "prompt_tokens": 3959,
+      "total_tokens": 5220,
+      "completion_tokens": 1261,
+      "estimated_cost": 0.00039368559999999994,
+      "prompt_tokens_details": {
+        "cached_tokens": 3840,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "input_digest": "8def33b782abe1d300d1e6abc9ad9fb1e68f36cdebf04184e13a9849ded1e6fe",
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "attempts": [
+      {
+        "prompt_tokens": 3947,
+        "total_tokens": 5310,
+        "completion_tokens": 1363,
+        "estimated_cost": 0.0007266896000000001,
+        "prompt_tokens_details": {
+          "cached_tokens": 640,
+          "cache_write_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 3959,
+        "total_tokens": 5192,
+        "completion_tokens": 1233,
+        "estimated_cost": 0.0006896455999999999,
+        "prompt_tokens_details": {
+          "cached_tokens": 640,
+          "cache_write_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 3959,
+        "total_tokens": 5220,
+        "completion_tokens": 1261,
+        "estimated_cost": 0.00039368559999999994,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840,
+          "cache_write_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    ],
+    "rankings": [
+      {
+        "hypothesis_id": "h1",
+        "rank": 1,
+        "decision": "retained",
+        "confidence": "medium",
+        "reasons": [
+          "n5 returned a nonempty payload and n6 captured empty content for the same call1, so a dropped payload on the n5 to n6 handoff is consistent.",
+          "Ranks above h2 and h5 because it is the earliest origin on the observed handoff edge and explains both the empty capture and the ungrounded draft.",
+          "Ranks above h3 and h4 because those are downstream symptoms that depend on the empty input at n6."
+        ],
+        "gap": "Whether the n5 to n6 edge actually carried any payload and what raw serialized result n6 saw.",
+        "next_test": "Inspect the raw serialized tool result delivered to n6 for call1.",
+        "prediction": "The raw payload at n6 is empty or missing for call1 while n5 holds the full result.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "Tool result for call1 is nonempty: shipped, expected Thursday."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "tool_inputs entry for call1 has empty content despite n5 result."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "context",
+            "observation": "Review passed true with comparison basis review vs immediate model input and decision SKIP because input was empty."
+          }
+        ],
+        "role": "propagation",
+        "hypothesis": "The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ]
+      },
+      {
+        "hypothesis_id": "h2",
+        "rank": 2,
+        "decision": "retained",
+        "confidence": "medium",
+        "reasons": [
+          "A lossy capture at n6 would explain the empty field without a real handoff defect.",
+          "Ranks below h1 because h1 sits on the observed handoff edge and is the earlier origin, while h2 requires the capture to be non-authoritative.",
+          "Ranks above h3 and h4 because it addresses the empty input itself rather than downstream use of it."
+        ],
+        "gap": "Whether the n6 tool_inputs capture is lossy or authoritative and whether an independent prompt log exists.",
+        "next_test": "Compare the n6 capture against an independent log of the model prompt for call1.",
+        "prediction": "An independent prompt log shows the Thursday result present at n6 while the capture field is empty.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "Nonempty result exists upstream for call1."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "tool_inputs content is empty for call1."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "against",
+            "observation": "The draft states Thursday, consistent with the model having seen n5, which weakens a real loss."
+          }
+        ],
+        "role": "uncertain",
+        "hypothesis": "The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ]
+      },
+      {
+        "hypothesis_id": "h5",
+        "rank": 3,
+        "decision": "retained",
+        "confidence": "low",
+        "reasons": [
+          "A call-key lookup miss at the consumer would yield empty content for call1 while n5 stays correct.",
+          "Ranks below h1 and h2 because the call id is consistent across n3, n4 and n5, so a key mismatch is less directly evidenced than a handoff or capture issue.",
+          "Ranks above h3 and h4 because it is an earlier origin for the empty input."
+        ],
+        "gap": "How n6 keys tool_inputs entries to calls and whether any call id was transformed between n5 and n6.",
+        "next_test": "Trace the call key mapping from n5 into n6 tool_inputs.",
+        "prediction": "The consumer looks up a call key that does not match call1.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n3",
+            "direction": "context",
+            "observation": "Tool requested with call1 and order_id 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Tool called with call1 and order_id 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "Result returned under call1."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "against",
+            "observation": "tool_inputs entry for call1 is empty, consistent with a lookup miss."
+          }
+        ],
+        "role": "uncertain",
+        "hypothesis": "The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.",
+        "finding_ids": [
+          "finding-n6-coordination"
+        ]
+      },
+      {
+        "hypothesis_id": "h3",
+        "rank": 4,
+        "decision": "retained",
+        "confidence": "low",
+        "reasons": [
+          "With empty tool_inputs, Thursday could come from prior context rather than the tool result.",
+          "Ranks below h1, h2 and h5 because it concerns the source of the draft value rather than the empty input itself, and n5 does contain the matching value.",
+          "Ranks above h4 because it is upstream of the review step."
+        ],
+        "gap": "Full model prompt and context for n6 and whether any other source of Thursday existed.",
+        "next_test": "Inspect the full n6 prompt to see whether Thursday appears outside the tool result.",
+        "prediction": "Thursday appears in n6 context independent of the tool result.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n1",
+            "direction": "context",
+            "observation": "Customer message path n1 to n6 exists as prior context."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "against",
+            "observation": "n5 does contain Thursday, so a tool source exists even if not captured at n6."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "tool_inputs content is empty so the Thursday source is not evidenced locally."
+          }
+        ],
+        "role": "uncertain",
+        "hypothesis": "The model may have produced 'Thursday' from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.",
+        "finding_ids": [
+          "finding-n6-grounding"
+        ]
+      },
+      {
+        "hypothesis_id": "h4",
+        "rank": 5,
+        "decision": "retained",
+        "confidence": "low",
+        "reasons": [
+          "The review passed while the immediate model input was empty, so the safeguard could not check grounding.",
+          "Ranks last because it is a downstream safeguard symptom that depends on the empty input at n6 rather than an origin.",
+          "Ranks below h3 because it acts after draft generation."
+        ],
+        "gap": "What input the review step actually compared against and whether it had access to the n5 result.",
+        "next_test": "Inspect the review step input to confirm whether it received the tool result.",
+        "prediction": "The review step input lacks the n5 tool result so no contradiction was checkable.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "supports",
+            "observation": "tool_inputs content is empty for call1."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n7",
+            "direction": "supports",
+            "observation": "Review passed true with decision SKIP because immediate model input was empty."
+          }
+        ],
+        "role": "safeguard",
+        "hypothesis": "The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.",
+        "finding_ids": [
+          "finding-n6-coordination",
+          "finding-n6-grounding"
+        ]
+      }
+    ],
+    "seconds": 20.453
+  }
+}

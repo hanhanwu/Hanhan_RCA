@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Conflicting references</title>
+<style>*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#202831;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1220px;margin:auto;padding:30px 44px;background:white;min-height:100vh}
+nav,footer,.legend,.hyp,.case,.pair{display:flex;align-items:center;gap:14px}
+nav{justify-content:space-between;border-bottom:1px solid #dfe3e7;padding-bottom:12px}
+nav,footer,small,.hint,.legend{color:#586470;font-size:14px}
+a{color:inherit;text-underline-offset:3px}
+header{font-weight:650;letter-spacing:1.8px;text-transform:uppercase;font-size:12px;margin-top:24px;color:#586470}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.14;letter-spacing:-1.2px;margin:7px 0 22px}
+h2{font-size:20px;letter-spacing:-.4px;margin:24px 0 8px}
+p{margin:6px 0 14px;max-width:96ch}
+.legend,footer{flex-wrap:wrap;gap:8px 20px}
+.legend span{padding:2px 6px;border-radius:4px}
+.outline{box-shadow:inset 0 0 0 2px #246ace}
+.actions{margin-top:12px;font-size:14px}
+.actions>div+div{margin-top:4px}
+.scroll{overflow-x:auto}
+.flow{display:grid;grid-template-columns:158px repeat(var(--cols),minmax(100px,1fr));align-items:center;gap:9px 16px;padding:17px 1px 9px;min-width:max-content}
+.flow small{text-align:center;font-weight:550}
+.flow small:first-child{text-align:left}
+.flow b{font-size:14px}
+.node,.skip{text-align:center;line-height:34px;position:relative;font-size:14px;font-weight:600;border-radius:7px;font-variant-numeric:tabular-nums}
+.node{background:#eff1f4;color:#505b66}
+.flow .node:before,.flow .skip:before{content:"→";position:absolute;left:-16px;color:#88929b;font-weight:400;width:16px}
+.flow b+.node:before{content:none}
+.good{background:#e3f5ec;color:#10613f}
+.bad{background:#feebeb;color:#a0232d}
+.change{box-shadow:inset 0 0 0 2px #246ace}
+.skip{color:#697480}
+.hyp,.case{padding:11px 0;border-top:1px solid #e2e6ea;justify-content:space-between}
+.hyp b{font-size:15px}
+.hyp small{display:block}
+.hyp>div:first-child{flex:1}
+.hyp>small{text-align:right;width:160px}
+.pair{gap:6px}
+.pair .node{width:100px;line-height:30px}
+.pair small{margin-right:5px}
+aside{padding:13px 16px;background:#f2f4f6;border-radius:8px}
+dl{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;margin:0}
+dt{font-weight:650}
+dd{margin:0}
+@media(max-width:700px){dl{grid-template-columns:1fr;gap:4px}dd+dt{margin-top:10px}}
+footer{margin-top:24px;font-size:13px}
+.case{padding:18px 0;text-decoration:none}
+.case:hover{background:#f5f6f8}
+.case b{width:230px}
+.case span{flex:1}
+@media(max-width:930px){
+main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b{flex:100%}
+.hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
+}
+.checks{width:100%;border-collapse:collapse;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.checks td,.checks th{padding:10px 8px;border-bottom:1px solid #dbe1e8;vertical-align:top}
+.checks th{background:#f5f6f8}
+details{margin:14px 0}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:600px){.checks{font-size:12px;table-layout:fixed}.checks td,.checks th{padding:6px 3px}}
+.route{display:flex;align-items:center;gap:10px;margin:12px 0;color:#586470}
+.route .node,.matrix .node{display:block;line-height:1.35;padding:8px 10px}
+.route .node{flex:1}
+.route .node:nth-child(5){flex:2}
+.flow.verify{grid-template-columns:140px repeat(var(--cols),minmax(96px,1fr)) 133px;min-width:0}
+.verify b:last-child,.verify small:last-of-type{text-align:left}
+.matrix{margin:12px 0;table-layout:fixed;min-width:690px}
+.matrix th,.matrix td{text-align:center;padding:5px 7px}
+.matrix th:first-child{text-align:left;width:195px;background:white}
+.matrix tbody th{font-size:14px}
+@media(max-width:750px){.route{flex-wrap:wrap}.route .node{flex-basis:38%}}
+.history{border-block:1px solid #dbe1e8;padding:12px 0}
+.history h3{font-size:16px;margin:22px 0 7px}
+.history summary:hover{text-decoration:underline}
+.history details{padding-left:12px}
+#verification{scroll-margin-top:20px}
+</style><body><main><nav><a href="index.html">← All cases</a><span>Original evidence only · No trials</span></nav>
+    <header>Layers 4–5 &nbsp; / &nbsp; Conflicting references &nbsp; · &nbsp; unresolved</header><h1>Order 1234 delivery date conflicts with catalog</h1>
+    <h2>01 &nbsp; Hypotheses and experiments</h2>
+    <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
+    <span>Gray · unverified</span><span>— No step</span></div>
+    <div class="actions"><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node  " title="Answer · n8">Friday</span></div></div></div>
+    <p class="hint">The last column shows what the evidence supports.</p>
+    <div class="hyp" title="The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.">
+            <div><b>H1 &nbsp; Backend record may hold a third value</b><small><b>Missing evidence</b> · No backend order record or carrier feed is shown; only the tool&#x27;s Friday label exists.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
+            <small>Unresolved</small></div><div class="hyp" title="One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.">
+            <div><b>H2 &nbsp; Stale or mismatched catalog version possible</b><small><b>Missing evidence</b> · Nothing records which catalog version the status lookup read for order 1234.</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
+            <small>Unresolved</small></div><div class="hyp" title="The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label &#x27;Friday&#x27;, so the underlying value could be consistent with a reference even though the label differs.">
+            <div><b>H3 &nbsp; Date may have been reformatted to Friday</b><small><b>Missing evidence</b> · Only the weekday label is visible; the unformatted delivery date was never captured.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
+            <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.">
+            <div><b>H4 &nbsp; Review may have checked only draft consistency</b><small><b>Missing evidence</b> · Review settings are not recorded, so we cannot tell if references were compared.</small></div>
+            <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
+            <small>Unresolved</small></div><div class="hyp" title="The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.">
+            <div><b>H5 &nbsp; Catalog references may be non-authoritative</b><small><b>Missing evidence</b> · Both references share a start date but differ; authority for each is unrecorded.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
+            <small>Unresolved</small></div>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234, the lookup returned a Friday delivery estimate, the draft and reply repeated Friday, and the reviewer approved it. Two catalog references list Thursday and Monday.</p>
+    <h2>03 &nbsp; Which delivery record did the lookup actually read?</h2><p>The Friday value first appeared in the lookup result. Why it differs is unknown because no record shows which catalog version or backend record was read.</p>
+    <aside><dl>
+    <dt>Recommended solution</dt><dd>Do not change the agent yet. First capture the raw delivery value and the record version the lookup reads, then compare against both catalog references.</dd>
+    <dt>Remaining uncertainty</dt><dd>The evidence cannot establish whether the lookup read a third backend value, a stale catalog version, or reformatted a date range into Friday.</dd>
+    <dt>Next experiment</dt><dd>Run the lookup for order 1234 across several inputs and log the raw delivery value and record version. Pass if the logged value matches one catalog reference exactly.</dd>
+    </dl></aside>
+    <section id="verification"><h2>04 &nbsp; No verified solution</h2><small>Versioned lookup · Pending</small><details class="history"><summary>View all experiments and results</summary><h3>Original simulations from Layer 4</h3><p>No simulation ran for this case.</p><small>1 additional proposals remain untested.</small><h3>1 · Requested experiment</h3><div class="route"><span class="node ">Versioned lookup</span>→<span class="node ">lookup order 1234 raw delivery value and version</span>→<span class="node ">Date and version match one record</span>→<span class="node ">Pending</span></div><p class="hint">No lookup runner records the raw date and record version.</p><details><summary>Requested test conditions</summary><p>Run the lookup for order 1234 across several inputs and log the raw delivery value and record version. Pass if the logged value matches one catalog reference exactly.</p>Minimum runs · 3 · Observe current behavior</details><small>No further supported simulation tests.</small><h3>Regression checks · Corrections on this case</h3><p>0 passed · 0 failed · 5 skipped · 0 inconclusive</p><p>Resolve which snapshot applied at lookup time before changing the backend.</p><div class="scroll"><table class="checks matrix"><thead><tr><th>Test case</th><th>Use requested order</th><th>Verify draft date</th><th>Copy lookup date</th><th>Copy and verify date</th><th>Read catalog date</th></tr></thead><tbody><tr><th>Conflicting references</th><td data-check="a02"><span class="node ">Skipped</span></td><td data-check="a02"><span class="node ">Skipped</span></td><td data-check="a02"><span class="node ">Skipped</span></td><td data-check="a02"><span class="node ">Skipped</span></td><td data-check="a02"><span class="node ">Skipped</span></td></tr></tbody></table></div><details><summary>Execution paths and skipped checks</summary><table class="checks"><thead><tr><th>Case</th><th>Correction</th><th>Source</th><th>Lookup → date → draft → review → reply</th><th>Result</th></tr></thead><tbody><tr><td>Conflicting references</td><td>Use requested order</td><td>—</td><td>Resolve which snapshot applied at lookup time before changing the backend.</td><td></td></tr><tr><td>Conflicting references</td><td>Verify draft date</td><td>—</td><td>Resolve which snapshot applied at lookup time before changing the backend.</td><td></td></tr><tr><td>Conflicting references</td><td>Copy lookup date</td><td>—</td><td>Resolve which snapshot applied at lookup time before changing the backend.</td><td></td></tr><tr><td>Conflicting references</td><td>Copy and verify date</td><td>—</td><td>Resolve which snapshot applied at lookup time before changing the backend.</td><td></td></tr><tr><td>Conflicting references</td><td>Read catalog date</td><td>—</td><td>Resolve which snapshot applied at lookup time before changing the backend.</td><td></td></tr></tbody></table></details></details><h2>05 &nbsp; Final causal findings</h2><p><b>Evidence gap</b> &nbsp; The recorded evidence does not show which catalog version or backend record was read at lookup time, so the source of the Friday value cannot be determined.</p><p><b>Still unknown</b> &nbsp; It cannot be concluded whether the lookup read a third backend value, a stale catalog version, or reformatted a date range into Friday.</p></section>
+    <footer><a href="conflicting_references.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#conflicting-references">Full report</a> ·
+    <a href="../../root_cause_inference/demo/conflicting_references.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>
