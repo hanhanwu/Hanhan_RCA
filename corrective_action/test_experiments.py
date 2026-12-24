@@ -1,7 +1,7 @@
 import json
 import pytest
 from .experiments import trials, removals, assess
-from .paths import BUNDLE, DATA, HERE, MODEL_TRIALS, RESPONSES, RULE_TRIALS
+from .paths import BUNDLE, DATA, HERE, MODEL_TRIALS, RANKINGS, RESPONSES, RULE_TRIALS
 from .retail import generate, FIXTURE, investigate
 from .report import render
 
@@ -79,7 +79,7 @@ def test_report():
     assert "\n\n".join(render(reports)) + "\n" == (HERE / "RESULTS.md").read_text()
 
 
-@local_files(DATA / "cases.json", BUNDLE / "private/key.json", RULE_TRIALS)
+@local_files(RANKINGS, DATA / "cases.json", BUNDLE / "private/key.json", RULE_TRIALS)
 def test_regenerate():
     saved, fresh = ledger(), generate()
     for docs in (saved, fresh):
@@ -106,7 +106,7 @@ def test_model_outputs():
         if r["gap"]:
             assert not r["trials"] and not r["proposals"]
             assert all(c["status"] != "Supported at component level" for c in r["conclusions"])
-    assert "Check" not in model["wrong_order"]["proposals"]
+    assert not {"Check", "Ground"}.intersection(model["wrong_order"]["proposals"])
     assert "Check" not in model["wrong_backend_result"]["proposals"]
     assert model["review_recovery"]["trials"][1]["eliminated"] == ["generation"]
 
@@ -127,7 +127,7 @@ def test_model_rejects_bad_evidence():
     assert validate(verdict, ranks, {"trials": []})[0]["status"] == "Unresolved"
 
 
-@local_files(DATA / "cases.json", BUNDLE / "private/key.json", MODEL_TRIALS, RESPONSES)
+@local_files(RANKINGS, DATA / "cases.json", BUNDLE / "private/key.json", MODEL_TRIALS, RESPONSES)
 def test_model_replay(monkeypatch):
     from . import retail
     from .model import run

@@ -15,165 +15,196 @@
     ]
   },
   "case": "ad341719",
-  "source": "Local evidence review by Codex",
-  "called": false,
-  "usage": {},
-  "seconds": null,
+  "called": true,
+  "usage": {
+    "prompt_tokens": 3762,
+    "total_tokens": 4524,
+    "completion_tokens": 762,
+    "estimated_cost": 0.00055620096,
+    "prompt_tokens_details": {
+      "cached_tokens": 384,
+      "cache_write_tokens": null
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "input_digest": "bc8e6d9c74ec5661d9948e27199f1909c3a94531a69050da3dfc50be994ac248",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "attempts": [
+    {
+      "prompt_tokens": 3750,
+      "total_tokens": 4511,
+      "completion_tokens": 761,
+      "estimated_cost": 0.00051822792,
+      "prompt_tokens_details": {
+        "cached_tokens": 768,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "prompt_tokens": 3762,
+      "total_tokens": 4524,
+      "completion_tokens": 762,
+      "estimated_cost": 0.00055620096,
+      "prompt_tokens_details": {
+        "cached_tokens": 384,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    }
+  ],
   "rankings": [
     {
       "hypothesis_id": "h1",
       "rank": 1,
+      "decision": "retained",
       "confidence": "high",
+      "reasons": [
+        "The mismatch appears inside the n6 generation step where input Thursday becomes draft Friday.",
+        "This is the earliest divergence and explains the downstream review and retry.",
+        "Ranked first because it is the origin with direct captured input-output contrast.",
+        "h2 is weaker because no Friday source is captured anywhere in the graph."
+      ],
+      "gap": "The model's internal reasoning and prompt context at n6 are not captured.",
+      "next_test": "Inspect the full n6 prompt and context for any Friday value.",
+      "prediction": "The n6 context contains only Thursday and the draft still emits Friday.",
       "evidence": [
         {
           "source_type": "execution_node",
           "node_id": "n5",
-          "direction": "supports",
-          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          "direction": "against",
+          "observation": "Tool result says shipped, expected Thursday."
         },
         {
           "source_type": "execution_node",
           "node_id": "n6",
           "direction": "supports",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          "observation": "Draft says Friday while captured tool_inputs say expected Thursday."
         },
         {
           "source_type": "execution_node",
           "node_id": "n7",
           "direction": "supports",
-          "observation": "Rejected. Use the Thursday delivery estimate from the order status result."
-        },
-        {
-          "source_type": "execution_node",
-          "node_id": "n8",
-          "direction": "supports",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”"
+          "observation": "Review rejected the Friday draft and cited the Thursday estimate."
         }
       ],
-      "reasons": [
-        "The initial substitution explains why a retry was needed. H4 and H3 concern subsequent recovery.",
-        "The draft directly substitutes Friday for Thursday.",
-        "The successful correction reinforces localization to the first draft."
-      ],
-      "gap": "The model's internal reasoning or prompt context at n6 is not captured, so the cause of the weekday substitution is unknown.",
-      "next_test": "Constrain the draft date to the tool value.",
-      "prediction": "The first draft says Thursday.",
       "role": "origin",
       "hypothesis": "The first draft generation may have substituted a plausible but incorrect weekday (Friday) instead of copying the Thursday value present in its tool input.",
       "finding_ids": [
         "finding-n6-generation"
-      ],
-      "decision": "retained"
-    },
-    {
-      "hypothesis_id": "h4",
-      "rank": 2,
-      "confidence": "medium",
-      "evidence": [
-        {
-          "source_type": "execution_node",
-          "node_id": "n7",
-          "direction": "supports",
-          "observation": "Rejected. Use the Thursday delivery estimate from the order status result."
-        },
-        {
-          "source_type": "execution_node",
-          "node_id": "n8",
-          "direction": "supports",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”"
-        },
-        {
-          "source_type": "execution_node",
-          "node_id": "n9",
-          "direction": "supports",
-          "observation": "Accepted without feedback."
-        }
-      ],
-      "reasons": [
-        "The correction follows explicit feedback, providing stronger evidence than the proposed detection limit in H3.",
-        "The retry adopts exactly the requested correction and passes.",
-        "This sequence supports feedback use more directly than H3’s claim about detection limits."
-      ],
-      "gap": "Whether the n8 generation consulted the external reference or only the tool result and review feedback is not shown.",
-      "next_test": "Replay without feedback and log reference reads.",
-      "prediction": "Correction depends on feedback without a separate lookup.",
-      "role": "recovery",
-      "hypothesis": "The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.",
-      "finding_ids": [
-        "finding-n6-generation"
-      ],
-      "decision": "retained"
-    },
-    {
-      "hypothesis_id": "h3",
-      "rank": 3,
-      "confidence": "low",
-      "evidence": [
-        {
-          "source_type": "execution_node",
-          "node_id": "n6",
-          "direction": "supports",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
-        },
-        {
-          "source_type": "execution_node",
-          "node_id": "n7",
-          "direction": "supports",
-          "observation": "Rejected. Use the Thursday delivery estimate from the order status result."
-        },
-        {
-          "source_type": "execution_node",
-          "node_id": "n8",
-          "direction": "context",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”"
-        }
-      ],
-      "reasons": [
-        "One successful rejection gives little evidence about other dates, placing this below the observed correction in H4.",
-        "The feedback explicitly names Thursday.",
-        "That wording records the correction but gives little evidence that detection depended on this particular date, unlike the visible retry in H4."
-      ],
-      "gap": "The review's comparison logic and the scope of fields it checks are not captured.",
-      "next_test": "Vary the dates in mismatched drafts.",
-      "prediction": "Detection fails on other date pairs.",
-      "role": "recovery",
-      "hypothesis": "The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.",
-      "finding_ids": [
-        "finding-n6-generation"
-      ],
-      "decision": "retained"
+      ]
     },
     {
       "hypothesis_id": "h2",
       "rank": null,
+      "decision": "unresolved",
       "confidence": "low",
+      "reasons": [
+        "No node shows a Friday source so a stale context cannot be confirmed.",
+        "It competes with h1 but lacks any captured Friday value.",
+        "Kept unresolved rather than rejected because the full context is not shown."
+      ],
+      "gap": "Whether any prior or cached Friday estimate was available to the n6 model.",
+      "next_test": "Dump the n6 model context and search for Friday.",
+      "prediction": "A stale Friday estimate appears in the n6 context.",
       "evidence": [
         {
           "source_type": "execution_node",
           "node_id": "n5",
-          "direction": "context",
-          "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday."
+          "direction": "against",
+          "observation": "Tool result says expected Thursday."
         },
         {
           "source_type": "execution_node",
           "node_id": "n6",
-          "direction": "context",
-          "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”"
+          "direction": "supports",
+          "observation": "Draft says Friday, which could come from a stale estimate."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n6",
+          "direction": "against",
+          "observation": "Captured tool_inputs contain only Thursday."
         }
       ],
-      "reasons": [
-        "The captured input contains Thursday.",
-        "No stale estimate is visible to distinguish this from ordinary substitution."
-      ],
-      "gap": "Whether any prior context or cached estimate containing Friday was available to the n6 model is not shown in the graph.",
-      "next_test": "Inspect the full prompt and memory reads.",
-      "prediction": "An older Friday estimate appears.",
       "role": "uncertain",
       "hypothesis": "The n6 draft may have been influenced by a stale or conflicting delivery estimate carried in context rather than the current tool result.",
       "finding_ids": [
         "finding-n6-generation"
+      ]
+    },
+    {
+      "hypothesis_id": "h3",
+      "rank": null,
+      "decision": "unresolved",
+      "confidence": "medium",
+      "reasons": [
+        "The n7 rejection is consistent with a comparison against the tool value.",
+        "The scope of the review check is not captured so breadth is unknown.",
+        "It is a recovery safeguard not an origin so it ranks below h1."
       ],
-      "decision": "unresolved"
+      "gap": "The review comparison logic and the fields it checks are not captured.",
+      "next_test": "Feed the review a mismatch in another field and see if it rejects.",
+      "prediction": "The review rejects other field mismatches against the tool result.",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n7",
+          "direction": "supports",
+          "observation": "Review rejected the Friday draft and feedback cited the Thursday estimate."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n9",
+          "direction": "against",
+          "observation": "Second review passed the Thursday draft."
+        }
+      ],
+      "role": "recovery",
+      "hypothesis": "The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.",
+      "finding_ids": [
+        "finding-n6-generation"
+      ]
+    },
+    {
+      "hypothesis_id": "h4",
+      "rank": null,
+      "decision": "unresolved",
+      "confidence": "medium",
+      "reasons": [
+        "The n8 draft matches both the tool result and the reference.",
+        "A matching value does not show whether the reference was consulted.",
+        "It is a recovery step not an origin so it ranks below h1."
+      ],
+      "gap": "Whether n8 consulted the external reference or only the tool result and feedback.",
+      "next_test": "Remove the reference and rerun n8 to see if Thursday still appears.",
+      "prediction": "n8 still emits Thursday from the tool result alone.",
+      "evidence": [
+        {
+          "source_type": "execution_node",
+          "node_id": "n7",
+          "direction": "supports",
+          "observation": "Feedback pointed to the Thursday estimate before the retry."
+        },
+        {
+          "source_type": "execution_node",
+          "node_id": "n8",
+          "direction": "supports",
+          "observation": "Corrected draft says expected Thursday matching the tool result."
+        }
+      ],
+      "role": "recovery",
+      "hypothesis": "The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.",
+      "finding_ids": [
+        "finding-n6-generation"
+      ]
     }
-  ]
+  ],
+  "seconds": 7.713
 }

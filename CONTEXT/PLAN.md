@@ -236,6 +236,10 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
 ### Layer 3 — Root cause inference
 
+**Iteration 1 decision — keep DeepSeek Flash.** In the [nine-scenario comparison with GLM-5.3](../root_cause_inference/GLM_RANKING_EVAL.md), both models ranked the correct originating component first in all three failed cases and covered all four expected fault categories in their top three. Estimated cost for recorded calls was $0.0105 for Flash and $0.4373 for GLM. Two GLM timeouts had unknown cost.
+
+Layer 4 considers every hypothesis. Ranking can still influence which corrections the model proposes and which hypotheses get tested. Flash ranked the first candidate first in all eight cases with hypotheses. The benchmark provides no definitive ordering for all 40 hypotheses, so the comparison does not establish that Flash improves on the original candidate order.
+
 1. ✅ **[Trace each symptom backward](../root_cause_inference/README.md)** through observed dependencies. Locate where the execution first diverged from expectations and where the error could have been caught.
 
    <details>
@@ -443,6 +447,8 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <details>
    <summary><strong>Step 4 results — 9 scenarios · 40 hypotheses</strong></summary>
 
+   [Compare DeepSeek with the earlier local review](../root_cause_inference/RANKING_COMPARISON.md)
+
    Diagnostic priority sets the investigation order across all roles in a scenario. Unresolved and rejected alternatives remain unnumbered.
 
    | Scenario | Interactive | Image | Ranking data |
@@ -476,43 +482,43 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The model may have selected order_id 5678 from a different context or prior example rather than extracting 1234 from the customer message.</td>
    <td>origin</td>
-   <td><ul><li>n1 · Supports — Where is my order 1234?</li><li>n2 · Supports — Model selected order 5678.</li><li>n3 · Supports — Requested order 5678.</li><li>n4 · Supports — Called with order 5678.</li></ul></td>
-   <td><ul><li>Selection explains the entire wrong-order chain before any tool or review decision.</li><li>The first wrong identifier appears at selection and persists through dispatch.</li><li>The trace localizes the substitution but does not identify a prior example.</li></ul></td>
+   <td><ul><li>n1 · Context — Customer asked about order 1234.</li><li>n2 · Supports — Model completion request already carries order_id 5678, the earliest captured wrong value.</li><li>n3 · Supports — Requested tool call repeats order_id 5678.</li><li>n4 · Supports — Called tool uses order_id 5678.</li></ul></td>
+   <td><ul><li>Wrong entity first appears at n2, before any dispatch or backend step.</li><li>Earliest origin among retained hypotheses so ranked first.</li><li>h2 is weaker because n2 already shows 5678 before dispatch.</li><li>h3 is weaker because n5 coherently serves the entity it was asked for.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
-   <td><strong>H5</strong> The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.</td>
-   <td>safeguard</td>
-   <td><ul><li>n1 · Context — Where is my order 1234?</li><li>n5 · Supports — call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Review was the last opportunity to catch the entity error. It offers a more direct prevention test than the omission in H4.</li><li>Review passed a faithful date for the wrong order.</li><li>A narrow review fits the pass but its actual comparison scope is unknown.</li></ul></td>
+   <td><strong>H2</strong> The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.</td>
+   <td>uncertain</td>
+   <td><ul><li>n2 · Against — Model request already contains 5678 before dispatch.</li><li>n3 · Supports — Requested tool call shows 5678.</li><li>n4 · Supports — Dispatched tool shows 5678.</li></ul></td>
+   <td><ul><li>A dispatch substitution could act at n3-n4.</li><li>Weakened because n2 already carries 5678 upstream of dispatch.</li><li>Ranked below h1 since the wrong value predates the handoff.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#3</strong></td>
-   <td><strong>H4</strong> The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.</td>
-   <td>propagation</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”</li><li>n8 · Supports — Sent “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>The omission is directly visible, but its effect on detection is less clear than the accepted mismatch in H5.</li><li>The draft and reply omit the order and item, directly hiding the mismatch from a reader of the reply.</li><li>The effect on reviewer behavior remains untested.</li></ul></td>
+   <td><strong>H3</strong> The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.</td>
+   <td>uncertain</td>
+   <td><ul><li>n4 · Against — Tool was asked for order 5678.</li><li>n5 · Supports — Backend returned a coherent record for order 5678.</li></ul></td>
+   <td><ul><li>Backend faithfully served the requested entity, so substitution is unlikely.</li><li>Ranked below h1 and h2 because the wrong value is already upstream at n2.</li><li>n5 coherence argues against backend resolving a different order.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#4</strong></td>
-   <td><strong>H3</strong> The backend may have resolved a different order than requested, or 5678 may be a valid order whose data was returned for the call.</td>
-   <td>uncertain</td>
-   <td><ul><li>n1 · Context — Where is my order 1234?</li><li>n4 · Supports — Called with order 5678.</li><li>n5 · Supports — call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.</li></ul></td>
-   <td><ul><li>The matching result helps rule out a backend switch. It explains less of the failure than the selection and review steps.</li><li>The result names the dispatched order and describes a blanket.</li><li>This supports the valid second order branch of H3 over an alternate backend resolution. It cannot explain the earlier selection.</li></ul></td>
+   <td><strong>H4</strong> The draft may have omitted the order identifier and item details, making the wrong-entity result less detectable to downstream review.</td>
+   <td>propagation</td>
+   <td><ul><li>n5 · Context — Tool result names order 5678 and the wool throw blanket.</li><li>n6 · Supports — Draft says &#x27;Your order is expected Friday&#x27; with no order identifier or item details.</li></ul></td>
+   <td><ul><li>Draft omits the entity, hiding the mismatch from review.</li><li>This is downstream amplification, not origin, so ranked below h1.</li><li>Ranked above h5 because the omission precedes and enables the review pass.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#5</strong></td>
-   <td><strong>H6</strong> The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.</td>
-   <td>uncertain</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Context — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Reference availability has less direct support than the observed order and date in H3.</li><li>Only Friday is visible in the captured tool input.</li><li>H3 has a direct entity match while the reference access assumed here is unobserved.</li></ul></td>
+   <td><strong>H5</strong> The review step may have checked only faithfulness to the immediate tool input and not the original customer entity, allowing the wrong-order reply to pass.</td>
+   <td>safeguard</td>
+   <td><ul><li>n6 · Context — Draft is consistent with n5&#x27;s Friday value for order 5678.</li><li>n7 · Supports — Review passed the draft with no feedback.</li></ul></td>
+   <td><ul><li>Review passed a draft matching the tool result but not the customer&#x27;s order 1234.</li><li>Ranked below h4 because the review gap depends on the draft omission.</li><li>Local consistency check would not catch the entity mismatch.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Rejected</strong></td>
-   <td><strong>H2</strong> The dispatched tool call may have been populated with a stale or default order_id rather than the value the model intended.</td>
+   <td><strong>Unresolved</strong></td>
+   <td><strong>H6</strong> The correct expected delivery for order 1234 (Thursday) may not have been available to the pipeline, so the Friday value from order 5678 was the only delivery information present.</td>
    <td>uncertain</td>
-   <td><ul><li>n2 · Against — Model selected order 5678.</li><li>n3 · Against — Requested order 5678.</li><li>n4 · Against — Called with order 5678.</li></ul></td>
-   <td><ul><li>Dispatch preserved the selected value exactly.</li><li>H1 accounts for the earlier divergence that a dispatch substitution cannot explain.</li></ul></td>
+   <td><ul><li>n1 · Context — Customer named order 1234.</li><li>n6 · Context — Draft relies on the 5678 Friday value only.</li></ul></td>
+   <td><ul><li>No node shows whether order 1234 reference was queried.</li><li>Cannot establish direction from available records.</li><li>Not ranked because evidence cannot establish a direction.</li></ul></td>
    </tr>
    </table>
 
@@ -527,36 +533,36 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The order-status backend may hold a stale or divergent expected-delivery value (Friday) for order 1234 relative to the authoritative catalog (Thursday).</td>
    <td>origin</td>
-   <td><ul><li>n4 · Context — Called with order 1234.</li><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>Inspect the earliest conflicting value first. H4 establishes downstream copying but cannot explain where Friday originated.</li><li>Friday conflicts with the Thursday catalog for the requested order.</li><li>The discrepancy is direct but the stored value is hidden. H2 remains possible.</li></ul></td>
+   <td><ul><li>n3 · Context — Requested tool and arguments match the intended order lookup.</li><li>n4 · Context — Tool call used correct order_id 1234, so argument selection is not the divergence.</li><li>n5 · Supports — Tool result reports Friday for order 1234.</li></ul></td>
+   <td><ul><li>n5 is the first captured divergence and the backend data is a plausible origin for the wrong Friday value.</li><li>Ranked above h2 because the tool call arguments at n4 are correct, leaving the returned data as the earliest suspect.</li><li>Ranked above h3 and h4 because those are downstream of the n5 value and cannot explain its origin.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
-   <td><strong>H4</strong> The model may have faithfully reproduced the tool&#x27;s Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.</td>
-   <td>propagation</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li><li>n8 · Supports — Sent “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>The copied date is directly observable across three stages, while H3 infers what the reviewer checked.</li><li>Friday persists from result to draft to reply.</li><li>Propagation is directly visible even though independent checks are unobserved.</li></ul></td>
+   <td><strong>H2</strong> The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.</td>
+   <td>origin</td>
+   <td><ul><li>n4 · Context — Correct order_id reached the tool, so a mapping error would act after retrieval.</li><li>n5 · Supports — The result string is the only captured delivery value and shows Friday.</li></ul></td>
+   <td><ul><li>A formatting or mapping error could shift Thursday to Friday when building the n5 string.</li><li>Ranked below h1 because no intermediate raw payload is captured to show where the shift occurs.</li><li>Ranked above h3 and h4 because it is an earlier origin than the review and draft steps.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#3</strong></td>
    <td><strong>H3</strong> The review step may have compared the draft only against the immediate tool input (n6) rather than the authoritative reference, so a faithful repetition of a wrong tool value could pass.</td>
    <td>safeguard</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li></ul></td>
-   <td><ul><li>The accepted draft provides a concrete review event to investigate before H2’s unobserved conversion.</li><li>Review accepts a faithful draft despite the catalog discrepancy.</li><li>The pass fits a local check but cannot establish catalog access.</li></ul></td>
+   <td><ul><li>n5 · Against — The passed draft conflicts with the reference Thursday value.</li><li>n6 · Context — Draft repeats the tool input value.</li><li>n7 · Supports — Review passed a draft matching the n5 Friday value.</li></ul></td>
+   <td><ul><li>The review accepted a draft that conflicts with the reference, consistent with checking only against immediate model input.</li><li>Ranked below h1 and h2 because it is a safeguard that failed to catch an upstream error, not the origin of the wrong value.</li><li>Ranked above h4 because a missed check is a distinct safeguard gap rather than mere propagation.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#4</strong></td>
-   <td><strong>H2</strong> The tool may have mapped or formatted the delivery date incorrectly (e.g., off-by-one day or wrong field) when constructing the n5 result string.</td>
-   <td>origin</td>
-   <td><ul><li>n4 · Context — Called with order 1234.</li><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>A specific formatting fault requires an additional assumption about the raw date beyond the observed discrepancy in H1.</li><li>The tool emits a formatted weekday that differs from the catalog.</li><li>This adds a specific conversion fault to H1’s broader divergence without evidence of the raw date.</li></ul></td>
+   <td><strong>H4</strong> The model may have faithfully reproduced the tool&#x27;s Friday value without cross-checking against any independent delivery source, propagating the upstream error to the user.</td>
+   <td>propagation</td>
+   <td><ul><li>n5 · Context — Tool result supplied the Friday value to the model.</li><li>n6 · Supports — Draft says expected Friday, matching the n5 tool input.</li></ul></td>
+   <td><ul><li>The draft faithfully repeats the tool value, consistent with propagation rather than a new generation error.</li><li>Ranked below h1 and h2 because it transmits an upstream error rather than creating it.</li><li>Ranked below h3 because it is expected behavior given the tool input, while the review is the check that should have caught it.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H5</strong> The reference snapshot (effective 2026-01-01) and the tool result may reflect different points in time, so Friday could be a later update not yet reflected in the reference.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>A dated snapshot alone cannot establish a later update.</li><li>No revision history connects Friday to a newer record.</li></ul></td>
+   <td><ul><li>n4 · Context — Correct order lookup reached the tool.</li><li>n5 · Context — Tool result shows Friday with no captured timestamp.</li></ul></td>
+   <td><ul><li>A later legitimate delivery change could make Friday newer than the reference snapshot.</li><li>No timestamp on the n5 result is captured to test ordering against the reference effective date.</li><li>Cannot be ranked against retained origins because the evidence does not establish a direction.</li></ul></td>
    </tr>
    </table>
 
@@ -571,36 +577,36 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The model may have misread or ignored the tool input&#x27;s &#x27;Thursday&#x27; and instead generated &#x27;Friday&#x27; from an unrelated source or hallucination.</td>
    <td>origin</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>Investigate the direct substitution first. H2 fits equally well but requires a separate extraction or formatting step.</li><li>The date changes inside the draft step despite a matching input.</li></ul></td>
+   <td><ul><li>n5 · Supports — Tool result states expected Thursday.</li><li>n6 · Supports — Draft says Friday while captured tool_inputs say Thursday.</li><li>n7 · Context — Review passed the Friday draft.</li></ul></td>
+   <td><ul><li>Earliest divergence is at n6 where the draft contradicts its own captured tool input.</li><li>Ranked above h2 because a substitution or hallucination is the simpler explanation of a wrong day than a formatting misparse.</li><li>Ranked above h3 and h4 because those act downstream at review and cannot explain the wrong draft itself.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
    <td><strong>H2</strong> The model may have incorrectly paraphrased or transformed the tool input, possibly due to a formatting or extraction error, turning &#x27;Thursday&#x27; into &#x27;Friday&#x27;.</td>
    <td>origin</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>Check extraction after H1 because no intermediate conversion is visible. Both origin hypotheses precede H3, which explains only the missed correction.</li><li>A transformation error fits the change from Thursday to Friday.</li><li>H1 fits equally well because no intermediate extraction is visible.</li></ul></td>
+   <td><ul><li>n5 · Supports — Tool result states expected Thursday.</li><li>n6 · Supports — Draft Friday differs from tool_inputs Thursday.</li></ul></td>
+   <td><ul><li>Same n6 divergence as h1 but requires a specific misparse mechanism.</li><li>Ranked below h1 because no formatting or extraction error is observed.</li><li>Ranked above h3 because it explains the origin of the wrong draft rather than only the missed review.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#3</strong></td>
    <td><strong>H3</strong> The review step may have failed to compare the draft against the tool input, possibly due to a missing or misconfigured check for date consistency.</td>
    <td>safeguard</td>
-   <td><ul><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li><li>n8 · Context — Sent “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>Review can explain why the wrong draft survived, but H1 and H2 address where Friday first appeared.</li><li>Review accepted a visible mismatch.</li><li>A missing comparison fits the pass, though a faulty comparison could also pass.</li></ul></td>
+   <td><ul><li>n5 · Context — Tool result states expected Thursday.</li><li>n6 · Supports — Tool input available at n6 states Thursday.</li><li>n7 · Supports — Review passed a draft saying Friday with feedback null.</li></ul></td>
+   <td><ul><li>Review accepted a draft contradicting the immediate tool input.</li><li>Ranked below h1 and h2 because it is a safeguard failure downstream of the first divergence.</li><li>Ranked above h4 because a missing date check is directly consistent with the observed pass.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H4</strong> The review may have relied on a different source of truth or a cached value that incorrectly indicated Friday, leading to a false pass.</td>
    <td>uncertain</td>
-   <td><ul><li>n6 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li><li>n7 · Context — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Acceptance alone gives no evidence of a separate cached source.</li><li>H3 needs fewer assumptions about reviewer inputs.</li></ul></td>
+   <td><ul><li>n5 · Against — Tool result states expected Thursday.</li><li>n6 · Against — Captured tool input states Thursday.</li><li>n7 · Supports — Review passed the Friday draft.</li></ul></td>
+   <td><ul><li>A stale Friday source is not observed and conflicts with the Thursday tool result.</li><li>Ranked below h3 because a missing check needs no extra stale data source.</li><li>Kept unresolved because review data sources are not captured.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H5</strong> A systemic issue may exist where the model and review both incorrectly treat &#x27;Friday&#x27; as the expected delivery, possibly due to a shared misunderstanding or a miscommunication in the pipeline.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li><li>n7 · Context — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Both stages accepted Friday but the reviewer saw the draft.</li><li>Simply passing the draft explains the agreement without a shared cause.</li><li>The recorded input says Thursday, so it provides no shared Friday signal.</li><li>The pass records acceptance without revealing the comparison source.</li></ul></td>
+   <td><ul><li>n5 · Against — Tool result states expected Thursday.</li><li>n6 · Supports — Draft says Friday.</li><li>n7 · Supports — Review passed the Friday draft.</li></ul></td>
+   <td><ul><li>Shared misunderstanding is possible but no shared configuration is observed.</li><li>Ranked below h1 and h3 because those explain each stage with fewer assumptions.</li><li>Kept unresolved because inter-stage communication is not captured.</li></ul></td>
    </tr>
    </table>
 
@@ -615,29 +621,29 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The first draft generation may have substituted a plausible but incorrect weekday (Friday) instead of copying the Thursday value present in its tool input.</td>
    <td>origin</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Rejected. Use the Thursday delivery estimate from the order status result.</li><li>n8 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The initial substitution explains why a retry was needed. H4 and H3 concern subsequent recovery.</li><li>The draft directly substitutes Friday for Thursday.</li><li>The successful correction reinforces localization to the first draft.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>#2</strong></td>
-   <td><strong>H4</strong> The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.</td>
-   <td>recovery</td>
-   <td><ul><li>n7 · Supports — Rejected. Use the Thursday delivery estimate from the order status result.</li><li>n8 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”</li><li>n9 · Supports — Accepted without feedback.</li></ul></td>
-   <td><ul><li>The correction follows explicit feedback, providing stronger evidence than the proposed detection limit in H3.</li><li>The retry adopts exactly the requested correction and passes.</li><li>This sequence supports feedback use more directly than H3’s claim about detection limits.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>#3</strong></td>
-   <td><strong>H3</strong> The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.</td>
-   <td>recovery</td>
-   <td><ul><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Rejected. Use the Thursday delivery estimate from the order status result.</li><li>n8 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>One successful rejection gives little evidence about other dates, placing this below the observed correction in H4.</li><li>The feedback explicitly names Thursday.</li><li>That wording records the correction but gives little evidence that detection depended on this particular date, unlike the visible retry in H4.</li></ul></td>
+   <td><ul><li>n5 · Against — Tool result says shipped, expected Thursday.</li><li>n6 · Supports — Draft says Friday while captured tool_inputs say expected Thursday.</li><li>n7 · Supports — Review rejected the Friday draft and cited the Thursday estimate.</li></ul></td>
+   <td><ul><li>The mismatch appears inside the n6 generation step where input Thursday becomes draft Friday.</li><li>This is the earliest divergence and explains the downstream review and retry.</li><li>Ranked first because it is the origin with direct captured input-output contrast.</li><li>h2 is weaker because no Friday source is captured anywhere in the graph.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H2</strong> The n6 draft may have been influenced by a stale or conflicting delivery estimate carried in context rather than the current tool result.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.” Draft “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>The captured input contains Thursday.</li><li>No stale estimate is visible to distinguish this from ordinary substitution.</li></ul></td>
+   <td><ul><li>n5 · Against — Tool result says expected Thursday.</li><li>n6 · Supports — Draft says Friday, which could come from a stale estimate.</li><li>n6 · Against — Captured tool_inputs contain only Thursday.</li></ul></td>
+   <td><ul><li>No node shows a Friday source so a stale context cannot be confirmed.</li><li>It competes with h1 but lacks any captured Friday value.</li><li>Kept unresolved rather than rejected because the full context is not shown.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>Unresolved</strong></td>
+   <td><strong>H3</strong> The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.</td>
+   <td>recovery</td>
+   <td><ul><li>n7 · Supports — Review rejected the Friday draft and feedback cited the Thursday estimate.</li><li>n9 · Against — Second review passed the Thursday draft.</li></ul></td>
+   <td><ul><li>The n7 rejection is consistent with a comparison against the tool value.</li><li>The scope of the review check is not captured so breadth is unknown.</li><li>It is a recovery safeguard not an origin so it ranks below h1.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>Unresolved</strong></td>
+   <td><strong>H4</strong> The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.</td>
+   <td>recovery</td>
+   <td><ul><li>n7 · Supports — Feedback pointed to the Thursday estimate before the retry.</li><li>n8 · Supports — Corrected draft says expected Thursday matching the tool result.</li></ul></td>
+   <td><ul><li>The n8 draft matches both the tool result and the reference.</li><li>A matching value does not show whether the reference was consulted.</li><li>It is a recovery step not an origin so it ranks below h1.</li></ul></td>
    </tr>
    </table>
 
@@ -650,38 +656,38 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <tr><th>Priority</th><th>Hypothesis</th><th>Role</th><th>Evidence in workflow order</th><th>Ranking reasons</th></tr>
    <tr>
    <td><strong>#1</strong></td>
-   <td><strong>H4</strong> The draft at n6 and the review at n7 may have narrowed the tool result to only the expected-Friday claim, omitting the shipped status and item details, so the reply could be incomplete rather than incorrect.</td>
-   <td>propagation</td>
-   <td><ul><li>n1 · Context — Where is my order 1234?</li><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li><li>n8 · Supports — Sent “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>The lost status detail is observable. H5 relies on unknown reviewer behavior and the missing reference leaves accuracy unresolved.</li><li>The reply drops the shipped status and item details.</li><li>Omission is visible but the request does not specify every required detail.</li></ul></td>
+   <td><strong>H1</strong> The tool result at n5 may reflect a stale or incorrect backend record for order 1234, so the expected-Friday claim could be wrong even though it was faithfully propagated.</td>
+   <td>origin</td>
+   <td><ul><li>n4 · Context — Tool was called with order_id 1234 matching the customer request.</li><li>n5 · Supports — Tool result carries the expected-Friday claim with no authoritative reference to confirm it.</li><li>n6 · Context — Draft faithfully repeats the Friday claim from n5.</li></ul></td>
+   <td><ul><li>Earliest origin for the unverified Friday claim and the only node carrying it.</li><li>Ranked above h2 because a stale backend is a concrete defect while h2 is a benign gap.</li><li>Ranked above h3 because n5 echoes order 1234, giving no direct sign of entity mismatch.</li><li>Ranked above h4 and h5 because those are downstream and cannot fix an upstream bad value.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
-   <td><strong>H5</strong> The review at n7 may have checked only draft-versus-tool-input consistency and not the tool result&#x27;s provenance, so an unverifiable tool result could pass review.</td>
-   <td>safeguard</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li></ul></td>
-   <td><ul><li>The review pass gives less evidence about provenance checks than the visible omissions give for H4.</li><li>A faithful draft passes without an available reference.</li><li>The pass alone gives limited evidence about review scope.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
-   <td><strong>H1</strong> The tool result at n5 may reflect a stale or incorrect backend record for order 1234, so the expected-Friday claim could be wrong even though it was faithfully propagated.</td>
-   <td>origin</td>
-   <td><ul><li>n4 · Context — Called with order 1234.</li><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>Without an independent estimate, stale and accurate data fit equally well.</li><li>H3 has an observable identifier check but freshness does not.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
    <td><strong>H2</strong> The tool result at n5 may be accurate and the gap is purely an absence of reference data rather than a data defect.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Context — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li></ul></td>
-   <td><ul><li>The draft faithfully repeats Friday.</li><li>Missing reference data leaves accuracy as open as staleness in H1.</li></ul></td>
+   <td><ul><li>n4 · Supports — Tool called with correct order_id 1234.</li><li>n5 · Supports — Result is internally coherent with id, item, price, status and date.</li><li>n7 · Context — Review passed the draft as faithful to the tool input.</li></ul></td>
+   <td><ul><li>Plausible benign explanation that the gap is missing reference data only.</li><li>Ranked below h1 because a coherent payload does not establish accuracy.</li><li>Ranked above h3 because n5 repeats order 1234, arguing against entity mismatch.</li><li>Ranked above h4 and h5 because it addresses the root data question rather than downstream handling.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H3</strong> The tool may have been dispatched against a different entity or environment than the customer&#x27;s order 1234, so the returned payload could describe another order despite the echoed order_id.</td>
    <td>origin</td>
-   <td><ul><li>n1 · Against — Where is my order 1234?</li><li>n4 · Against — Called with order 1234.</li><li>n5 · Against — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>The customer, call and result all identify 1234.</li><li>This weighs against an entity switch, but unlike a mismatched ID, a hidden environment switch cannot be checked here.</li></ul></td>
+   <td><ul><li>n3 · Context — Requested tool arguments show order_id 1234.</li><li>n4 · Context — Dispatched call echoes order_id 1234.</li><li>n5 · Against — Result text repeats order 1234, giving no direct sign of a different entity.</li></ul></td>
+   <td><ul><li>Routing edges link n3 to n4 to n5 but do not prove payload identity.</li><li>Ranked below h1 and h2 because n5 echoes the correct order id, weakening entity mismatch.</li><li>Ranked above h4 and h5 because a wrong backend would be an earlier origin than downstream handling.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>Unresolved</strong></td>
+   <td><strong>H4</strong> The draft at n6 and the review at n7 may have narrowed the tool result to only the expected-Friday claim, omitting the shipped status and item details, so the reply could be incomplete rather than incorrect.</td>
+   <td>propagation</td>
+   <td><ul><li>n5 · Against — Tool result contained shipped status and item details that were dropped.</li><li>n6 · Supports — Draft narrows tool result to only the Friday claim, omitting shipped status and item.</li><li>n7 · Supports — Review passed the narrowed draft.</li></ul></td>
+   <td><ul><li>Omission is real but concerns completeness, not the accuracy of the Friday claim.</li><li>Ranked below h1 and h2 because it does not explain whether the Friday value is wrong.</li><li>Ranked above h5 because it is a concrete observed narrowing at n6 and n7.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>Unresolved</strong></td>
+   <td><strong>H5</strong> The review at n7 may have checked only draft-versus-tool-input consistency and not the tool result&#x27;s provenance, so an unverifiable tool result could pass review.</td>
+   <td>safeguard</td>
+   <td><ul><li>n5 · Context — Tool result remained unverified against any authoritative source.</li><li>n7 · Supports — Review passed a draft faithful to n5 without any reference check.</li></ul></td>
+   <td><ul><li>Review scope is unknown so provenance checking cannot be confirmed or excluded.</li><li>Ranked below h1 and h2 because it is a safeguard gap, not the origin of the Friday claim.</li><li>Ranked below h4 because no observed omission is tied to review scope.</li></ul></td>
    </tr>
    </table>
 
@@ -696,36 +702,36 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.</td>
    <td>origin</td>
-   <td><ul><li>n4 · Context — Called with order 1234.</li><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>Check the source of Friday before review because the tool output already differs from both versions. Support for a stored discrepancy is weak.</li><li>Friday differs from both Thursday and Monday.</li><li>This supports a distinct output value but neither catalog resolves the stored value.</li></ul></td>
+   <td><ul><li>n4 · Context — Tool call dispatched with order_id 1234 and completed to n5.</li><li>n5 · Supports — Tool result reports Friday for order 1234.</li><li>n6 · Context — Model received the Friday tool output and drafted &#x27;expected Friday&#x27;.</li></ul></td>
+   <td><ul><li>n5 shows a Friday estimate that matches neither reference version.</li><li>A backend field or carrier feed could produce a third value.</li><li>Placed first because it is an origin-level explanation with direct support at n5.</li><li>h2 and h3 are downstream or formatting alternatives with less direct support.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
-   <td><strong>H4</strong> The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.</td>
-   <td>safeguard</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li><li>n6 · Supports — Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”</li><li>n7 · Supports — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Review could have surfaced the disagreement but cannot explain the earlier third value in H1.</li><li>The draft echoes Friday and passes despite incompatible references.</li><li>Reviewer access to the conflicting versions remains unknown.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
    <td><strong>H2</strong> One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>Neither supplied version says Friday.</li><li>H5 also depends on unknown authority and H3 on an unseen conversion.</li></ul></td>
+   <td><ul><li>n4 · Context — Call-to-result edge links the call but does not establish which data version produced it.</li><li>n5 · Supports — Friday result could reflect a stale or mismatched catalog version.</li></ul></td>
+   <td><ul><li>A stale or mismatched version read could surface as Friday.</li><li>Ranked below h1 because no evidence ties the result to either catalog version.</li><li>h5 questions whether either reference is authoritative, which weakens this hypothesis.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Unresolved</strong></td>
+   <td><strong>#3</strong></td>
    <td><strong>H3</strong> The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label &#x27;Friday&#x27;, so the underlying value could be consistent with a reference even though the label differs.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>A weekday label alone cannot establish conversion.</li><li>No timestamp or range distinguishes this from H2 or H5.</li></ul></td>
+   <td><ul><li>n5 · Supports — Result is a natural-language string with a weekday label, not a structured date.</li><li>n6 · Context — Draft repeats the Friday label without exposing a raw date.</li></ul></td>
+   <td><ul><li>A weekday label could be derived from a timestamp or range endpoint.</li><li>Ranked below h1 and h2 because no raw structured date is observed.</li><li>Formatting alone would not explain a value matching neither reference unless timezone or range conventions differ.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>#4</strong></td>
+   <td><strong>H4</strong> The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.</td>
+   <td>safeguard</td>
+   <td><ul><li>n6 · Supports — Draft &#x27;expected Friday&#x27; matches the n5 tool output.</li><li>n7 · Supports — Review passed a draft faithful to the tool input.</li><li>n8 · Context — Reviewed draft emitted as &#x27;Your order is expected Friday.&#x27;</li></ul></td>
+   <td><ul><li>The review passed a draft that matches n5 but conflicts with both references.</li><li>This is consistent with review scope limited to draft-to-tool-input consistency.</li><li>Ranked below origin hypotheses because it explains why the discrepancy persisted, not where Friday came from.</li><li>h1 and h2 address the source of the value while h4 addresses downstream coverage.</li></ul></td>
    </tr>
    <tr>
    <td><strong>Unresolved</strong></td>
    <td><strong>H5</strong> The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.</li></ul></td>
-   <td><ul><li>The two references disagree, but conflict does not prove mislabeling.</li><li>H2 and H3 remain equally open without provenance.</li></ul></td>
+   <td><ul><li>n4 · Context — Call completed to n5 but no version provenance is recorded.</li><li>n5 · Context — Friday result cannot be judged without an authoritative reference.</li></ul></td>
+   <td><ul><li>Both references share an effective_from timestamp but differ in value and snapshot.</li><li>This could indicate a versioning inconsistency rather than a genuine change.</li><li>Left unresolved because no direct evidence establishes or refutes authority.</li><li>It overlaps h2 and does not itself explain the Friday value.</li></ul></td>
    </tr>
    </table>
 
@@ -740,36 +746,36 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The tool result may have been consumed by n6 but the tool_inputs field was not populated in the captured record, so both the coordination and grounding gaps could be capture omissions rather than missing consumption.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Input missing from capture. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The matching dates give this capture explanation the only positive signal. The remaining mechanisms lack direct evidence.</li><li>Matching Thursday values give indirect support for consumption.</li><li>Missing input capture cannot distinguish an omitted log from H3’s routing failure. H5 lacks even a cache signal.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
+   <td><ul><li>n1 · Context — Customer message contains no delivery date.</li><li>n5 · Supports — Tool result states shipped expected Thursday.</li><li>n6 · Supports — Draft says expected Thursday but tool_inputs is empty.</li></ul></td>
+   <td><ul><li>Matching Thursday value in n5 and n6 is consistent with consumption despite empty tool_inputs.</li><li>Ranked first because a capture omission would explain both coordination and grounding gaps with one cause.</li><li>Outranks h3 because h1 accounts for the matching value while h3 requires a separate source.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Unresolved</strong></td>
-   <td><strong>H2</strong> n6 may have produced the Thursday claim without the tool result, e.g. from the customer message context or a prior/parametric source, leaving the draft coincidentally correct but ungrounded.</td>
-   <td>origin</td>
-   <td><ul><li>n1 · Against — Where is my order 1234?</li><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Input missing from capture. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The request supplies no weekday and the input field is absent.</li><li>A correct draft cannot establish an independent source.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
+   <td><strong>#2</strong></td>
    <td><strong>H3</strong> The tool result may not have been routed to n6 at all, so the draft could be generated from a separate path and the coordination gap reflects a genuine handoff break.</td>
    <td>propagation</td>
-   <td><ul><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Input missing from capture. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The missing field leaves routing unobserved.</li><li>A capture omission in H1 produces the same gap.</li></ul></td>
+   <td><ul><li>n1 · Context — Only documented input to n6 is the customer message.</li><li>n5 · Against — Result value matches the n6 draft exactly.</li><li>n6 · Supports — No edge or field links n5 result to n6.</li></ul></td>
+   <td><ul><li>Absence of any n5-to-n6 edge is consistent with a genuine handoff break.</li><li>Ranked below h1 because the matching Thursday value is more parsimoniously explained by consumption with a capture gap.</li><li>Outranks h2 because a broken handoff is a more direct explanation of the coordination finding than an independent source.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Unresolved</strong></td>
+   <td><strong>#3</strong></td>
+   <td><strong>H2</strong> n6 may have produced the Thursday claim without the tool result, e.g. from the customer message context or a prior/parametric source, leaving the draft coincidentally correct but ungrounded.</td>
+   <td>origin</td>
+   <td><ul><li>n1 · Supports — Customer message reached n6 and lacks Thursday.</li><li>n5 · Against — Authoritative result also says Thursday so coincidence is possible but unproven.</li><li>n6 · Supports — Draft contains Thursday with no captured source.</li></ul></td>
+   <td><ul><li>A coincidentally correct draft cannot be excluded without captured input.</li><li>Ranked below h3 because the customer message lacks the date, weakening an independent source.</li><li>Outranks h4 because it addresses the origin of the claim rather than only the review.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>#4</strong></td>
    <td><strong>H4</strong> The review at n7 may have passed the draft without access to the tool result or reference, so it could not detect the grounding gap even though the value happens to be correct.</td>
    <td>safeguard</td>
-   <td><ul><li>n6 · Context — Input missing from capture. Draft “Your order is expected Thursday.”</li><li>n7 · Context — Accepted without feedback.</li></ul></td>
-   <td><ul><li>Review passed but no record identifies which sources it saw.</li><li>A correct date would also pass an informed check.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
+   <td><ul><li>n6 · Context — Draft under review states expected Thursday.</li><li>n7 · Supports — Review passed with null feedback and verification judgment SKIP.</li></ul></td>
+   <td><ul><li>Pass with null feedback and SKIP judgment is consistent with a review lacking grounding evidence.</li><li>Ranked below origin hypotheses because it is downstream and cannot explain how the claim arose.</li><li>Retained because no direct evidence shows what inputs the reviewer saw.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Unresolved</strong></td>
+   <td><strong>#5</strong></td>
    <td><strong>H5</strong> The n5 tool result may itself be a sample or cached value rather than a live lookup, so the Thursday claim could be correct against the reference without the draft being grounded in a real status check.</td>
    <td>uncertain</td>
-   <td><ul><li>n4 · Context — Called with order 1234.</li><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Input missing from capture. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>A result is recorded but cache provenance is absent.</li><li>H1 has a matching draft while no observation identifies cached data.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
+   <td><ul><li>n5 · Supports — Result matches the sample catalog snapshot exactly.</li><li>n5 · Context — Reference snapshot points to SAMPLE_ORDERS for order 1234.</li></ul></td>
+   <td><ul><li>Exact match to a sample catalog is consistent with a static or cached result.</li><li>Ranked last because it concerns the tool backend and does not by itself explain the n6 capture gap.</li><li>Retained because captured data cannot distinguish live from sample retrieval.</li></ul></td>
    </tr>
    </table>
 
@@ -784,36 +790,36 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    <td><strong>#1</strong></td>
    <td><strong>H1</strong> The handoff from the tool result to the consumer model may have dropped the payload, so n6 received an empty content string for call1 even though n5 returned a nonempty result.</td>
    <td>propagation</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Captured call1 input “”. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The captured payload changes at the handoff. H2 explains the matching draft but relies on an unobserved logging defect.</li><li>The same call changes from a nonempty result to an empty captured input.</li><li>This is stronger evidence for a handoff discrepancy than a missing field, though H2 remains possible.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
+   <td><ul><li>n5 · Supports — Tool result for call1 is nonempty: shipped, expected Thursday.</li><li>n6 · Supports — tool_inputs entry for call1 has empty content despite n5 result.</li><li>n7 · Context — Review passed true with comparison basis review vs immediate model input and decision SKIP because input was empty.</li></ul></td>
+   <td><ul><li>n5 returned a nonempty payload and n6 captured empty content for the same call1, so a dropped payload on the n5 to n6 handoff is consistent.</li><li>Ranks above h2 and h5 because it is the earliest origin on the observed handoff edge and explains both the empty capture and the ungrounded draft.</li><li>Ranks above h3 and h4 because those are downstream symptoms that depend on the empty input at n6.</li></ul></td>
    </tr>
    <tr>
    <td><strong>#2</strong></td>
    <td><strong>H2</strong> The consumer model may have actually received the tool result, but the n6 tool_inputs capture recorded an empty string, so the coordination FAIL could reflect a capture artifact rather than a lost payload.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Supports — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Supports — Captured call1 input “”. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The matching draft suggests a logging issue less directly than the recorded empty input supports H1.</li><li>The draft matches Thursday despite empty captured content.</li><li>This weakly favors capture loss over H5’s key mismatch because both call IDs match.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
+   <td><ul><li>n5 · Supports — Nonempty result exists upstream for call1.</li><li>n6 · Supports — tool_inputs content is empty for call1.</li><li>n6 · Against — The draft states Thursday, consistent with the model having seen n5, which weakens a real loss.</li></ul></td>
+   <td><ul><li>A lossy capture at n6 would explain the empty field without a real handoff defect.</li><li>Ranks below h1 because h1 sits on the observed handoff edge and is the earlier origin, while h2 requires the capture to be non-authoritative.</li><li>Ranks above h3 and h4 because it addresses the empty input itself rather than downstream use of it.</li></ul></td>
    </tr>
    <tr>
-   <td><strong>Unresolved</strong></td>
-   <td><strong>H3</strong> The model may have produced &#x27;Thursday&#x27; from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.</td>
-   <td>uncertain</td>
-   <td><ul><li>n1 · Against — Where is my order 1234?</li><li>n5 · Context — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Context — Captured call1 input “”. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>The customer gave no date.</li><li>Unlike H2, a prior source has no recorded content explaining Thursday.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
-   <td><strong>H4</strong> The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.</td>
-   <td>safeguard</td>
-   <td><ul><li>n6 · Context — Captured call1 input “”. Draft “Your order is expected Thursday.”</li><li>n7 · Context — Accepted without feedback.</li></ul></td>
-   <td><ul><li>The draft passed, but the consumer’s empty input does not establish the reviewer’s input.</li><li>A matching date alone cannot establish what the draft relied on.</li></ul></td>
-   </tr>
-   <tr>
-   <td><strong>Unresolved</strong></td>
+   <td><strong>#3</strong></td>
    <td><strong>H5</strong> The tool result may have been associated with call1 correctly at n5, but the consumer may have looked up a different or missing call key, yielding empty content.</td>
    <td>uncertain</td>
-   <td><ul><li>n5 · Against — call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.</li><li>n6 · Against — Captured call1 input “”. Draft “Your order is expected Thursday.”</li></ul></td>
-   <td><ul><li>Both sides identify call1, weighing against a key change.</li><li>H2 has the matching date in its favor while an internal lookup miss remains unobserved.</li></ul></td>
+   <td><ul><li>n3 · Context — Tool requested with call1 and order_id 1234.</li><li>n4 · Context — Tool called with call1 and order_id 1234.</li><li>n5 · Supports — Result returned under call1.</li><li>n6 · Against — tool_inputs entry for call1 is empty, consistent with a lookup miss.</li></ul></td>
+   <td><ul><li>A call-key lookup miss at the consumer would yield empty content for call1 while n5 stays correct.</li><li>Ranks below h1 and h2 because the call id is consistent across n3, n4 and n5, so a key mismatch is less directly evidenced than a handoff or capture issue.</li><li>Ranks above h3 and h4 because it is an earlier origin for the empty input.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>#4</strong></td>
+   <td><strong>H3</strong> The model may have produced &#x27;Thursday&#x27; from prior context or the customer message path (n1→n6) rather than from the tool result, so the draft could be correct by coincidence without local grounding.</td>
+   <td>uncertain</td>
+   <td><ul><li>n1 · Context — Customer message path n1 to n6 exists as prior context.</li><li>n5 · Against — n5 does contain Thursday, so a tool source exists even if not captured at n6.</li><li>n6 · Supports — tool_inputs content is empty so the Thursday source is not evidenced locally.</li></ul></td>
+   <td><ul><li>With empty tool_inputs, Thursday could come from prior context rather than the tool result.</li><li>Ranks below h1, h2 and h5 because it concerns the source of the draft value rather than the empty input itself, and n5 does contain the matching value.</li><li>Ranks above h4 because it is upstream of the review step.</li></ul></td>
+   </tr>
+   <tr>
+   <td><strong>#5</strong></td>
+   <td><strong>H4</strong> The review step may have passed the draft because its comparison input was also empty, so the safeguard could not detect the missing tool grounding.</td>
+   <td>safeguard</td>
+   <td><ul><li>n6 · Supports — tool_inputs content is empty for call1.</li><li>n7 · Supports — Review passed true with decision SKIP because immediate model input was empty.</li></ul></td>
+   <td><ul><li>The review passed while the immediate model input was empty, so the safeguard could not check grounding.</li><li>Ranks last because it is a downstream safeguard symptom that depends on the empty input at n6 rather than an origin.</li><li>Ranks below h3 because it acts after draft generation.</li></ul></td>
    </tr>
    </table>
 
@@ -823,27 +829,29 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
 ### Layer 4 — Corrective action and causal validation
 
-1. ✅ **[Design targeted corrections](../corrective_action/README.md#what-the-trials-establish)** from the blinded execution graph, Layer 2 findings and ranked Layer 3 hypotheses. Have the LLM prioritize changes and link each proposal to the hypotheses and evidence it addresses. Record the correction ID, intended role, predicted step changes and success criteria before testing. Keep a verification plan for proposals the fixture cannot test.
+Iteration 1 uses a representative retail fixture. Full agent replay remains outside this iteration. Preserve unresolved investigations for Iteration 2.
+
+1. ✅ **[Design targeted corrections](../corrective_action/README.md#design-targeted-corrections)** from the blinded execution graph, Layer 2 findings and ranked Layer 3 hypotheses. Have the LLM prioritize changes and link each proposal to the hypotheses and evidence it addresses. Record the correction ID, intended role, predicted step changes and success criteria before testing. Keep a verification plan for proposals the fixture cannot test.
 
    <details>
-   <summary><strong>Step 1 results — 9 scenarios · 6 executable proposals · 19 untested proposals</strong></summary>
+   <summary><strong>Step 1 results — 9 scenarios · 6 executable proposals · 15 untested proposals</strong></summary>
 
    The LLM proposed four distinct operations. `Bind`, `Refresh` and `Ground` target suspected originating defects. `Check` strengthens review and can catch a bad draft even when generation still fails. Hypothesis IDs are local to each scenario.
 
    | Scenario | Proposed correction and hypothesis | What would count as success? | Untested proposals |
    | --- | --- | --- | ---: |
    | [baseline](../corrective_action/MODEL_RESULTS.md#baseline) | No correction | Preserve the correct lookup, draft and reply. | 0 |
-   | [wrong_order](../corrective_action/MODEL_RESULTS.md#wrong-order) | `Bind` · H1 · Extract the order ID from the current request. | `n2` selects 1234. Dispatch preserves it and the reply describes that order. | 2 |
+   | [wrong_order](../corrective_action/MODEL_RESULTS.md#wrong-order) | `Bind` · H1 · Extract the order ID from the current request. | `n2` selects 1234. Dispatch preserves it and the reply describes that order. | 3 |
    | [wrong_backend_result](../corrective_action/MODEL_RESULTS.md#wrong-backend-result) | `Refresh` · H1 · Bypass the cached estimate and read the catalog. | `n5` agrees with the independent Thursday reference. The draft and reply follow the result. | 3 |
    | [wrong_draft](../corrective_action/MODEL_RESULTS.md#wrong-draft) | `Ground` · H1, H2 · Render the date from the tool result. | The first draft at `n6` says Thursday and passes review without a retry. | 0 |
    | [wrong_draft](../corrective_action/MODEL_RESULTS.md#wrong-draft) | `Check` · H3 · Compare the draft date with the tool date. | `n7` rejects Friday. A corrected retry passes and the customer receives Thursday. | 0 |
-   | [review_recovery](../corrective_action/MODEL_RESULTS.md#review-recovery) | `Ground` · H1 · Prevent the first error. `Check` · H3 · Preserve the safeguard. | Test separately. Grounding should avoid the retry. Review should still reject an incorrect draft and accept the correction. | 1 |
+   | [review_recovery](../corrective_action/MODEL_RESULTS.md#review-recovery) | `Ground` · H1 · Prevent the first error. `Check` · H3 · Preserve the safeguard. | Test separately. Grounding should avoid the retry. Review should still reject an incorrect draft and accept the correction. | 0 |
 
    | Evidence variant | What blocks testing? | Untested proposals |
    | --- | --- | ---: |
    | [missing_reference](../corrective_action/MODEL_RESULTS.md#missing-reference) | No authoritative record establishes the correct delivery date. | 2 |
-   | [conflicting_references](../corrective_action/MODEL_RESULTS.md#conflicting-references) | The snapshots disagree. Establish which applied at lookup time. | 4 |
-   | [uncaptured_handoff](../corrective_action/MODEL_RESULTS.md#uncaptured-handoff) | The consumer input was not captured. Missing capture cannot establish payload loss. | 4 |
+   | [conflicting_references](../corrective_action/MODEL_RESULTS.md#conflicting-references) | The snapshots disagree. Establish which applied at lookup time. | 1 |
+   | [uncaptured_handoff](../corrective_action/MODEL_RESULTS.md#uncaptured-handoff) | The consumer input was not captured. Missing capture cannot establish payload loss. | 3 |
    | [empty_payload](../corrective_action/MODEL_RESULTS.md#empty-payload) | The captured input is empty. Trace serialization and consumer lookup to locate the gap. | 3 |
 
    The [investigation review](../corrective_action/README.md#investigation-decisions) accounts for all 40 hypotheses. The [visual reports](../corrective_action/reports/index.html) show decisions and outcomes. The [full report](../corrective_action/MODEL_RESULTS.md) explains each decision and gives a next check for every untested hypothesis.
@@ -852,17 +860,17 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    | --- | ---: |
    | Tested in the fixture | 7 |
    | Testable but deferred | 0 |
-   | Missing evidence | 30 |
-   | Unsupported by environment | 2 |
-   | Contradicted by evidence | 1 |
+   | Missing evidence | 24 |
+   | Unsupported by environment | 9 |
+   | Contradicted by evidence | 0 |
 
-   A test can cover several hypotheses. In [wrong_draft](../corrective_action/reports/wrong_draft.html), H1 and H2 share one test and remain unresolved. The fixture cannot vary the reviewer’s source for H4. For H5, the records do not show what information the writer and reviewer shared.
+   A test can cover several hypotheses. In [wrong_draft](../corrective_action/reports/wrong_draft.html), H1 and H2 share one test. The trial supports a generation problem but cannot distinguish a misread date from a formatting error. H4 and H5 lack evidence about the reviewer’s inputs and shared context.
 
-   The [rule baseline](../corrective_action/COMPARISON.md) selected the same four corrections for the three failed cases. The LLM also proposed two interventions for the recovered case. The 19 untested proposals include six outside the fixture’s capabilities and 13 blocked by evidence gaps. These counts describe proposal coverage. Causal support requires trial evidence.
+   The [rule baseline](../corrective_action/COMPARISON.md) selected the same four corrections for the three failed cases. The LLM also proposed two interventions for the recovered case. The 15 untested proposals include six outside the fixture’s capabilities and nine blocked by evidence gaps. These counts describe proposal coverage. Causal support requires trial evidence.
 
    </details>
 
-2. ✅ **[Test corrections and compare execution steps](../corrective_action/reports/index.html)** in the retail fixture. Test prioritized corrections individually in isolation. Compare each trial with the original evidence and independent expectations, including trials where the task still fails. When several corrections succeed independently, compare where they act and which defects remain. When individual changes fall short, test selected combinations suggested by the propagation paths. For successful combinations, remove one change at a time to assess its contribution.
+2. ✅ **[Test corrections and compare execution steps](../corrective_action/README.md#test-corrections-and-compare-execution-steps)** in the retail fixture. Test prioritized corrections individually in isolation. Compare each trial with the original evidence and independent expectations, including trials where the task still fails. When several corrections succeed independently, compare where they act and which defects remain. When individual changes fall short, test selected combinations suggested by the propagation paths. For successful combinations, remove one change at a time to assess its contribution.
    <details>
    <summary><strong>Step 2 results — correction trials and execution comparisons</strong></summary>
 
@@ -884,7 +892,7 @@ Keep prompts reusable across domains. Supply case-specific values only through e
 
    </details>
 
-3. ✅ **[Determine causal contributions](../corrective_action/reports/index.html)** under the tested conditions. Compare predictions with observed changes. Distinguish originating faults, contributing faults, propagation, failed safeguards, and recovery. Record support for each hypothesis separately from the effectiveness of each correction. Explain individual and joint contributions, confidence, and remaining uncertainty. If no tested correction resolves the incident, preserve partial improvements and mark the investigation unresolved for later review.
+3. ✅ **[Determine causal contributions](../corrective_action/README.md#determine-causal-contributions)** under the tested conditions. Compare predictions with observed changes. Distinguish originating faults, contributing faults, propagation, failed safeguards, and recovery. Record support for each hypothesis separately from the effectiveness of each correction. Explain individual and joint contributions, confidence, and remaining uncertainty. If no tested correction resolves the incident, preserve partial improvements and mark the investigation unresolved for later review.
 
    <details>
    <summary><strong>Step 3 results — causal support and remaining uncertainty</strong></summary>
@@ -906,15 +914,6 @@ Keep prompts reusable across domains. Supply case-specific values only through e
    These trials show how components behaved in the fixture. They cannot establish the original model’s internal reasoning or backend state. All four evidence variants remain unresolved.
 
    </details>
-
-#### Experiment records and comparison rules
-
-- **Inputs.** Join blinded records by case ID. Reuse [Layer 3 traces, hypotheses, mappings and rankings](../root_cause_inference/README.md) and [Layer 2 assessments](../failure_detection/README.md#assess-the-task). Keep the original evidence immutable. Keep scenario labels, injected faults, private targets, and labeled demo exports out of correction selection.
-- **Execution.** Start with a targeted correction in an isolated fixture or representative environment. Full replay is outside Iteration 1. Record the comparison basis, changed and uncontrolled conditions, and any differences from the incident. Allow downstream components to respond naturally. Never substitute an expected intermediate value or final answer as a fix.
-- **Trial record.** Save a trial ID, case ID, correction IDs and versions, comparison references, predicted effects, observed graph and assessment references, and actual intermediate and final outcomes. Keep trial counts, cost, latency, errors, and limitations. Distinguish a failed task from an invalid experiment or unavailable evidence. Repeat variable trials when needed and report mixed outcomes.
-- **Step comparison.** Align operations by role, tool or component, dependencies, and attempt. Local node IDs and timestamps alone cannot establish correspondence across runs. Cite nodes from both graphs where available. Mark unchanged, changed, added, removed, and ambiguous steps. Distinguish missing capture from confirmed absence. Identify the earliest meaningful change on each affected path, downstream effects, and eliminated, remaining, or new findings.
-- **Attribution.** Link each conclusion to specific trials and step differences. Classify hypotheses as supported, contradicted, or unresolved under the tested conditions. A failed correction alone cannot disprove a hypothesis. A successful correction can support several explanations without distinguishing them. Preserve competing explanations when the evidence cannot separate them.
-- **Unresolved cases.** Record attempted corrections, residual failures, suspected gaps, the earlier layer that might supply each missing observation, and the next useful check. Leave the reason unknown when appropriate. Stop here for Iteration 1 without automatically reopening earlier layers.
 
 ### Layer 5 — Resolution verification and regression testing
 
@@ -951,6 +950,8 @@ Extend the benchmark to the six remaining retail scenarios. Hold out variations 
 ### Layer 3 — Method comparison
 
 Compare rules, graph traversal, LLM reasoning, probabilistic inference, and combinations of these methods. Report numerical probabilities only after evaluating their calibration on held-out cases.
+
+- [ ] **Revisit hypothesis ranking.** Shuffle candidate order and IDs independently, repeat both models’ rankings and compare with the original candidate order. Measure ranking stability, correct component localization and whether ranking changes which causes receive experimental tests.
 
 ### Layers 4 and 5 — Broader experiments and resolution
 

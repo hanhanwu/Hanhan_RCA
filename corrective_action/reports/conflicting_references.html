@@ -52,34 +52,34 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Original evidence only · No trials</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Conflicting references &nbsp; · &nbsp; unresolved</header><h1>Order 1234 delivery date conflicts with catalog records</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Conflicting references &nbsp; · &nbsp; unresolved</header><h1>Order 1234 delivery date conflicts with catalog</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     <span>Gray · unverified</span><span>— No step</span></div>
     <div class="actions"><div class="scroll"><div class="flow" style="--cols:6"><small>What we tested</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node  " title="Answer · n8">Friday</span></div></div></div>
     <p class="hint">The last column shows what the evidence supports.</p>
     <div class="hyp" title="The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.">
-            <div><b>H1 &nbsp; Stored record may hold a Friday value</b><small><b>Missing evidence</b> · No raw backend record shown; Friday&#x27;s source is unobserved.</small></div>
-            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
+            <div><b>H1 &nbsp; Backend record may hold a third value</b><small><b>Missing evidence</b> · No backend order record or carrier feed is shown; only the tool&#x27;s Friday label exists.</small></div>
+            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.">
-            <div><b>H2 &nbsp; A catalog version may be stale or mismatched</b><small><b>Missing evidence</b> · No record shows which catalog version the status lookup loaded.</small></div>
+            <div><b>H2 &nbsp; Stale or mismatched catalog version possible</b><small><b>Missing evidence</b> · Nothing records which catalog version the status lookup read for order 1234.</small></div>
             <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label &#x27;Friday&#x27;, so the underlying value could be consistent with a reference even though the label differs.">
-            <div><b>H3 &nbsp; A date may have been converted to a weekday</b><small><b>Missing evidence</b> · Only a weekday label is shown; no raw date or timezone conversion is recorded.</small></div>
+            <div><b>H3 &nbsp; Date may have been reformatted to Friday</b><small><b>Missing evidence</b> · Only the weekday label is visible; the unformatted delivery date was never captured.</small></div>
             <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.">
-            <div><b>H4 &nbsp; Review may check only the draft against the lookup</b><small><b>Missing evidence</b> · No record shows what the reviewer compared; cannot infer what was read.</small></div>
+            <div><b>H4 &nbsp; Review may have checked only draft consistency</b><small><b>Missing evidence</b> · Review settings are not recorded, so we cannot tell if references were compared.</small></div>
             <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.">
-            <div><b>H5 &nbsp; Both catalog versions may be non-authoritative</b><small><b>Missing evidence</b> · No ownership or effective-date history shown for either catalog version.</small></div>
+            <div><b>H5 &nbsp; Catalog references may be non-authoritative</b><small><b>Missing evidence</b> · Both references share a start date but differ; authority for each is unrecorded.</small></div>
             <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; What happened?</h2><p>On order 1234 the lookup returned an expected delivery of Friday, the draft repeated Friday, and the reply sent to the customer said Friday. Two catalog records for the same order show Thursday and Monday.</p>
-    <h2>03 &nbsp; Which record was actually used when the lookup produced Friday?</h2><p>The first mismatch appears at the lookup result, which said Friday while neither catalog record does. Why it happened is unknown because the record read at that moment was never captured.</p>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234, the lookup returned a Friday delivery estimate, the draft and reply repeated Friday, and the reviewer approved it. Two catalog references list Thursday and Monday.</p>
+    <h2>03 &nbsp; Which delivery record did the lookup actually read?</h2><p>The Friday value first appeared in the lookup result. Why it differs is unknown because no record shows which catalog version or backend record was read.</p>
     <aside><dl>
-    <dt>Recommended solution</dt><dd>Do not change the agent yet. First capture the exact order record and raw delivery value the lookup reads, then compare it with the catalog before deciding what to fix.</dd>
-    <dt>Remaining uncertainty</dt><dd>The evidence cannot show whether the lookup read a third stored value, a stale or mismatched catalog version, or converted a date range into the word Friday.</dd>
-    <dt>Next experiment</dt><dd>Run the lookup for order 1234 and log the raw stored delivery value and its source version. Pass if that value matches one catalog record exactly and explains the word Friday.</dd>
+    <dt>Recommended solution</dt><dd>Do not change the agent yet. First capture the raw delivery value and the record version the lookup reads, then compare against both catalog references.</dd>
+    <dt>Remaining uncertainty</dt><dd>The evidence cannot establish whether the lookup read a third backend value, a stale catalog version, or reformatted a date range into Friday.</dd>
+    <dt>Next experiment</dt><dd>Run the lookup for order 1234 across several inputs and log the raw delivery value and record version. Pass if the logged value matches one catalog reference exactly.</dd>
     </dl></aside>
     <footer><a href="conflicting_references.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#conflicting-references">Full report</a> ·
     <a href="../../root_cause_inference/demo/conflicting_references.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

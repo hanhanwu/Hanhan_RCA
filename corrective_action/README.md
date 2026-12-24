@@ -8,6 +8,8 @@ Each report compares the original execution with the fixture, then separates obs
 
 ## Local run data
 
+Both the rules and the model use [validated Layer 3 rankings](../root_cause_inference/README.md#generate-rankings-and-rebuild-reports) from `graphs/layer3-step4-model.jsonl`. Missing, stale or manually assessed rankings stop the run before inference.
+
 The Git-ignored directory `execution_graph/retail-store/parlant-data/benchmark-02/layer4/` holds the rule ledger (`trials.json`), model ledger (`model-trials.json`) and raw response cache (`responses.jsonl`). The reporting stage stores its own raw replies in `report-responses.jsonl` and maps each evidence digest to an accepted response in `report-index.json`. Keep these with the matching benchmark graphs and private key file. Published HTML, PNG and Markdown reports remain readable without them.
 
 Run `execution_graph/.venv/bin/python -m pytest -q corrective_action` to test with the small synthetic fixture under `corrective_action/tests/`. Integration checks also run when their local files are present.
@@ -26,12 +28,33 @@ The report command refreshes the JSON and Markdown. Timing varies. The saved out
 
 Adding `--live` to the model command sends missing requests to DeepInfra using the shared .env configuration. This incurs inference charges and shares blinded workflows, references, findings, rankings, proposed changes and trial observations with the provider. Private labels are joined locally after evaluation. Preserve the existing response file separately before starting a fresh run. A missing cache entry during offline replay or an invalid citation stops generation without substituting a rule decision.
 
-## What the trials establish
+## Experiment records and comparison rules
 
-1. **Propose.** Join Layer 2 findings and assessments with the validated Layer 3 traces, mappings and local rankings by case ID. The offline rule baseline matches finding categories and ranked causal roles to versioned operations. The LLM independently chooses from the same executable operations. Labels enter only after experimentation.
-2. **Execute.** The [fixture](../execution_graph/retail-store/experiments/fixture.py) models one customer and one lookup. It seeds selection, a simulated cache, a free-text date candidate and review behavior from observations. The structured formatter follows the lookup. A reviewer can request one grounded retry. Corrections change component behavior without access to the scoring reference. The independent assessment compares the order and reply to the user request and reference snapshot.
-3. **Compare.** Match ordered operations by role and attempt after checking tool identity and observed dependencies. Compare only order identifiers, delivery estimates and review decisions. The control must reproduce those values. Missing evidence blocks testing. A dash in a complete comparison means that the operation did not run. Trial node IDs are local to each trial.
-4. **Attribute.** Compare isolated changes first. The ledger links each trial to its case, proposal keys and version, original and observed nodes, finding changes, criteria, timing and cost. For successful combinations, inspect the result without each change. A shared prediction leaves alternative mechanisms unresolved. Layer 3 rejections retain their original basis.
+### Design targeted corrections
+
+**Inputs.** Join blinded records by case ID. Reuse [Layer 3 traces, hypotheses, mappings and rankings](../root_cause_inference/README.md) and [Layer 2 assessments](../failure_detection/README.md#assess-the-task). Keep the original evidence immutable. Keep scenario labels, injected faults, private targets, and labeled demo exports out of correction selection.
+
+The rule baseline matches finding categories and ranked causal roles to versioned operations. The LLM independently selects from the same operations and can propose additional tests. Record the predicted change and success criteria before running each trial.
+
+### Test corrections and compare execution steps
+
+**Execution.** Start with a targeted correction in an isolated fixture or representative environment. Full replay is outside Iteration 1. Record the comparison basis, changed and uncontrolled conditions, and any differences from the incident. Allow downstream components to respond naturally. Never substitute an expected intermediate value or final answer as a fix.
+
+The [retail fixture](../execution_graph/retail-store/experiments/fixture.py) models one customer and one lookup. It uses the original observations to initialize order selection, a simulated cache, a draft date and review behavior. The reviewer can request one retry. Only the evaluator uses the scoring reference to check the order and reply.
+
+**Trial record.** Save a trial ID, case ID, correction IDs and versions, comparison references, predicted effects, observed graph and assessment references, and actual intermediate and final outcomes. Keep trial counts, cost, latency, errors, and limitations. Distinguish a failed task from an invalid experiment or unavailable evidence. Repeat variable trials when needed and report mixed outcomes.
+
+**Step comparison.** Align operations by role, tool or component, dependencies, and attempt. Local node IDs and timestamps alone cannot establish correspondence across runs. Cite nodes from both graphs where available. Mark unchanged, changed, added, removed, and ambiguous steps. Distinguish missing capture from confirmed absence. Identify the earliest meaningful change on each affected path, downstream effects, and eliminated, remaining, or new findings.
+
+The current fixture compares order identifiers, delivery estimates and review decisions. The control must reproduce those values. Missing evidence blocks testing. A dash in a complete comparison means the operation did not run.
+
+### Determine causal contributions
+
+**Attribution.** Link each conclusion to specific trials and step differences. Classify hypotheses as supported, contradicted, or unresolved under the tested conditions. A failed correction alone cannot disprove a hypothesis. A successful correction can support several explanations without distinguishing them. Preserve competing explanations when the evidence cannot separate them.
+
+Compare isolated changes first. For successful combinations, inspect the result after removing each change. Keep the original evidence for any hypothesis rejected in Layer 3.
+
+**Unresolved cases.** Record attempted corrections, residual failures, suspected gaps, the earlier layer that might supply each missing observation, and the next useful check. Leave the reason unknown when appropriate. Stop here for Iteration 1 without automatically reopening earlier layers.
 
 ## Limits
 

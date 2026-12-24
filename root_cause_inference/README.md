@@ -106,14 +106,14 @@ Open the [ranked graph](demo/index.html), select a scenario and follow **Ranking
 Turn off **Rankings** to see the Step 3 overlay. Select a hypothesis for reasons,
 source nodes, information gaps and a proposed test. Expand Step 4 in [PLAN.md](../CONTEXT/PLAN.md) for tables with observations in workflow order.
 
-The [saved assessments](layer3-step4.jsonl) come from a local evidence review by
-Codex. No paid Step 4 inference completed. This is an illustrative analysis of
-known examples. It cannot measure blinded model accuracy. The tests verify
-structure and references. Semantic judgments still need review and causal
-validation in Layer 4.
+The published rankings come from DeepSeek via DeepInfra. The blinded model ledger
+lives in `parlant-data/benchmark-02/graphs/layer3-step4-model.jsonl` under the retail store.
+The [earlier local review](layer3-step4.jsonl) is retained exclusively for the
+[comparison](RANKING_COMPARISON.md). Production of the ranked exports and Layer 4
+requires matching model results for every case. Neither path falls back to the earlier review.
 
-- Each hypothesis appears once with all linked finding IDs. The model or local
-  reviewer assigns consecutive priorities across the whole scenario. Validation
+- Each hypothesis appears once with all linked finding IDs. The model
+  assigns consecutive priorities across the whole scenario. Validation
   rejects duplicate or missing ranks and unknown workflow evidence.
 - Diagnostic priority sets the investigation order using causal relevance, timing,
   coverage, counterevidence and uncertainty. Explain why one hypothesis merits
@@ -122,23 +122,32 @@ validation in Layer 4.
   Both remain visible without a numeric rank. Confidence is qualitative.
 - The baseline has no findings and skips inference.
 
-Rebuild HTML and JSON offline from the saved assessments. PNG files are browser
-snapshots of the standalone graph pages.
+### Generate rankings and rebuild reports
+
+From the repository root, run the following command to rank new or unfinished cases.
+It sends blinded workflows, references, traces and hypotheses to the configured DeepInfra
+model. Invalid output may trigger two additional paid attempts per case. Each completed
+row records its input digest, elapsed time and usage for each attempt. Resume checks
+the evidence, model and prompt before reusing a row. Archive the existing local ledger
+first if you need a completely fresh run.
+
+```sh
+g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
+execution_graph/.venv/bin/python -m root_cause_inference.ranking "$g" "$g/layer3-step4-model.jsonl" --resume
+```
+
+Rebuild HTML, JSON, tables and PNG previews offline. The comparison command alone uses
+the historical assessments. The PNG command requires Node.js and Chrome.
 
 ```sh
 g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
 execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
-  "$g" "$g/layer3-step3.jsonl" --rankings root_cause_inference/layer3-step4.jsonl \
+  "$g" "$g/layer3-step3.jsonl" --rankings "$g/layer3-step4-model.jsonl" \
   --export root_cause_inference/demo
 execution_graph/.venv/bin/python -m root_cause_inference.ranking_report
+execution_graph/.venv/bin/python -m root_cause_inference.compare_rankings
+node corrective_action/previews.mjs --rankings
 ```
 
-For a fresh model run, the following command sends blinded workflow records,
-references, traces and hypotheses to DeepInfra. It makes one paid request per
-affected turn. Use a fresh output path and supply it to `--rankings` for export.
-Each row records elapsed seconds, model and reported usage including estimated
-cost when available. Invalid output stops the run and blocks export.
-
-```sh
-execution_graph/.venv/bin/python -m root_cause_inference.ranking "$g" "$g/layer3-step4-model.jsonl"
-```
+Then [rebuild Layer 4](../corrective_action/README.md). Changed ranking evidence changes
+the cache keys for downstream decisions. Use `--live` for missing model responses.

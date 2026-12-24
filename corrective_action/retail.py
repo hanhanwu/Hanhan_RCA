@@ -4,10 +4,10 @@ import re
 from runpy import run_path
 
 from root_cause_inference.causal_graph import VARIANTS, build_graph, indexed, load_inputs
-from root_cause_inference.ranking import validate_saved
+from root_cause_inference.ranking import validate_model
 from .experiments import assess, removals, trials
 
-from .paths import DATA, HERE, STORE
+from .paths import DATA, RANKINGS, STORE
 
 FIXTURE = run_path(str(STORE / "experiments/fixture.py"))
 
@@ -137,13 +137,17 @@ def investigate(uid, case, assessment, ranks, selected=None):
 
 def generate(investigator=investigate):
     maps = indexed(DATA / "layer3-step3.jsonl")
-    scores = indexed(HERE.parent / "root_cause_inference/layer3-step4.jsonl")
+    scores = indexed(RANKINGS)
     assessments = indexed(DATA / "step4-assessments.jsonl") | indexed(DATA / "step4-variants.jsonl")
     reports = {}
-    for uid, (case, trace, candidates) in load_inputs(DATA).items():
-        validate_saved(build_graph(case, trace, candidates, maps[uid]), scores[uid])
+    inputs = load_inputs(DATA)
+    if scores.keys() != inputs.keys():
+        raise ValueError("Incomplete or mismatched automated ranking run")
+    for uid, (case, trace, candidates) in inputs.items():
+        validate_model(build_graph(case, trace, candidates, maps[uid]), scores[uid], case, trace)
         if assessments[uid]["assessment"]["outcome"] != trace["outcome"]:
             raise ValueError(uid)
+    for uid, (case, _, _) in inputs.items():
         reports[uid] = investigator(uid, case, assessments[uid], scores[uid]["rankings"])
     labels = json.loads((DATA.parent / "private/key.json").read_text())
     return {VARIANTS[k] if k in VARIANTS else labels[k]["scenario"]: v for k, v in reports.items()}

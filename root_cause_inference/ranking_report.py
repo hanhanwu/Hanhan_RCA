@@ -35,6 +35,7 @@ def section():
     rows = [r for doc in docs for r in doc["rankings"]]
     lines = ["<details>", f"<summary><strong>Step 4 results — {len(docs)} scenarios · "
              f"{len(rows)} hypotheses</strong></summary>", "",
+             "[Compare DeepSeek with the earlier local review](../root_cause_inference/RANKING_COMPARISON.md)", "",
              "Diagnostic priority sets the investigation order across all roles in a scenario. "
              "Unresolved and rejected alternatives remain unnumbered.", "",
              "| Scenario | Interactive | Image | Ranking data |", "| --- | --- | --- | --- |"]

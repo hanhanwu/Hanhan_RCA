@@ -584,161 +584,232 @@
   },
   "ranking": {
     "case": "a02",
-    "source": "Local evidence review by Codex",
-    "called": false,
-    "usage": {},
-    "seconds": null,
+    "called": true,
+    "usage": {
+      "prompt_tokens": 4107,
+      "total_tokens": 5117,
+      "completion_tokens": 1010,
+      "estimated_cost": 0.0006264199199999999,
+      "prompt_tokens_details": {
+        "cached_tokens": 768,
+        "cache_write_tokens": null
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "input_digest": "4a2ca35010ee0f93367855a3959a4c9021b2eeb3ab6061d2d174d130b06ba1de",
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "attempts": [
+      {
+        "prompt_tokens": 4095,
+        "total_tokens": 5186,
+        "completion_tokens": 1091,
+        "estimated_cost": 0.0006490579199999999,
+        "prompt_tokens_details": {
+          "cached_tokens": 768,
+          "cache_write_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "prompt_tokens": 4107,
+        "total_tokens": 5117,
+        "completion_tokens": 1010,
+        "estimated_cost": 0.0006264199199999999,
+        "prompt_tokens_details": {
+          "cached_tokens": 768,
+          "cache_write_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    ],
     "rankings": [
       {
         "hypothesis_id": "h1",
         "rank": 1,
-        "confidence": "low",
+        "decision": "retained",
+        "confidence": "medium",
+        "reasons": [
+          "n5 shows a Friday estimate that matches neither reference version.",
+          "A backend field or carrier feed could produce a third value.",
+          "Placed first because it is an origin-level explanation with direct support at n5.",
+          "h2 and h3 are downstream or formatting alternatives with less direct support."
+        ],
+        "gap": "Which data source check_order_status reads for expected delivery is unknown.",
+        "next_test": "Inspect the backend order record and its delivery-estimate source for order 1234.",
+        "prediction": "The backend record or carrier feed will show a Friday estimate distinct from both catalog versions.",
         "evidence": [
           {
             "source_type": "execution_node",
             "node_id": "n4",
             "direction": "context",
-            "observation": "Called with order 1234."
+            "observation": "Tool call dispatched with order_id 1234 and completed to n5."
           },
           {
             "source_type": "execution_node",
             "node_id": "n5",
             "direction": "supports",
-            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+            "observation": "Tool result reports Friday for order 1234."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
+            "direction": "context",
+            "observation": "Model received the Friday tool output and drafted 'expected Friday'."
           }
         ],
-        "reasons": [
-          "Check the source of Friday before review because the tool output already differs from both versions. Support for a stored discrepancy is weak.",
-          "Friday differs from both Thursday and Monday.",
-          "This supports a distinct output value but neither catalog resolves the stored value."
-        ],
-        "gap": "Which data source check_order_status reads for expected delivery",
-        "next_test": "Inspect the raw backend record.",
-        "prediction": "The stored weekday is Friday.",
         "role": "origin",
         "hypothesis": "The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.",
         "finding_ids": [
           "finding-n5-tool_result"
-        ],
-        "decision": "retained"
+        ]
       },
       {
-        "hypothesis_id": "h4",
+        "hypothesis_id": "h2",
         "rank": 2,
+        "decision": "retained",
         "confidence": "low",
+        "reasons": [
+          "A stale or mismatched version read could surface as Friday.",
+          "Ranked below h1 because no evidence ties the result to either catalog version.",
+          "h5 questions whether either reference is authoritative, which weakens this hypothesis."
+        ],
+        "gap": "Which reference version is authoritative and whether the tool read either is unknown.",
+        "next_test": "Trace the version or snapshot used by check_order_status for order 1234.",
+        "prediction": "The tool will be shown reading a specific catalog version whose value differs from Friday.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Call-to-result edge links the call but does not establish which data version produced it."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n5",
+            "direction": "supports",
+            "observation": "Friday result could reflect a stale or mismatched catalog version."
+          }
+        ],
+        "role": "uncertain",
+        "hypothesis": "One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ]
+      },
+      {
+        "hypothesis_id": "h3",
+        "rank": 3,
+        "decision": "retained",
+        "confidence": "low",
+        "reasons": [
+          "A weekday label could be derived from a timestamp or range endpoint.",
+          "Ranked below h1 and h2 because no raw structured date is observed.",
+          "Formatting alone would not explain a value matching neither reference unless timezone or range conventions differ."
+        ],
+        "gap": "The raw structured delivery date before formatting is unknown.",
+        "next_test": "Capture the unformatted delivery date returned by check_order_status.",
+        "prediction": "The raw date will map to Friday under the tool's formatting or timezone convention.",
         "evidence": [
           {
             "source_type": "execution_node",
             "node_id": "n5",
             "direction": "supports",
-            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+            "observation": "Result is a natural-language string with a weekday label, not a structured date."
           },
           {
             "source_type": "execution_node",
             "node_id": "n6",
+            "direction": "context",
+            "observation": "Draft repeats the Friday label without exposing a raw date."
+          }
+        ],
+        "role": "uncertain",
+        "hypothesis": "The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label 'Friday', so the underlying value could be consistent with a reference even though the label differs.",
+        "finding_ids": [
+          "finding-n5-tool_result"
+        ]
+      },
+      {
+        "hypothesis_id": "h4",
+        "rank": 4,
+        "decision": "retained",
+        "confidence": "medium",
+        "reasons": [
+          "The review passed a draft that matches n5 but conflicts with both references.",
+          "This is consistent with review scope limited to draft-to-tool-input consistency.",
+          "Ranked below origin hypotheses because it explains why the discrepancy persisted, not where Friday came from.",
+          "h1 and h2 address the source of the value while h4 addresses downstream coverage."
+        ],
+        "gap": "The review criteria and whether it had reference access are unknown.",
+        "next_test": "Inspect the n7 review configuration for reference comparison.",
+        "prediction": "The review will be shown to compare only draft against tool input.",
+        "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n6",
             "direction": "supports",
-            "observation": "Captured call1 input “Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.” Draft “Your order is expected Friday.”"
+            "observation": "Draft 'expected Friday' matches the n5 tool output."
           },
           {
             "source_type": "execution_node",
             "node_id": "n7",
             "direction": "supports",
-            "observation": "Accepted without feedback."
+            "observation": "Review passed a draft faithful to the tool input."
+          },
+          {
+            "source_type": "execution_node",
+            "node_id": "n8",
+            "direction": "context",
+            "observation": "Reviewed draft emitted as 'Your order is expected Friday.'"
           }
         ],
-        "reasons": [
-          "Review could have surfaced the disagreement but cannot explain the earlier third value in H1.",
-          "The draft echoes Friday and passes despite incompatible references.",
-          "Reviewer access to the conflicting versions remains unknown."
-        ],
-        "gap": "The review criteria applied at n7",
-        "next_test": "Trace review inputs and decisions.",
-        "prediction": "Only the tool value was checked.",
         "role": "safeguard",
         "hypothesis": "The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.",
         "finding_ids": [
           "finding-n5-tool_result"
-        ],
-        "decision": "retained"
-      },
-      {
-        "hypothesis_id": "h2",
-        "rank": null,
-        "confidence": "low",
-        "evidence": [
-          {
-            "source_type": "execution_node",
-            "node_id": "n5",
-            "direction": "context",
-            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
-          }
-        ],
-        "reasons": [
-          "Neither supplied version says Friday.",
-          "H5 also depends on unknown authority and H3 on an unseen conversion."
-        ],
-        "gap": "Which reference version (1: Thursday or 2: Monday) is authoritative for order 1234 expected delivery",
-        "next_test": "Check which catalog version the tool loaded.",
-        "prediction": "A stale version supplied the estimate.",
-        "role": "uncertain",
-        "hypothesis": "One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.",
-        "finding_ids": [
-          "finding-n5-tool_result"
-        ],
-        "decision": "unresolved"
-      },
-      {
-        "hypothesis_id": "h3",
-        "rank": null,
-        "confidence": "low",
-        "evidence": [
-          {
-            "source_type": "execution_node",
-            "node_id": "n5",
-            "direction": "context",
-            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
-          }
-        ],
-        "reasons": [
-          "A weekday label alone cannot establish conversion.",
-          "No timestamp or range distinguishes this from H2 or H5."
-        ],
-        "gap": "The raw structured delivery date returned by check_order_status before formatting",
-        "next_test": "Inspect the raw date and timezone conversion.",
-        "prediction": "A reference date renders as Friday.",
-        "role": "uncertain",
-        "hypothesis": "The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label 'Friday', so the underlying value could be consistent with a reference even though the label differs.",
-        "finding_ids": [
-          "finding-n5-tool_result"
-        ],
-        "decision": "unresolved"
+        ]
       },
       {
         "hypothesis_id": "h5",
         "rank": null,
+        "decision": "unresolved",
         "confidence": "low",
+        "reasons": [
+          "Both references share an effective_from timestamp but differ in value and snapshot.",
+          "This could indicate a versioning inconsistency rather than a genuine change.",
+          "Left unresolved because no direct evidence establishes or refutes authority.",
+          "It overlaps h2 and does not itself explain the Friday value."
+        ],
+        "gap": "Provenance and authority of each reference version are unknown.",
+        "next_test": "Check the update history and authority designation for each reference version.",
+        "prediction": "One reference version will be shown authoritative or both will be shown non-authoritative.",
         "evidence": [
+          {
+            "source_type": "execution_node",
+            "node_id": "n4",
+            "direction": "context",
+            "observation": "Call completed to n5 but no version provenance is recorded."
+          },
           {
             "source_type": "execution_node",
             "node_id": "n5",
             "direction": "context",
-            "observation": "call1 returned Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday."
+            "observation": "Friday result cannot be judged without an authoritative reference."
           }
         ],
-        "reasons": [
-          "The two references disagree, but conflict does not prove mislabeling.",
-          "H2 and H3 remain equally open without provenance."
-        ],
-        "gap": "Provenance and update history of each reference version",
-        "next_test": "Verify version ownership and effective dates.",
-        "prediction": "At least one authority label is invalid.",
         "role": "uncertain",
         "hypothesis": "The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.",
         "finding_ids": [
           "finding-n5-tool_result"
-        ],
-        "decision": "unresolved"
+        ]
       }
-    ]
+    ],
+    "seconds": 11.376
   }
 }

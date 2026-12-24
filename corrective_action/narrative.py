@@ -88,11 +88,17 @@ def evidence(report, steps, nodes, reference):
         tested = [t["changes"][0] for t in valid if len(t["changes"]) == 1
                   and c["id"] in report["proposals"][t["changes"][0]]["hypotheses"]]
         hypotheses.append(dict(**c, tested=tested))
-    return dict(original=steps, nodes=nodes, reference=reference, outcome=report["outcome"],
+    data = dict(original=steps, nodes=nodes, reference=reference, outcome=report["outcome"],
                 gap=report["gap"], hypotheses=hypotheses,
                 operations={k:p["action"] for k,p in report["proposals"].items()},
                 trials=[{k:t[k] for k in ("id","changes","steps","success","first_change","criteria")}
                         for t in valid])
+    if "Bind" in report["proposals"]:
+        data["order_selection_method"] = (
+            "The fixture extracts the order number from the current request before lookup. "
+            "No value was forced. Distinguish the original selection from later dispatch. "
+            "Compare the actual IDs at both steps and leave the source of the first error open.")
+    return data
 
 
 def validate(brief, data):
@@ -116,6 +122,8 @@ def validate(brief, data):
                       brief.recommended_solution, brief.remaining_uncertainty, brief.next_experiment])
     if re.search(r"\bcustomer (?:number )?\d+|\bn\d+\b|capture omission|handoff break", prose, re.I):
         raise ValueError("Use plain English without node IDs. Numbers refer to orders, not customers.")
+    if "order_selection_method" in data and re.search(r"\bforc(?:e|ed|ing|es)\b", prose, re.I):
+        raise ValueError("Order number was extracted from the customer request, never forced")
     if not data["trials"] and re.search(r"in simulations?|simulated|customer input", prose, re.I):
         raise ValueError("No simulation ran. Missing tool input means missing order lookup evidence, not customer input.")
     if any(h["tested"] for h in data["hypotheses"]):

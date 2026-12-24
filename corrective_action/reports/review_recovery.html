@@ -52,7 +52,7 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Deterministic fixture · No live agent replay</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Review recovery &nbsp; · &nbsp; recovered</header><h1>Wrong weekday in first draft for order 1234</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Review recovery &nbsp; · &nbsp; recovered</header><h1>Order 1234 first draft said Friday instead of Thursday</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     <span class="outline">Step where we applied the change</span><span>Gray · unverified</span><span>— No step</span></div>
@@ -62,21 +62,21 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
             <div><b>H1 &nbsp; First draft replaced Thursday with Friday</b><small><b>Tested</b> · Copy lookup date</small></div>
             <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node good change" title="Draft · t5">✓ Thursday</span></div>
             <small>Component supported</small></div><div class="hyp" title="The n6 draft may have been influenced by a stale or conflicting delivery estimate carried in context rather than the current tool result.">
-            <div><b>H2 &nbsp; Stale delivery estimate may have influenced draft</b><small><b>Missing evidence</b> · No captured prompt or memory shows whether an older Friday estimate was available to the draft step.</small></div>
-            <div class="pair"><small>Draft</small><span class="node bad " title="Draft · n6">× Friday</span> → <span class="node">No trial</span></div>
+            <div><b>H2 &nbsp; A stale delivery estimate may have influenced the draft</b><small><b>Missing evidence</b> · No captured record shows any Friday estimate reaching the draft step.</small></div>
+            <div class="pair"><small>Tool</small><span class="node good " title="Tool · n5">✓ Thursday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have caught the Friday discrepancy only because the feedback explicitly referenced the Thursday tool value, leaving open whether the safeguard would detect other mismatches.">
-            <div><b>H3 &nbsp; Review may only catch explicitly flagged dates</b><small><b>Tested</b> · Verify draft date · Same result as the original</small></div>
+            <div><b>H3 &nbsp; Review may catch only cited date mismatches</b><small><b>Tested</b> · Verify draft date · Same result as the original</small></div>
             <div class="pair"><small>Review</small><span class="node good " title="Review · n7">✓ Reject</span> → <span class="node good change" title="Review · t6">✓ Reject</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The corrected Thursday draft at n8 may reflect faithful copying of the tool input after review feedback, rather than independent verification against the reference.">
-            <div><b>H4 &nbsp; Second draft may copy input without checking reference</b><small><b>Unsupported by environment</b> · Simulation cannot vary reviewer feedback or log reference reads, so feedback dependence cannot be isolated.</small></div>
+            <div><b>H4 &nbsp; Second draft may have copied rather than verified</b><small><b>Unsupported by environment</b> · This simulation cannot remove the reference or rerun the draft step independently.</small></div>
             <div class="pair"><small>Retry</small><span class="node good " title="Retry · n8">✓ Thursday</span> → <span class="node">No trial</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; What happened?</h2><p>In simulations, the first draft for order 1234 said Friday while the delivery result said Thursday. The review rejected it and the second draft said Thursday. The control trial repeated the same Friday-then-Thursday pattern.</p>
-    <h2>03 &nbsp; Why did the first draft say Friday when the delivery result said Thursday?</h2><p>The first draft step likely replaced the Thursday value from its input with a plausible Friday. The error first appeared in the first draft, not in the delivery result or the review.</p>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234, the first draft said Friday while the delivery lookup showed Thursday. The reviewer rejected it and the second draft said Thursday. In simulations, copying the weekday directly from the lookup made the first draft say Thursday.</p>
+    <h2>03 &nbsp; Why did the first draft change Thursday to Friday?</h2><p>The error first appeared in the first draft, which replaced the Thursday value from the lookup with Friday. The evidence does not show whether a stale estimate in context or a copying mistake caused it.</p>
     <aside><dl>
-    <dt>Recommended solution</dt><dd>Change the first draft step to copy the weekday directly from the delivery result instead of letting the model restate it. Keep the review that rejected the wrong date as a safeguard.</dd>
-    <dt>Remaining uncertainty</dt><dd>The evidence cannot show whether stale context influenced the first draft or whether the review would catch other date mismatches.</dd>
-    <dt>Next experiment</dt><dd>Run the actual agent on varied orders with different weekdays and observe whether the first draft always matches the delivery result and whether the review rejects any mismatch.</dd>
+    <dt>Recommended solution</dt><dd>Change the actual agent so the first draft copies the weekday directly from the order lookup instead of restating it. Keep the reviewer check that caught the wrong date as a safeguard.</dd>
+    <dt>Remaining uncertainty</dt><dd>The evidence cannot establish whether a stale delivery estimate in context or a copying mistake produced Friday.</dd>
+    <dt>Next experiment</dt><dd>Run the actual agent on orders with varied delivery weekdays and confirm every first draft matches the lookup value before review.</dd>
     </dl></aside>
     <footer><a href="review_recovery.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#review-recovery">Full report</a> ·
     <a href="../../root_cause_inference/demo/review_recovery.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

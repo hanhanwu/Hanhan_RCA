@@ -179,10 +179,10 @@
   },
   "ranking": {
     "case": "4981b4cb",
-    "source": "Local evidence review by Codex",
     "called": false,
     "usage": {},
-    "seconds": null,
-    "rankings": []
+    "input_digest": "ae46e444a622ee41af71fa016f9f257b1cb250186c568ab3984e3b12b281ce9e",
+    "rankings": [],
+    "seconds": 0.0
   }
 }

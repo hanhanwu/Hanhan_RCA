@@ -102,10 +102,12 @@ def select(design, case, ranks):
         # A date-only reviewer cannot exercise a proposed check when the
         # original date already agrees. Never credit a different comparison.
         reason = gap(case)
-        if not reason and name == "Check":
+        if not reason and name in {"Ground", "Check"}:
             steps = FIXTURE["observe"](case)
             if steps["Draft 1"][1] == steps["Delivery"][1]:
-                reason = "The fixture checks draft against tool date only. Those dates already agree."
+                reason = ("The fixture checks draft against tool date only. Those dates already agree."
+                          if name == "Check" else
+                          "The fixture copies only the delivery date. It already matches the lookup.")
         if name == "Other" or reason:
             pending.append(dict(**p.model_dump(), limitation=reason or "Outside fixture capabilities."))
             continue

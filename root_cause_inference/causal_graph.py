@@ -151,7 +151,7 @@ VARIANTS = {"a01": "missing_reference", "a02": "conflicting_references",
 
 def export(folder, mappings, output, rankings=None):
     from .viewer import render
-    from .ranking import validate_saved
+    from .ranking import validate_model
     if not rankings and any(output.glob("*-ranking.json")):
         raise FileExistsError("Use a separate directory for unranked graphs")
     inputs = load_inputs(folder)
@@ -177,7 +177,7 @@ def export(folder, mappings, output, rankings=None):
             inference={k: maps[uid][k] for k in ("called", "model", "usage", "seconds") if k in maps[uid]},
         )
         if rankings:
-            validate_saved(graph, scores[uid])
+            validate_model(graph, scores[uid], case, saved)
             documents[name]["ranking"] = scores[uid]
     output.mkdir(parents=True, exist_ok=True)
     for name, doc in documents.items():

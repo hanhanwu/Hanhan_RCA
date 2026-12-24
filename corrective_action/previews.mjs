@@ -4,7 +4,9 @@ import {mkdtempSync, readdirSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-const dir = new URL('./reports/', import.meta.url);
+const ranking = process.argv.includes('--rankings');
+const dir = new URL(ranking ? '../root_cause_inference/demo/' : './reports/', import.meta.url);
+const width = ranking ? 1800 : 1240;
 const profile = mkdtempSync(join(tmpdir(), 'rca-preview-'));
 const browser = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless','--no-first-run','--disable-background-networking','--remote-debugging-pipe',
@@ -34,9 +36,9 @@ try{
   const {targetId}=await send('Target.createTarget',{url:'about:blank'});
   const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
   const call=(method,params)=>send(method,params,sessionId);
-  for(const file of readdirSync(dir).filter(f=>f.endsWith('.html'))){
+  for(const file of readdirSync(dir).filter(f=>f.endsWith('.html') && (!ranking || f !== 'index.html'))){
     const url=new URL(file,dir).href;
-    await call('Emulation.setDeviceMetricsOverride',{width:1240,height:600,deviceScaleFactor:1,mobile:false});
+    await call('Emulation.setDeviceMetricsOverride',{width,height:ranking ? 1150 : 600,deviceScaleFactor:1,mobile:false});
     await call('Page.navigate',{url});
     let height;
     for(let i=0;i<100 && !height;i++){
@@ -49,7 +51,7 @@ try{
     const {result}=await call('Runtime.evaluate',{expression:
       '[...document.querySelectorAll("main,.scroll,.node")].some(el=>el.scrollWidth>el.clientWidth+1)'});
     if(result.value) throw Error('Overflow in '+file);
-    const {data}=await call('Page.captureScreenshot',{captureBeyondViewport:true,clip:{x:0,y:0,width:1240,height,scale:1}});
+    const {data}=await call('Page.captureScreenshot',{captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:1}});
     writeFileSync(new URL(file.replace('.html','.png'),dir),Buffer.from(data,'base64'));
     console.log(file,height);
   }
