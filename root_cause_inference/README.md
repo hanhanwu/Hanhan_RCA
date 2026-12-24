@@ -104,7 +104,7 @@ execution_graph/.venv/bin/python -m root_cause_inference.causal_graph \
 
 Open the [ranked graph](demo/index.html), select a scenario and follow **Ranking JSON**.
 Turn off **Rankings** to see the Step 3 overlay. Select a hypothesis for reasons,
-source nodes, information gaps and a proposed test. Expand Step 4 in [PLAN.md](../CONTEXT/PLAN.md) for tables with observations in workflow order.
+source nodes, information gaps and a proposed test. The ranking JSON includes observations in workflow order.
 
 The published rankings come from DeepSeek via DeepInfra. The blinded model ledger
 lives in `parlant-data/benchmark-02/graphs/layer3-step4-model.jsonl` under the retail store.
@@ -136,7 +136,7 @@ g=execution_graph/retail-store/parlant-data/benchmark-02/graphs
 execution_graph/.venv/bin/python -m root_cause_inference.ranking "$g" "$g/layer3-step4-model.jsonl" --resume
 ```
 
-Rebuild HTML, JSON, tables and PNG previews offline. The comparison command alone uses
+Rebuild HTML, JSON, the [plan summary](../CONTEXT/PLAN.md), comparison tables and PNG previews offline. The comparison command alone uses
 the historical assessments. The PNG command requires Node.js and Chrome.
 
 ```sh

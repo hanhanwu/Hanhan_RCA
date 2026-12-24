@@ -81,6 +81,52 @@ def workflow(name):
     return [n["record"] for n in graph["nodes"] if n["layer"] == "workflow"], graph["reference"]
 
 
+def original(name, report, nodes, reference):
+    order = re.findall(r"order (\d+)", nodes[0]["content"], re.I)
+    if len(order) == 1:
+        report.setdefault("order", order[0])
+    refs = reference.get("references", [])
+    if reference["status"] == "available" and len(refs) == 1 and refs[0]["key"] == f"order/{report.get('order')}/expected_delivery":
+        report.setdefault("expected", refs[0]["value"])
+    steps = {}
+    attempt = 0
+    for n in nodes:
+        event = n["event"]
+        if n.get("requests"):
+            role, value = "Selection", n["requests"][0]["arguments"]["order_id"]
+        elif event == "tool.called":
+            role, value = "Lookup", n["arguments"]["order_id"]
+        elif event == "tool.result":
+            role, value = "Delivery", n["result"].split("expected ")[1].rstrip(".")
+        elif n.get("drafts"):
+            attempt += 1
+            if "tool_inputs" not in n:
+                steps["Input"] = [n["id"], "Missing"]
+            elif not n["tool_inputs"][0]["content"]:
+                steps["Input"] = [n["id"], "Empty"]
+            role, value = f"Draft {attempt}", n["drafts"][0].split("expected ")[1].rstrip(".")
+        elif event == "retail.message_reviewed":
+            role, value = f"Review {attempt}", "Accept" if n["passed"] else "Reject"
+        elif event == "retail.messages_emitted":
+            role, value = "Reply", n["messages"][0].split("expected ")[1].rstrip(".")
+        else:
+            continue
+        steps[role] = [n["id"], value]
+    if report["trials"]:
+        control = report["trials"][0]["steps"]
+        for key, pair in steps.items():
+            if pair != report["original"][key] or pair[1] != control[key][1]:
+                raise ValueError(f"Control mismatch {name} {key}")
+    return steps
+
+
+def prepare_brief(client, name, report):
+    nodes, reference = workflow(name)
+    steps = original(name, report, nodes, reference)
+    data = evidence(report, steps, nodes, reference)
+    return steps, generate_brief(client, report, data)
+
+
 def evidence(report, steps, nodes, reference):
     valid = [t for t in report["trials"] if not t.get("error")]
     hypotheses = []

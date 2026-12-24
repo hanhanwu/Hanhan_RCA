@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field
 from failure_detection.schemas import Contract, Text
 from .model import request
+from .narrative import prepare_brief
 from .paths import RUNS
 
 PLANS = RUNS / "next-experiments.json"
@@ -64,11 +65,9 @@ def compile_plan(client, report, brief):
 
 
 def compile_all(reports, client=None):
-    from .visual import original
-    from .narrative import workflow, evidence, generate_brief
     plans = {}
     for name, report in reports.items():
-        brief = generate_brief(client, report, evidence(report, original(name, report), *workflow(name)))
+        _, brief = prepare_brief(client, name, report)
         plans[report["case"]] = compile_plan(client, report, brief)
     PLANS.write_text(json.dumps(plans, indent=2)+"\n")
     return plans

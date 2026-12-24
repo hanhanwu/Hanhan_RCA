@@ -6,8 +6,8 @@ from struct import unpack
 import pytest
 
 from .paths import MODEL_TRIALS
-from .narrative import CACHE, Brief, validate
-from .visual import OUT, LABEL, build, original, tone
+from .narrative import CACHE, Brief, original, validate, workflow
+from .visual import OUT, LABEL, build, tone
 
 
 def test_published_pages():
@@ -51,7 +51,7 @@ def test_visual_reports():
         if r["gap"]:
             assert "No trials" in html and " change\"" not in html
         flow = html.split('class="flow"')[1].split("</div>")[0]
-        for steps in [original(name, r)] + [t["steps"] for t in r["trials"][1:]]:
+        for steps in [original(name, r, *workflow(name))] + [t["steps"] for t in r["trials"][1:]]:
             for role in LABEL:
                 if role in steps:
                     node, value = steps[role]
@@ -72,7 +72,7 @@ def test_avoid_false_certainty():
     reports = json.loads(MODEL_TRIALS.read_text())
     for name in ["uncaptured_handoff", "empty_payload", "missing_reference", "conflicting_references"]:
         r = reports[name]
-        steps = original(name, r)
+        steps = original(name, r, *workflow(name))
         assert tone("Review 1", steps, r) == ""
         assert tone("Draft 1", steps, r) == ""
     r = reports["wrong_draft"]

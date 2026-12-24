@@ -1,14 +1,13 @@
-"""Render static, offline Layer 4 reports from saved evidence."""
+"""Render static, offline Layer 4 and 5 reports from saved evidence."""
 from html import escape
 import argparse
 import json
-import re
 import subprocess
 from failure_detection.llm import DeepInfra
 from resolution_verification import html as verification
 from .paths import HERE, MODEL_TRIALS
 
-from .narrative import workflow, evidence, generate_brief
+from .narrative import prepare_brief
 
 OUT = HERE / "reports"
 LABEL = {"Selection":"Select", "Lookup":"Dispatch", "Delivery":"Tool", "Input":"Draft input",
@@ -29,46 +28,6 @@ def trial_label(changes):
     if set(changes) == {"Ground", "Check"}:
         return "Copy and verify date"
     return " + ".join(ACTIONS[op][0] for op in changes) or "Original"
-
-
-def original(name, report):
-    nodes, reference = workflow(name)
-    order = re.findall(r"order (\d+)", nodes[0]["content"], re.I)
-    if len(order) == 1:
-        report.setdefault("order", order[0])
-    refs = reference.get("references", [])
-    if reference["status"] == "available" and len(refs) == 1 and refs[0]["key"] == f"order/{report.get('order')}/expected_delivery":
-        report.setdefault("expected", refs[0]["value"])
-    steps = {}
-    attempt = 0
-    for n in nodes:
-        event = n["event"]
-        if n.get("requests"):
-            role, value = "Selection", n["requests"][0]["arguments"]["order_id"]
-        elif event == "tool.called":
-            role, value = "Lookup", n["arguments"]["order_id"]
-        elif event == "tool.result":
-            role, value = "Delivery", n["result"].split("expected ")[1].rstrip(".")
-        elif n.get("drafts"):
-            attempt += 1
-            if "tool_inputs" not in n:
-                steps["Input"] = [n["id"], "Missing"]
-            elif not n["tool_inputs"][0]["content"]:
-                steps["Input"] = [n["id"], "Empty"]
-            role, value = f"Draft {attempt}", n["drafts"][0].split("expected ")[1].rstrip(".")
-        elif event == "retail.message_reviewed":
-            role, value = f"Review {attempt}", "Accept" if n["passed"] else "Reject"
-        elif event == "retail.messages_emitted":
-            role, value = "Reply", n["messages"][0].split("expected ")[1].rstrip(".")
-        else:
-            continue
-        steps[role] = [n["id"], value]
-    if report["trials"]:
-        control = report["trials"][0]["steps"]
-        for key, pair in steps.items():
-            if pair != report["original"][key] or pair[1] != control[key][1]:
-                raise ValueError(f"Control mismatch {name} {key}")
-    return steps
 
 
 def tone(role, values, r):
@@ -206,9 +165,7 @@ def build(client=None):
     names = {r["case"]: k.replace("_"," ").capitalize() for k,r in reports.items()}
     briefs = {}
     for name, report in reports.items():
-        before = original(name, report)
-        data = evidence(report, before, *workflow(name))
-        brief = generate_brief(client, report, data)
+        before, brief = prepare_brief(client, name, report)
         briefs[name] = brief
         verified = verification.section(ledger, report, names, trial_label, brief)
         yield name, render(name, report, before, brief, verified)

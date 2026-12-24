@@ -2,7 +2,7 @@
 
 [Open the nine visual reports](reports/index.html) · [Example preview](reports/wrong_draft.png)
 
-Each report compares the original execution with the fixture, then separates observations from suggested causes. Each report closes with the recommended solution, remaining uncertainty and next experiment. The graph explains each correction in plain language. A blue outline marks the step where the change was applied. Hypotheses that share an experiment identify the same test. Untested hypotheses include a brief reason. The [full report](MODEL_RESULTS.md) keeps the reasons, evidence IDs and follow-up checks. Hover over a hypothesis to read the original wording.
+Each report compares the original execution with the fixture, then separates observations from suggested causes. The recommendation and next experiment precede the Layer 5 verification results. The graph explains each correction in plain language. A blue outline marks the step where the change was applied. Hypotheses that share an experiment identify the same test. Untested hypotheses include a brief reason. The [full report](MODEL_RESULTS.md) keeps the reasons, evidence IDs and follow-up checks. Hover over a hypothesis to read the original wording.
 
 [LLM investigations](MODEL_RESULTS.md) · [Compare methods](COMPARISON.md) · [Rule baseline](RESULTS.md)
 
@@ -21,10 +21,9 @@ From the repository root with the execution graph environment and local benchmar
 ```sh
 execution_graph/.venv/bin/python -m corrective_action.report
 execution_graph/.venv/bin/python -m corrective_action.model
-execution_graph/.venv/bin/python -m pytest -q corrective_action
 ```
 
-The report command refreshes the JSON and Markdown. Timing varies. The saved outputs are readable without the local bundle. The model command defaults to offline replay of the local response cache. The file includes two superseded interpretations. A hash identifies the prompt, schema and evidence. The trial ledger links the responses in use.
+The report command refreshes the JSON and Markdown. The model command defaults to offline replay of the local response cache. A hash identifies the prompt, schema and evidence for each cached response. The trial ledger links the responses in use.
 
 Adding `--live` to the model command sends missing requests to DeepInfra using the shared .env configuration. This incurs inference charges and shares blinded workflows, references, findings, rankings, proposed changes and trial observations with the provider. Private labels are joined locally after evaluation. Preserve the existing response file separately before starting a fresh run. A missing cache entry during offline replay or an invalid citation stops generation without substituting a rule decision.
 
