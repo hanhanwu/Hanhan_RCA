@@ -2,13 +2,13 @@
 
 [Open the nine visual reports](reports/index.html) · [Example preview](reports/wrong_draft.png)
 
-Each report compares the original execution with the fixture, then separates observations from suggested causes and next actions. Shared labels identify hypotheses that rely on the same trial. Untested rows show a proposed check and a question mark. Hover over a hypothesis to read the original wording.
+Each report compares the original execution with the fixture, then separates observations from suggested causes and next actions. Shared labels identify hypotheses that rely on the same trial. Untested rows show a question mark and, when available, a proposed check. Hover over a hypothesis to read the original wording.
 
 [LLM investigations](MODEL_RESULTS.md) · [Compare methods](COMPARISON.md) · [Rule baseline](RESULTS.md)
 
 ## Local run data
 
-The Git-ignored directory `execution_graph/retail-store/parlant-data/benchmark-02/layer4/` holds the rule ledger (`trials.json`), model ledger (`model-trials.json`) and raw response cache (`responses.jsonl`). Keep these with the matching benchmark graphs and private key file. Published HTML, PNG and Markdown reports remain readable without them.
+The Git-ignored directory `execution_graph/retail-store/parlant-data/benchmark-02/layer4/` holds the rule ledger (`trials.json`), model ledger (`model-trials.json`) and raw response cache (`responses.jsonl`). The reporting stage stores its own raw replies in `report-responses.jsonl` and maps each evidence digest to an accepted response in `report-index.json`. Keep these with the matching benchmark graphs and private key file. Published HTML, PNG and Markdown reports remain readable without them.
 
 Run `execution_graph/.venv/bin/python -m pytest -q corrective_action` to test with the small synthetic fixture under `corrective_action/tests/`. Integration checks also run when their local files are present.
 
@@ -40,9 +40,12 @@ The fixture assumes a faithful formatter when the original values agree and mode
 
 ## Rebuild the visual reports
 
-From the repository root, run the following commands after reviewing the short captions in `briefs.py` against the saved model trials. The HTML generator uses the saved Layer 3 exports and Layer 4 ledger. The PNG exporter requires Node.js and Chrome. Set `CHROME` to the executable path outside the default macOS installation.
+The LLM writes the headline, hypothesis labels, checks, observations, causal explanation and next action for each incident. Python renders the recorded paths, checks original node IDs, trial outcomes, tested operations and hypothesis statuses, and escapes generated text. These checks cannot prove every sentence is accurate.
+
+Run the command below from the repository root for offline regeneration. Add `--live` to generate missing reports with DeepInfra. Each new case sends the original workflow, references, trial results and validated hypotheses to the configured provider. One validation retry is allowed. These calls incur charges. The report index reuses accepted responses for unchanged evidence. To regenerate after a prompt change, preserve and move the index aside first.
+
+The renderer expects a matching Layer 3 workflow export for each ledger entry and the existing retail workflow structure. The PNG exporter requires Node.js and Chrome. Set `CHROME` to the executable path outside the default macOS installation.
 
 ```sh
-execution_graph/.venv/bin/python -m corrective_action.visual
-node corrective_action/previews.mjs
+execution_graph/.venv/bin/python -m corrective_action.visual --previews
 ```

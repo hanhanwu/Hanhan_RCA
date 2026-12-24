@@ -46,30 +46,30 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Original evidence only · No trials</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Conflicting references &nbsp; · &nbsp; unresolved</header><h1>Two references disagree</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Conflicting references &nbsp; · &nbsp; unresolved</header><h1>Order 1234 reply said Friday, references disagree</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
     <div class="scroll"><div class="flow" style="--cols:6"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node  " title="Answer · n8">Friday</span></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <div class="hyp" title="The backend order record used by check_order_status may hold a Friday delivery estimate that differs from both catalog reference versions.">
-            <div><b>H1 &nbsp; The backend stored a different date</b><small>Untested · Read the raw record</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H1 &nbsp; Stored record may say Friday</b><small>Untested · Read the stored order record</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="One of the two catalog versions may be the authoritative one, and the tool result may reflect a stale or mismatched version rather than a third value.">
-            <div><b>H2 &nbsp; The lookup used a stale version</b><small>Untested · Align versions</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H2 &nbsp; A stale catalog version may be in use</b><small>Untested · Identify the version used at lookup</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result may have transformed or paraphrased a delivery estimate (e.g., a date range or timestamp) into the weekday label &#x27;Friday&#x27;, so the underlying value could be consistent with a reference even though the label differs.">
-            <div><b>H3 &nbsp; Formatting changed the estimate</b><small>Untested · Inspect the conversion</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H3 &nbsp; The date may have been reworded to Friday</b><small>Untested · Capture the raw date before wording</small></div>
+            <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have checked only draft-to-tool-input consistency and not draft-to-authoritative-reference consistency, so the Friday claim could pass review without the reference conflict being surfaced.">
-            <div><b>H4 &nbsp; Review checked only the tool date</b><small>Untested · Inspect review inputs</small></div>
+            <div><b>H4 &nbsp; Review may only compare draft to lookup</b><small>Untested · Ask the reviewer what was compared</small></div>
             <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The two catalog reference versions may both be non-authoritative or one may be mislabeled, so neither Thursday nor Monday can be used to judge the Friday tool result.">
-            <div><b>H5 &nbsp; The references may be mislabeled</b><small>Untested · Verify provenance</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
+            <div><b>H5 &nbsp; Neither catalog version may be authoritative</b><small>Untested · Confirm which catalog version is official</small></div>
+            <div class="pair"><small>Select</small><span class="node good " title="Select · n2">✓ 1234</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; Observations</h2><p>The catalog snapshots say Thursday and Monday. The tool, draft and reply say Friday.</p>
-    <h2>03 &nbsp; Suggested causal contributions</h2><p>The tool differs from both snapshots. Without a reliable version history, the point of failure is unresolved.</p>
-    <aside><b>Next action</b> &nbsp; Establish which record applied at dispatch, then compare it with the raw tool response.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>On order 1234 the lookup returned a Friday delivery estimate and the reply sent to the customer said Friday. The two catalog references say Thursday and Monday.</p>
+    <h2>03 &nbsp; Which order record was actually used when the lookup ran?</h2><p>The Friday value first appeared in the lookup result. Why it differs from both references is unknown, and no test has been run to find out.</p>
+    <aside><b>Next action</b> &nbsp; Confirm which order record was in use at lookup time before changing anything.</aside>
     <footer><a href="conflicting_references.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#conflicting-references">Full report</a> ·
     <a href="../../root_cause_inference/demo/conflicting_references.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

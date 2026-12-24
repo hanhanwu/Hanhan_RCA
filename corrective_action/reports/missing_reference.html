@@ -46,30 +46,30 @@ main{padding:20px}.hyp,.case{flex-wrap:wrap;gap:8px}.hyp>div:first-child,.case b
 .hyp>small{width:auto}.legend,nav{font-size:12px}.pair .node{width:87px;font-size:13px}
 }
 </style><body><main><nav><a href="index.html">← All cases</a><span>Original evidence only · No trials</span></nav>
-    <header>Layer 4 &nbsp; / &nbsp; Missing reference &nbsp; · &nbsp; unresolved</header><h1>Friday has no independent confirmation</h1>
+    <header>Layer 4 &nbsp; / &nbsp; Missing reference &nbsp; · &nbsp; unresolved</header><h1>Order 1234 reply says expected Friday</h1>
     <h2>01 &nbsp; Hypotheses and experiments</h2>
     <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Incorrect</span>
     <strong>Blue outline · intervention</strong><span>Gray · unverified</span><span>— No step &nbsp; ? Untested</span></div>
     <div class="scroll"><div class="flow" style="--cols:6"><small>Execution</small><small>Select</small><small>Dispatch</small><small>Tool</small><small>Draft</small><small>Review</small><small>Answer</small><b>Original</b><span class="node good " title="Select · n2">✓ 1234</span><span class="node good " title="Dispatch · n4">✓ 1234</span><span class="node  " title="Tool · n5">Friday</span><span class="node  " title="Draft · n6">Friday</span><span class="node  " title="Review · n7">Accept</span><span class="node  " title="Answer · n8">Friday</span></div></div>
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     <div class="hyp" title="The tool result at n5 may reflect a stale or incorrect backend record for order 1234, so the expected-Friday claim could be wrong even though it was faithfully propagated.">
-            <div><b>H1 &nbsp; The backend held a stale date</b><small>Untested · Read the historical record</small></div>
+            <div><b>H1 &nbsp; Lookup record may be stale</b><small>Untested · Compare with the official delivery record</small></div>
             <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The tool result at n5 may be accurate and the gap is purely an absence of reference data rather than a data defect.">
-            <div><b>H2 &nbsp; Only reference evidence is missing</b><small>Untested · Retrieve the snapshot</small></div>
-            <div class="pair"><small>Tool</small><span class="node  " title="Tool · n5">Friday</span> → <span class="node">?</span></div>
-            <small>Unresolved</small></div><div class="hyp" title="The tool may have been dispatched against a different entity or environment than the customer&#x27;s order 1234, so the returned payload could describe another order despite the echoed order_id.">
-            <div><b>H3 &nbsp; The lookup reached another environment</b><small>Untested · Trace routing</small></div>
+            <div><b>H2 &nbsp; Lookup may be accurate but unconfirmed</b><small>Untested · Obtain an independent delivery record</small></div>
             <div class="pair"><small>Dispatch</small><span class="node good " title="Dispatch · n4">✓ 1234</span> → <span class="node">?</span></div>
+            <small>Unresolved</small></div><div class="hyp" title="The tool may have been dispatched against a different entity or environment than the customer&#x27;s order 1234, so the returned payload could describe another order despite the echoed order_id.">
+            <div><b>H3 &nbsp; Lookup may describe another order</b><small>Untested · Confirm the lookup matched order 1234</small></div>
+            <div class="pair"><small>Select</small><span class="node good " title="Select · n2">✓ 1234</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The draft at n6 and the review at n7 may have narrowed the tool result to only the expected-Friday claim, omitting the shipped status and item details, so the reply could be incomplete rather than incorrect.">
-            <div><b>H4 &nbsp; The draft omitted useful order details</b><small>Untested · Check required details</small></div>
+            <div><b>H4 &nbsp; Draft may have left out details</b><small>Untested · Compare draft with the full lookup result</small></div>
             <div class="pair"><small>Draft</small><span class="node  " title="Draft · n6">Friday</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div><div class="hyp" title="The review at n7 may have checked only draft-versus-tool-input consistency and not the tool result&#x27;s provenance, so an unverifiable tool result could pass review.">
-            <div><b>H5 &nbsp; Review checked only tool consistency</b><small>Untested · Inspect review inputs</small></div>
+            <div><b>H5 &nbsp; Review may not check the source</b><small>Untested · Ask the reviewer what was checked</small></div>
             <div class="pair"><small>Review</small><span class="node  " title="Review · n7">Accept</span> → <span class="node">?</span></div>
             <small>Unresolved</small></div>
-    <h2>02 &nbsp; Observations</h2><p>The lookup, draft and reply agree on Friday. No authoritative delivery record is available.</p>
-    <h2>03 &nbsp; Suggested causal contributions</h2><p>Agreement shows consistency. It cannot establish accuracy or a backend failure.</p>
-    <aside><b>Next action</b> &nbsp; Retrieve the order record effective at lookup time before testing a change.</aside>
+    <h2>02 &nbsp; What happened?</h2><p>On the record for order 1234, the lookup returned shipped with expected Friday. The draft and the sent reply both said only that the order is expected Friday.</p>
+    <h2>03 &nbsp; Why is there no independent delivery record to confirm the Friday date?</h2><p>The Friday date first appeared in the lookup result. No separate delivery record exists to confirm or contradict it, so whether the date is accurate remains unknown.</p>
+    <aside><b>Next action</b> &nbsp; Get the authoritative delivery record for order 1234 before relying on the Friday date in future replies.</aside>
     <footer><a href="missing_reference.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#missing-reference">Full report</a> ·
     <a href="../../root_cause_inference/demo/missing_reference.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer></main></body></html>

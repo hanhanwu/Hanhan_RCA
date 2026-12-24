@@ -1,20 +1,28 @@
 """Render static, offline Layer 4 reports from saved evidence."""
 from html import escape
+import argparse
 import json
+import re
+import subprocess
+from failure_detection.llm import DeepInfra
 from .paths import HERE, MODEL_TRIALS
 
-from .briefs import BRIEFS
+from .narrative import workflow, evidence, generate_brief
 
 OUT = HERE / "reports"
 LABEL = {"Selection":"Select", "Lookup":"Dispatch", "Delivery":"Tool", "Input":"Draft input",
          "Draft 1":"Draft", "Review 1":"Review", "Draft 2":"Retry", "Review 2":"Recheck", "Reply":"Answer"}
-ACTION = {"Ground":"Use tool date", "Bind":"Use request ID", "Check":"Compare dates", "Refresh":"Read catalog"}
 TARGET = {"Ground":"Draft 1", "Bind":"Selection", "Check":"Review 1", "Refresh":"Delivery"}
 
 
 def original(name, report):
-    graph = json.loads((HERE.parent / "root_cause_inference/demo" / (name+".json")).read_text())
-    nodes = [n["record"] for n in graph["nodes"] if n["layer"] == "workflow"]
+    nodes, reference = workflow(name)
+    order = re.findall(r"order (\d+)", nodes[0]["content"], re.I)
+    if len(order) == 1:
+        report.setdefault("order", order[0])
+    refs = reference.get("references", [])
+    if reference["status"] == "available" and len(refs) == 1 and refs[0]["key"] == f"order/{report.get('order')}/expected_delivery":
+        report.setdefault("expected", refs[0]["value"])
     steps = {}
     attempt = 0
     for n in nodes:
@@ -50,12 +58,12 @@ def original(name, report):
 def tone(role, values, r):
     value = values[role][1]
     if role in ("Selection", "Lookup"):
-        return "good" if value == "1234" else "bad"
+        return ("good" if value == r["order"] else "bad") if r.get("order") else ""
     if role == "Input":
         return "bad" if value == "Empty" else ""
     if r["gap"]:
-        if "Input" in values and role in ("Delivery", "Reply"):
-            return "good" if value == "Thursday" else "bad"
+        if r.get("expected") and role in ("Delivery", "Reply"):
+            return "good" if value == r["expected"] else "bad"
         return ""
     if role == "Delivery" and values["Lookup"][1] != r["order"]:
         return ""
@@ -101,31 +109,35 @@ def hypotheses(r, before, captions):
     if not captions:
         return '<p>No hypotheses or interventions. The control reproduced the original path.</p>'
     rows = []
-    for i, (caption, role, check) in enumerate(captions, 1):
-        hid = f"h{i}"
+    measured = {row.check for row in captions if row.tested}
+    for row in sorted(captions, key=lambda item: item.id):
+        hid = row.id
+        caption, role, check = escape(row.label), row.focus, escape(row.check)
         c = conclusions[hid]
         tested = [t for t in r["trials"] if len(t["changes"]) == 1 and
                   hid in r["proposals"][t["changes"][0]]["hypotheses"]]
         for t in tested or [None]:
             status = c["status"].replace("Supported at component level", "Component supported")
+            role = TARGET[t["changes"][0]] if t else row.focus
             old = node(role, before, r)
             if t:
                 op = t["changes"][0]
                 links = r["proposals"][op]["hypotheses"]
                 shared = " · shared" if len(links) > 1 else ""
-                action = f'<strong>{op}{shared}</strong> · {ACTION[op]}'
+                effect = check.removeprefix(op + " ") if len(tested) == 1 else escape(r["proposals"][op]["action"])
+                action = f'<strong>{op}{shared}</strong> · {effect}'
                 new = node(role, t["steps"], r, True)
                 if t["first_change"] is None:
                     action += " · unchanged"
             elif status == "Contradicted":
-                old = node("Selection", before, r)
-                new = node("Lookup", before, r)
-                action = "Original selection → dispatch"
+                new = '<span class="node">No trial</span>'
+                action = "Original evidence · "+check
             else:
-                action = "Untested · "+check
+                # A shared result cannot stand in for an unperformed check.
+                action = "Untested" if row.check in measured else "Untested · "+check
                 new = '<span class="node">?</span>'
             rows.append(f'''<div class="hyp" title="{escape(c["hypothesis"])}">
-            <div><b>H{i} &nbsp; {caption}</b><small>{action}</small></div>
+            <div><b>{escape(hid.upper())} &nbsp; {caption}</b><small>{action}</small></div>
             <div class="pair"><small>{LABEL[role]}</small>{old} → {new}</div>
             <small>{status}</small></div>''')
     return "".join(rows)
@@ -138,9 +150,10 @@ def page(title, body):
 <style>{css}</style><body><main>{body}</main></body></html>'''
 
 
-def render(name, r):
-    heading, observation, cause, advice, captions = BRIEFS[name]
-    before = original(name, r)
+def render(name, r, before, brief):
+    heading, observation, question, cause, advice = map(escape, (
+        brief.heading, brief.observation, brief.question, brief.cause, brief.advice))
+    captions = brief.captions
     title = name.replace("_"," ").capitalize()
     scope = "Original evidence only · No trials" if r["gap"] else "Deterministic fixture · No live agent replay"
     return page(title, f'''<nav><a href="index.html">← All cases</a><span>{scope}</span></nav>
@@ -151,26 +164,37 @@ def render(name, r):
     {diagram(r,before)}
     <p class="hint">Read left to right. Each hypothesis below focuses on one step.</p>
     {hypotheses(r,before,captions)}
-    <h2>02 &nbsp; Observations</h2><p>{observation}</p>
-    <h2>03 &nbsp; Suggested causal contributions</h2><p>{cause}</p>
+    <h2>02 &nbsp; What happened?</h2><p>{observation}</p>
+    <h2>03 &nbsp; {question}</h2><p>{cause}</p>
     <aside><b>Next action</b> &nbsp; {advice}</aside>
     <footer><a href="{name}.png">PNG preview</a> · <a href="../MODEL_RESULTS.md#{name.replace('_','-')}">Full report</a> ·
     <a href="../../root_cause_inference/demo/{name}.json">Original evidence</a> · <a href="../README.md#local-run-data">Local run data</a></footer>''')
 
 
-def build():
+def build(client=None):
     reports = json.loads(MODEL_TRIALS.read_text())
-    if reports.keys() != BRIEFS.keys():
-        raise ValueError("Review case captions")
-    for name in BRIEFS:
-        yield name, render(name, reports[name])
+    briefs = {}
+    for name, report in reports.items():
+        before = original(name, report)
+        data = evidence(report, before, *workflow(name))
+        brief = generate_brief(client, report, data)
+        briefs[name] = brief
+        yield name, render(name, report, before, brief)
     links = "".join(f'<a class="case" href="{k}.html"><b>{k.replace("_"," ").capitalize()}</b>'
-                    f'<span>{v[0]}</span><small>{len(v[4])} hypotheses →</small></a>' for k,v in BRIEFS.items())
-    yield "index", page("Retail investigations", f'''<header>Layer 4 &nbsp; / &nbsp; Retail investigations</header>
-    <h1>What changed after correction?</h1><p>Five retail cases and four evidence gaps. Choose a case to compare paths.</p>{links}''')
+                    f'<span>{escape(v.heading)}</span><small>{len(v.captions)} hypotheses →</small></a>'
+                    for k,v in briefs.items())
+    yield "index", page("Retail investigations", f"""<header>Layer 4 &nbsp; / &nbsp; Retail investigations</header>
+    <h1>What changed after correction?</h1><p>Choose a case to compare paths.</p>{links}""")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--live", action="store_true", help="Request missing reports from DeepInfra")
+    parser.add_argument("--previews", action="store_true", help="Render PNGs with local Chrome")
+    args = parser.parse_args()
+    pages = dict(build(DeepInfra() if args.live else None))
     OUT.mkdir(exist_ok=True)
-    for name, html in build():
+    for name, html in pages.items():
         (OUT/f"{name}.html").write_text(html)
+    if args.previews:
+        subprocess.run(["node", str(HERE / "previews.mjs")], check=True)
