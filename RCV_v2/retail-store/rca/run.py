@@ -11,6 +11,7 @@ from tests.step4_rca import SCENARIOS, capture_server, verify_turn
 
 from .collector import collect
 from .schema import Execution
+from .evidence import EVALUATION_FIELDS, check_evidence
 
 ROOT = Path(__file__).resolve().parents[2] / "output" / "step1_execution_traces"
 
@@ -19,31 +20,6 @@ def write(path, data):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     temp.replace(path)
-
-
-EVALUATION_FIELDS = {
-    "expected_outcome", "expected_reply", "expected_origin", "ground_truth",
-    "fixture_checks", "scenario", "scenario_name", "scenario_id", "tool_eta",
-    "injected_fault", "injected_failure",
-}
-
-
-def check_evidence(value):
-    """Reject evaluation metadata, including JSON encoded in span attributes."""
-    if isinstance(value, dict):
-        for key, item in value.items():
-            if key.lower().replace("-", "_").split(".")[-1] in EVALUATION_FIELDS:
-                raise ValueError(f"Evaluation field in evidence: {key}")
-            check_evidence(item)
-    elif isinstance(value, list):
-        for item in value:
-            check_evidence(item)
-    elif isinstance(value, str) and value.lstrip().startswith(("{", "[", '"')):
-        try:
-            decoded = json.loads(value)
-        except json.JSONDecodeError:
-            return
-        check_evidence(decoded)
 
 
 def append_trace(output, bundle, session, spans):

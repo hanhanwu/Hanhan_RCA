@@ -41,6 +41,16 @@ Schema 4 removes `expected_outcome`. Reference replies live only in `ground_trut
 - `resource_usage` totals model counters once per completion. A missing value in any call makes its total unknown. Fixture token counts are simulated. Costs, cache hits and retries stay null when unreported.
 - `execution_summary` gives the elapsed envelope across all recorded spans and an engine span index. This differs from the engine’s own duration. Component-loading spans measure recording overhead. They do not time storage queries.
 
+## Step 2 failure detection
+
+Run `.venv/bin/python -m rca.detection.run` from this directory. The newest Step 1 run must be complete and use schema 4. The runner loads only manifest-listed execution JSON and rejects known evaluation fields.
+
+This command makes paid live calls using `LLM_MODEL` and `DEEPINFRA_API_KEY`. Use it only with records approved for DeepInfra. Each request includes one execution's tasks, replies and selected timeline evidence such as orders, tool messages, preferences, policies and reviews. The judge receives no deterministic results.
+
+Open the newest folder under `../output/step2_failure_detection/`. Check `manifest.json` for completion, errors, model settings and per-request token usage. Match the same filename in `deterministic/` and `lm_judge/`. Evidence paths use zero-based indexes in the source execution. The runner records detector errors in the manifest separately from failed checks.
+
+The deterministic checks compare explicit order IDs, tool outcomes and payloads, delivery weekdays, acknowledged memory writes and later reads, draft reviews and final emission. A matching weekday establishes consistency with the tool result only. No evaluation labels or aggregate scores are generated.
+
 ## Original fixture verification
 
 ```sh
