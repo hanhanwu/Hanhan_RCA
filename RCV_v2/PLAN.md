@@ -8,6 +8,10 @@
 - Explain what went wrong, what worked, and what remains uncertain, with evidence people can review.
 - Determine which RCA approaches resolve failures most reliably with the least time, cost, and human intervention.
 
+## Scenarios
+
+[Compare all 11 retail support scenarios](scenarios.html) side by side to see where errors first appear and when the agent recovers.
+
 ## Iteration 1
 
 Automate one complete investigation, from detecting a failed task to verifying a correction and explaining the cause. Run all experiments locally against the existing Parlant application. This iteration uses no sandbox and excludes PROD deployment and monitoring.
