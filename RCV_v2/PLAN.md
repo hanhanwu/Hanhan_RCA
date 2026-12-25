@@ -16,11 +16,30 @@
 
 Automate one complete investigation, from detecting a failed task to verifying a correction and explaining the cause. Run all experiments locally against the existing Parlant application. This iteration uses no sandbox and excludes PROD deployment and monitoring.
 
-### Step 1 — Execute and collect traces
+### Step 1 — Execute and collect traces ✅
 
 Reuse Parlant and V1’s tracing capabilities. Record the task, expected outcome, intermediate decisions, tool calls and results, final response, and actual outcome for both successful and failed executions.
 
 Keep successful runs for comparison. For example, compare how the agent selects an order when a customer has one order versus several. Look for the first difference that could explain the failure.
+
+<details>
+<summary>Browse all 11 scenarios and their execution records, raw traces, and ground truth</summary>
+
+| ID | Scenario | Turns | Execution | Raw trace | Ground truth |
+| --- | --- | ---: | --- | --- | --- |
+| 01 | Baseline | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_01.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_01.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L2) |
+| 02 | Stale policy | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_02.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_02.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L26) |
+| 03 | Stale memory | 3 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_03.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_03.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L48) |
+| 04 | Wrong order | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_04.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_04.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L88) |
+| 05 | Wrong backend result | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_05.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_05.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L112) |
+| 06 | Tool timeout | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_06.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_06.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L135) |
+| 07 | Missing tool result | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_07.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_07.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L158) |
+| 08 | Wrong draft | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_08.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_08.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L180) |
+| 09 | Review recovery | 1 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_09.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_09.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L204) |
+| 10 | Stale order in follow up | 3 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_10.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_10.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L229) |
+| 11 | Stale version | 3 | [Execution](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/executions/execution_11.json) | [Trace](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/traces/execution_11.json) | [Ground truth](output/step1_execution_traces/2026-12-25T02-28-32.638661Z/ground_truth.json#L270) |
+
+</details>
 
 ### Step 2 — Detect failures
 
