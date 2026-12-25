@@ -27,7 +27,7 @@ def timeline(spans):
     return sorted(rows, key=lambda row: row["timestamp"])
 
 
-def collect(task, expected, session, events, spans, reference):
+def collect(task, session, events, spans, reference):
     rows = timeline(spans)
     replies = [e["data"]["message"] for e in events
                if e["kind"] == "message" and e["source"] == "ai_agent"]
@@ -41,5 +41,5 @@ def collect(task, expected, session, events, spans, reference):
             if row["name"].startswith(("tool.result", "tool.error", "retail.memory_"))
         ],
     }
-    return TurnRecord(task=task, expected_outcome=expected, session_id=session, timeline=rows, final_response=replies,
+    return TurnRecord(task=task, session_id=session, timeline=rows, final_response=replies,
                       actual_outcome=outcome, **reference, **enrich(spans))

@@ -13,7 +13,7 @@ def test_recovery_preserves_order_and_references():
         ]} for i, draft in [(2, "Thursday"), (1, "Friday")]
     ]
     events = [{"kind": "message", "source": "ai_agent", "data": {"message": "Thursday"}}]
-    record = collect("ETA?", "Thursday", "session", events, spans,
+    record = collect("ETA?", "session", events, spans,
                      {"turn_id": 1, "trace_id": "id", "raw_trace": "traces/id.json"})
     assert [(row["span_id"], row["attributes"]["passed"]) for row in record.timeline] == [
         ("1", False), ("2", True)]
@@ -41,6 +41,24 @@ def test_unexpected_response_persisted_before_verification(tmp_path, monkeypatch
     assert turn["timeline"][0]["name"] == "tool.error"
     assert json.loads((tmp_path / turn["raw_trace"]).read_text())["turns"][0]["spans"] == spans
     assert "expected_origin" not in data
+    assert "expected_outcome" not in turn
+    assert "Thursday" not in json.dumps(data)
+    assert json.loads((tmp_path / "manifest.json").read_text())["schema_version"] == 4
+    truth = json.loads((tmp_path / "ground_truth.json").read_text())
+    assert truth["execution_01"]["turns"][0]["expected_reply"] == SCENARIOS[0].turns[0].expected_reply
+
+
+def test_trace_rejects_nested_evaluation_metadata_before_write(tmp_path):
+    import pytest
+
+    bundle = {"execution_id": "execution_01", "turns": []}
+    for key in run.EVALUATION_FIELDS:
+        payload = json.dumps([{"content": json.dumps({key: "hidden"})}])
+        spans = [{"context": {"trace_id": "abc"}, "attributes": {"input": payload}}]
+        with pytest.raises(ValueError, match="Evaluation field"):
+            run.append_trace(tmp_path, bundle, "session", spans)
+    assert bundle["turns"] == []
+    assert not list(tmp_path.iterdir())
 
 
 def test_multi_turn_trace_preserves_sessions(tmp_path):

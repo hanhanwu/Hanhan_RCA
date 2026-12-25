@@ -18,7 +18,7 @@ Automate one complete investigation, from detecting a failed task to verifying a
 
 ### Step 1 — Execute and collect traces ✅
 
-Reuse Parlant and V1’s tracing capabilities. Record the task, expected outcome, intermediate decisions, tool calls and results, final response, and actual outcome for both successful and failed executions.
+Reuse Parlant and V1’s tracing capabilities. Record the task, intermediate decisions, tool calls and results, final response, and actual outcome for both successful and failed executions.
 
 Keep successful runs for comparison. For example, compare how the agent selects an order when a customer has one order versus several. Look for the first difference that could explain the failure.
 
@@ -42,6 +42,8 @@ Keep successful runs for comparison. For example, compare how the agent selects 
 </details>
 
 ### Step 2 — Detect failures
+
+Use only the schema v4 execution and trace JSON files listed in the manifest as captured evidence. Keep expected replies, scenario labels and injected causes in `ground_truth.json` for evaluation after detection. Exclude logs, walkthroughs and fixture definitions from detector inputs.
 
 Use deterministic checks for outcomes we can verify directly and an LLM judge for decisions that require interpreting meaning or context.
 

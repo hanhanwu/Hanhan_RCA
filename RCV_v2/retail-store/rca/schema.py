@@ -6,7 +6,6 @@ from dataclasses import dataclass
 class TurnRecord:
     turn_id: int
     task: str
-    expected_outcome: str
     session_id: str
     trace_id: str
     raw_trace: str
