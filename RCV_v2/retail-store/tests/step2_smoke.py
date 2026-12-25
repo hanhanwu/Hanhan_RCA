@@ -34,7 +34,7 @@ def customer_headers() -> dict[str, str]:
 
 
 def send_turn(
-    client: httpx.Client, prompt: str, *, expected_status: str = "ready",
+    client: httpx.Client, prompt: str, *, expected_status: str | None = "ready",
     session_id: str | None = None,
 ) -> tuple[str, list[dict]]:
     customer = customer_headers()
@@ -67,7 +67,7 @@ def send_turn(
             None,
         )
         if terminal:
-            if terminal != expected_status:
+            if expected_status is not None and terminal != expected_status:
                 raise RuntimeError(f"Session {session_id} ended with status {terminal}.")
             break
         next_offset = statuses[-1]["offset"] + 1

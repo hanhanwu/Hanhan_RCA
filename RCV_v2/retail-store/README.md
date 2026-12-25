@@ -11,7 +11,26 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-## Verify the agent and collect traces
+## Step 1 execution traces
+
+Run the 11 scenarios through the local Parlant engine with controlled model responses.
+Keep Python files under tests unchanged during capture because Parlant watches them for hot reload.
+
+```sh
+.venv/bin/python -m pytest -q
+.venv/bin/python -m rca.run
+```
+
+Each run creates a new UTC timestamp folder under `../output/step1_execution_traces/`.
+Open `manifest.json` and check that `complete` is true before comparing executions.
+This flag describes collection only. The command exits with an error if fixture verification fails.
+
+- `executions/` contains ordered turns. Session IDs distinguish follow-ups from new sessions. Each turn compares a reference answer with observed replies, terminal status and tool or memory observations. A ready session can still contain a wrong answer.
+- `timeline` orders events by timestamp and model calls by start time. Observation indexes and raw span event indexes start at zero. Match a span ID in the linked raw trace to inspect full model inputs.
+- `traces/` stores the original spans for each turn. Keep the run local because traces and server logs may include customer data.
+- `ground_truth.json` maps neutral IDs to scenario names, injected causes and fixture checks. Exclude it and `server.log` from RCA inputs. A verified fixture can intentionally produce a wrong answer.
+
+## Original fixture verification
 
 ```sh
 .venv/bin/python -m pytest -q
