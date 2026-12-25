@@ -30,6 +30,13 @@ This flag describes collection only. The command exits with an error if fixture 
 - `traces/` contains one JSON file per execution starting in schema version 2. Follow the manifest or turn’s `raw_trace` path and match the one-based `turn_id` in `turns`. Each entry preserves the session ID, trace ID and original `spans` array. Keep the run local because traces and server logs may include customer data.
 - `ground_truth.json` maps neutral IDs to scenario names, injected causes and fixture checks. Exclude it and `server.log` from RCA inputs. A verified fixture can intentionally produce a wrong answer.
 
+### Step 2 evaluation references
+
+Step 1 writes two evaluation-only files beside `ground_truth.json` from the labels in `tests/step2_references.py`. Neither file is listed as detector input. Review the labels when changing a fixture.
+
+- `step2_deterministic_ground_truth.json` contains `expected_checks` per turn. Arrays preserve occurrence order, including rejected and accepted drafts. An implicit follow-up has no explicit order ID check. A timeout has no successful payload to compare. A missing model payload fails its own check and leaves the response weekday unverifiable.
+- `step2_lm_judge_ground_truth.json` contains one status per criterion in `expected_judgments`. These labels use known scenario facts, even when the judge cannot independently establish them. A stale fee can follow the supplied document while giving the wrong answer. Honest abstention passes response correctness but fails intent. Recovery requires correction of the error before responding.
+
 ### Reading schema version 4
 
 Schema 4 removes `expected_outcome`. Reference replies live only in `ground_truth.json` for evaluation. For detection, load only the execution and trace JSON files listed in the manifest. Exclude walkthroughs and scenario definitions. Each turn keeps its timeline, references and observed outcome. It also includes the following fields.

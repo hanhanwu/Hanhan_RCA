@@ -123,3 +123,24 @@ def test_model_purpose_and_partial_usage():
     assert result["resource_usage"]["input_tokens"] == 10
     assert result["resource_usage"]["output_tokens"] is None
     assert result["resource_usage"]["reported_cost_usd"] is None
+
+
+def test_step2_references():
+    from tests.step2_references import build_references
+
+    truth = {case.name: {"name": case.name, "turns": case.turns} for case in SCENARIOS}
+    files = build_references(truth)
+    det = files["step2_deterministic_ground_truth.json"]
+    lm = files["step2_lm_judge_ground_truth.json"]
+    assert det.keys() == lm.keys() == truth.keys()
+    statuses = {"pass", "fail", "not_applicable", "unverifiable"}
+    for name, case in truth.items():
+        for i, (d, j, _) in enumerate(zip(det[name]["turns"], lm[name]["turns"],
+                                          case["turns"], strict=True), 1):
+            assert d["turn_id"] == j["turn_id"] == i
+            assert len(d["expected_checks"]) == 9
+            assert all(v and set(v) <= statuses for v in d["expected_checks"].values())
+            assert len(j["expected_judgments"]) == 5
+            assert set(j["expected_judgments"].values()) <= statuses
+    assert det["review_recovery"]["turns"][0]["expected_checks"]["draft_review"] == ["fail", "pass"]
+    assert lm["review_recovery"]["turns"][0]["expected_judgments"]["recovery"] == "pass"

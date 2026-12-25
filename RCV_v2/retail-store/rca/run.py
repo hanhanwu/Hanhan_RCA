@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from tests.step2_references import build_references
 from tests.step2_smoke import send_turn
 from tests.step3_smoke import turn_spans
 from tests.step4_rca import SCENARIOS, capture_server, verify_turn
@@ -77,6 +78,8 @@ def capture(output):
                         checks.append("verified")
                     write(output / "ground_truth.json", truth)
                 print(key, case.name, checks, flush=True)
+    for filename, labels in build_references(truth).items():
+        write(output / filename, labels)
     manifest["complete"] = True
     write(output / "manifest.json", manifest)
     if any(check != "verified" for item in truth.values() for check in item["fixture_checks"]):

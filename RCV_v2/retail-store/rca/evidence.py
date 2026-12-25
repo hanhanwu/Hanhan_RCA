@@ -5,7 +5,7 @@ import json
 EVALUATION_FIELDS = {
     "expected_outcome", "expected_reply", "expected_origin", "ground_truth",
     "fixture_checks", "scenario", "scenario_name", "scenario_id", "tool_eta",
-    "injected_fault", "injected_failure",
+    "expected_checks", "expected_judgments", "injected_fault", "injected_failure",
 }
 
 
