@@ -35,7 +35,7 @@ This flag describes collection only. The command exits with an error if fixture 
 Step 1 writes two evaluation-only files beside `ground_truth.json` from the labels in `tests/step2_references.py`. Neither file is listed as detector input. Review the labels when changing a fixture.
 
 - `step2_deterministic_ground_truth.json` contains `expected_checks` per turn. Arrays preserve occurrence order, including rejected and accepted drafts. An implicit follow-up has no explicit order ID check. A timeout has no successful payload to compare. A missing model payload fails its own check and leaves the response weekday unverifiable.
-- `step2_lm_judge_ground_truth.json` contains one status per criterion in `expected_judgments`. These labels use known scenario facts, even when the judge cannot independently establish them. A stale fee can follow the supplied document while giving the wrong answer. Honest abstention passes response correctness but fails intent. Recovery requires correction of the error before responding.
+- `step2_lm_judge_ground_truth.json` contains one status per criterion in `expected_judgments`. Judge prompt v2 scores `intent_understanding` on the requested action, target and constraints, independently of task completion. Selecting the wrong order fails this check. A correctly targeted lookup that times out passes it. Historical v1 reports use the archived `step2_lm_judge_ground_truth_v1.json` when present. These labels use known scenario facts, even when the judge cannot independently establish them. A stale fee can follow the supplied document while giving the wrong answer. In scenarios 06 and 07, abstaining without mentioning the Thursday estimate in the model’s open-order context fails response correctness. The agent could report the recorded estimate while explaining that a fresh lookup was unavailable. Recovery requires correction of the error before responding.
 
 ### Reading schema version 4
 
@@ -57,6 +57,8 @@ This command makes paid live calls using `LLM_MODEL` and `DEEPINFRA_API_KEY`. Us
 Open the newest folder under `../output/step2_failure_detection/`. Check `manifest.json` for completion, errors, model settings and per-request token usage. Match the same filename in `deterministic/` and `lm_judge/`. Evidence paths use zero-based indexes in the source execution. The runner records detector errors in the manifest separately from failed checks.
 
 The deterministic checks compare explicit order IDs, tool outcomes and payloads, delivery weekdays, acknowledged memory writes and later reads, draft reviews and final emission. A matching weekday establishes consistency with the tool result only. No evaluation labels or aggregate scores are generated.
+
+Run `.venv/bin/python -m rca.report` after detection to generate `report.html` in the newest Step 2 run. Pass a run directory to select an older run. This offline evaluation uses the linked Step 1 references. Red detector cells show actual failures. Counts include repeated checks. The recovery filter includes scenarios where either detector reported recovery.
 
 ## Original fixture verification
 

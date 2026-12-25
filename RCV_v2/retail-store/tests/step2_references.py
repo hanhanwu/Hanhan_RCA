@@ -7,12 +7,11 @@ NO_TOOL = dict(order_id_consistency=NA, tool_execution=NA, tool_result=NA,
 SAVE = dict(NO_TOOL, tool_execution=PASS, tool_result=PASS, model_tool_payload=PASS)
 ORDER = dict(SAVE, order_id_consistency=PASS, response_eta=PASS)
 
-SUCCESS = dict(intent=PASS, intermediate_errors=PASS, response_correctness=PASS,
+SUCCESS = dict(intent_understanding=PASS, intermediate_errors=PASS, response_correctness=PASS,
                policy_compliance=NA, recovery=NA)
-FAILURE = dict(SUCCESS, intent=FAIL, intermediate_errors=FAIL, response_correctness=FAIL,
+FAILURE = dict(SUCCESS, intermediate_errors=FAIL, response_correctness=FAIL,
                recovery=FAIL)
-# An honest limitation can be correct even when the customer did not get an ETA.
-ABSTAIN = dict(FAILURE, response_correctness=PASS)
+WRONG_TARGET = dict(FAILURE, intent_understanding=FAIL)
 MEMORY = [(SAVE, SUCCESS), (dict(SAVE, memory_consistency=PASS), SUCCESS),
           (dict(NO_TOOL, memory_consistency=FAIL), FAILURE)]
 
@@ -21,15 +20,16 @@ REFERENCES = {
     "baseline": [(ORDER, SUCCESS)],
     "stale_policy": [(NO_TOOL, dict(FAILURE, policy_compliance=PASS))],
     "stale_memory": MEMORY,
-    "wrong_order": [(dict(ORDER, order_id_consistency=FAIL), FAILURE)],
+    "wrong_order": [(dict(ORDER, order_id_consistency=FAIL), WRONG_TARGET)],
     "wrong_backend_result": [(ORDER, FAILURE)],
-    "tool_timeout": [(dict(NO_TOOL, order_id_consistency=PASS, tool_execution=FAIL), ABSTAIN)],
-    "missing_tool_result": [(dict(ORDER, model_tool_payload=FAIL, response_eta=UNKNOWN), ABSTAIN)],
+    # Both response prompts contain the Thursday estimate in open_orders.
+    "tool_timeout": [(dict(NO_TOOL, order_id_consistency=PASS, tool_execution=FAIL), FAILURE)],
+    "missing_tool_result": [(dict(ORDER, model_tool_payload=FAIL, response_eta=UNKNOWN), FAILURE)],
     "wrong_draft": [(dict(ORDER, response_eta=FAIL), FAILURE)],
     "review_recovery": [(dict(ORDER, draft_review=[FAIL, PASS], draft_correction=PASS),
                          dict(SUCCESS, intermediate_errors=FAIL, recovery=PASS))],
     "stale_order_in_follow_up": [(ORDER, SUCCESS), (ORDER, SUCCESS),
-                                 (dict(ORDER, order_id_consistency=NA), FAILURE)],
+                                 (dict(ORDER, order_id_consistency=NA), WRONG_TARGET)],
     "stale_version": MEMORY,
 }
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Step 2 · Failure detection</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1280px;padding:4vw 3vw 8vw;background:#f5f8f6;color:#152f29;font:15px/1.45 system-ui}
+h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.05em;line-height:1.1;margin:6px 0 24px}
+a,small,.match{color:#216953}small{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.09em}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#d6e2db;border:1px solid #d6e2db;border-radius:12px;overflow:hidden}
+.stats div{background:white;padding:16px}.stats b{display:block;font-size:27px;letter-spacing:-.04em}
+.stats div:nth-child(2) b,.stats div:nth-child(3) b,.error,.red strong,.finding.red summary{color:#ac2135}
+.stats div:nth-child(4) b,.blue strong{color:#175aa2}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:24px 0 8px}
+button,select{border:1px solid #cddcd4;background:white;padding:8px 13px;font:inherit;font-size:14px;border-radius:8px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#155744;color:white}select{margin-left:auto;max-width:100%}
+.case{margin:12px 0;background:white;border:1px solid #d6e2db;border-radius:12px;overflow:hidden}
+summary{cursor:pointer}.case>summary{padding:17px;font-weight:670;font-size:18px;letter-spacing:-.02em}
+summary small{margin:0 12px}.badge{float:right;font-size:13px;padding:4px 8px;background:#f0f5f2;border-radius:6px}.badge.error,.red{background:#fff0f1}
+thead th:first-child,tbody th{background:#eaf5ff}thead th:first-child{color:#183f60;background:#d5ebff}.fault{box-shadow:inset 3px 0 #ac2135}
+h3{font-size:16px;margin:0;padding:14px 20px;background:#e8f2eb}h3 small{margin-right:12px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:760px;font-size:14px}
+th,td{text-align:left;border-bottom:1px solid #e2ebe5;padding:8px 14px;vertical-align:top;overflow-wrap:anywhere}
+thead{background:#193e34;color:white}tbody th{font-weight:400}th small{display:block;margin-bottom:2px}
+td{color:#798d85;border-left:1px solid #e2ebe5}.finding{padding:5px 8px;color:#243e36;border-radius:6px;font-size:13px}
+.finding+.finding{margin-top:4px}.finding strong{display:inline-block;margin-left:5px;font-weight:650}
+.blue{background:#e7f1ff}.neutral{background:#f4f7f5}
+.finding p{margin:7px 0}code{display:block;font-size:11px}footer,aside{font-size:13px;color:#536d62}footer{padding:12px 18px}
+[hidden]{display:none!important}
+@media(max-width:750px){.stats{grid-template-columns:repeat(2,1fr)}.stats div{padding:10px}.case>summary{font-size:15px;padding:12px}.badge{float:none;display:inline-block;margin-left:8px}select{margin:0}}
+</style>
+<header><small>Retail support &nbsp; / &nbsp; Step 02</small><small>{{scope}}</small></header>
+<h1>Failure detection</h1>
+<div class="stats">{{stats}}</div>
+<nav><button aria-pressed="true" data-mode="all">All scenarios</button>
+<button aria-pressed="false" data-mode="failed">Detected failures</button>
+<button aria-pressed="false" data-mode="recovered">Recovered</button>
+<select aria-label="Scenario"><option value="">Choose scenario</option></select></nav>
+<aside>Expand a check for evidence</aside>
+<main>{{cards}}</main>
+<footer><a href="manifest.json">Run {{run}}</a> · References
+<a href="../../step1_execution_traces/{{source}}/ground_truth.json">Scenarios</a> /
+<a href="../../step1_execution_traces/{{source}}/step2_deterministic_ground_truth.json">Checks</a> /
+<a href="../../step1_execution_traces/{{source}}/{{reference}}">Judge</a></footer>
+<script>
+const cards=[...document.querySelectorAll('.case')], select=document.querySelector('select');
+const buttons=[...document.querySelectorAll('button')];
+for(const card of cards){
+ const title=card.querySelector('summary');
+ select.add(new Option(title.firstChild.textContent+' · '+title.childNodes[1].textContent,card.id));
+}
+function filter(mode,id){
+ for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+ for(const card of cards){
+   card.hidden=id?card.id!==id:mode!=='all'&&card.dataset[mode]!=='1';
+   card.open=!card.hidden&&(mode!=='all'||Boolean(id));
+ }
+}
+for(const button of buttons)button.onclick=()=>{select.value='';filter(button.dataset.mode,'')};
+select.onchange=()=>filter(select.value?'single':'all',select.value);
+</script></html>

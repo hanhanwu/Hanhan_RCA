@@ -59,6 +59,13 @@ Use deterministic checks for outcomes we can verify directly and an LLM judge fo
 
 Record intermediate errors separately from the final task outcome. Keep recovered failures, such as a wrong order lookup that the agent corrects before responding.
 
+<details>
+<summary>Step 2 detection results</summary>
+
+[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-25T20-25-24.716955Z/report.html)
+
+</details>
+
 ### Step 3 — Localize the suspected fault
 
 Compare the failed trace with the expected behavior and similar successful traces. Ask the RCA agent to investigate these questions.

@@ -144,3 +144,13 @@ def test_step2_references():
             assert set(j["expected_judgments"].values()) <= statuses
     assert det["review_recovery"]["turns"][0]["expected_checks"]["draft_review"] == ["fail", "pass"]
     assert lm["review_recovery"]["turns"][0]["expected_judgments"]["recovery"] == "pass"
+
+
+def test_intent_understanding_distinguishes_target_from_outcome():
+    from tests.step2_references import REFERENCES
+
+    for scenario, turns in REFERENCES.items():
+        for i, (_, labels) in enumerate(turns):
+            wrong_target = (scenario, i) in {("wrong_order", 0), ("stale_order_in_follow_up", 2)}
+            assert labels["intent_understanding"] == ("fail" if wrong_target else "pass")
+    assert REFERENCES["stale_policy"][0][1]["response_correctness"] == "fail"

@@ -15,7 +15,7 @@ class Check(Finding):
 
 
 class Judgment(Finding):
-    criterion: Literal["intent", "intermediate_errors", "response_correctness",
+    criterion: Literal["intent_understanding", "intermediate_errors", "response_correctness",
                        "policy_compliance", "recovery"]
 
 
