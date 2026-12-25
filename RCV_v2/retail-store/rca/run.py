@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from tests.step2_smoke import send_turn
 from tests.step3_smoke import turn_spans
-from tests.step4_rca import SCENARIOS, capture_server, save_trace, verify_turn
+from tests.step4_rca import SCENARIOS, capture_server, verify_turn
 
 from .collector import collect
 from .schema import Execution
@@ -21,10 +21,21 @@ def write(path, data):
     temp.replace(path)
 
 
+def append_trace(output, bundle, session, spans):
+    trace_id = spans[0]["context"]["trace_id"]
+    path = f"traces/{bundle['execution_id']}.json"
+    turn_id = len(bundle["turns"]) + 1
+    bundle["turns"].append({"turn_id": turn_id, "session_id": session,
+                            "trace_id": trace_id, "spans": spans})
+    write(output / path, bundle)
+    return {"raw_trace": path, "turn_id": turn_id, "trace_id": trace_id}
+
+
 def capture(output):
     (output / "executions").mkdir(parents=True)
+    (output / "traces").mkdir()
     truth = {}
-    manifest = {"schema_version": 1, "mode": "local_fixture", "complete": False, "executions": []}
+    manifest = {"schema_version": 2, "mode": "local_fixture", "complete": False, "executions": []}
     print(output, flush=True)
     with TemporaryDirectory() as directory:
         work = Path(directory)
@@ -35,6 +46,7 @@ def capture(output):
                 key = f"execution_{number:02}"
                 mode.write_text(case.name)
                 record = Execution(key, [])
+                bundle = {"execution_id": key, "turns": []}
                 entry = {"file": f"executions/{key}.json", "turns": 0}
                 manifest["executions"].append(entry)
                 checks = []
@@ -45,7 +57,8 @@ def capture(output):
                     session, events = send_turn(client, turn.prompt, expected_status=None,
                                                 session_id=None if turn.new_session else session)
                     spans = turn_spans(log, session, prompt=turn.prompt)
-                    reference = save_trace(output, spans)
+                    reference = append_trace(output, bundle, session, spans)
+                    entry["raw_trace"] = reference["raw_trace"]
                     observed = collect(turn.prompt, turn.expected_reply, session, events, spans, reference)
                     record.turns.append(observed)
                     write(output / entry["file"], asdict(record))

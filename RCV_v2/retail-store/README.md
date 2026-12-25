@@ -27,7 +27,7 @@ This flag describes collection only. The command exits with an error if fixture 
 
 - `executions/` contains ordered turns. Session IDs distinguish follow-ups from new sessions. Each turn compares a reference answer with observed replies, terminal status and tool or memory observations. A ready session can still contain a wrong answer.
 - `timeline` orders events by timestamp and model calls by start time. Observation indexes and raw span event indexes start at zero. Match a span ID in the linked raw trace to inspect full model inputs.
-- `traces/` stores the original spans for each turn. Keep the run local because traces and server logs may include customer data.
+- `traces/` contains one JSON file per execution in schema version 2. Follow the manifest or turn’s `raw_trace` path and match the one-based `turn_id` in `turns`. Each entry preserves the session ID, trace ID and original `spans` array. Keep the run local because traces and server logs may include customer data.
 - `ground_truth.json` maps neutral IDs to scenario names, injected causes and fixture checks. Exclude it and `server.log` from RCA inputs. A verified fixture can intentionally produce a wrong answer.
 
 ## Original fixture verification

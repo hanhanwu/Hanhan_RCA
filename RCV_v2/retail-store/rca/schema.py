@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 @dataclass
 class TurnRecord:
+    turn_id: int
     task: str
     expected_outcome: str
     session_id: str

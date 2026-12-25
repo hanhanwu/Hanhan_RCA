@@ -51,5 +51,5 @@ def collect(task, expected, session, events, spans, reference):
             if row["name"].startswith(("tool.result", "tool.error", "retail.memory_"))
         ],
     }
-    return TurnRecord(task, expected, session, timeline=rows, final_response=replies,
+    return TurnRecord(task=task, expected_outcome=expected, session_id=session, timeline=rows, final_response=replies,
                       actual_outcome=outcome, **reference)
