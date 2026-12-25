@@ -35,7 +35,7 @@ def capture(output):
     (output / "executions").mkdir(parents=True)
     (output / "traces").mkdir()
     truth = {}
-    manifest = {"schema_version": 2, "mode": "local_fixture", "complete": False, "executions": []}
+    manifest = {"schema_version": 3, "mode": "local_fixture", "complete": False, "executions": []}
     print(output, flush=True)
     with TemporaryDirectory() as directory:
         work = Path(directory)

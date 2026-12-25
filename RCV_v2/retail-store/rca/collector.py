@@ -1,16 +1,6 @@
 """Project observable decisions from Parlant spans, keeping raw evidence references."""
-import json
-
+from .enrichment import decode, enrich
 from .schema import TurnRecord
-
-
-def decode(value):
-    if isinstance(value, str):
-        try:
-            return json.loads(value)
-        except ValueError:
-            pass
-    return value
 
 
 def timeline(spans):
@@ -52,4 +42,4 @@ def collect(task, expected, session, events, spans, reference):
         ],
     }
     return TurnRecord(task=task, expected_outcome=expected, session_id=session, timeline=rows, final_response=replies,
-                      actual_outcome=outcome, **reference)
+                      actual_outcome=outcome, **reference, **enrich(spans))

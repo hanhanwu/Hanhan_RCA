@@ -13,6 +13,11 @@ class TurnRecord:
     timeline: list[dict]
     final_response: list[str]
     actual_outcome: dict
+    operations: list[dict]
+    rule_lifecycle: dict
+    runtime_decisions: list[dict]
+    resource_usage: dict
+    execution_summary: dict
 
 
 @dataclass

@@ -55,3 +55,53 @@ def test_multi_turn_trace_preserves_sessions(tmp_path):
         assert saved["turns"][i - 1]["spans"] == spans
     assert [t["session_id"] for t in saved["turns"]] == ["a", "a", "b"]
     assert len(list((tmp_path / "traces").iterdir())) == 1
+
+
+def test_enrichment_preserves_repeated_loads_and_external_parent():
+    from rca.enrichment import enrich
+
+    def span(key, name, parent, events):
+        return dict(name=name, context={"span_id": key}, parent_id=parent, events=events,
+                    start_time="2026-12-25T02:28:36.345525Z", end_time="2026-12-25T02:28:36.345579Z")
+
+    def event(name, **attrs):
+        return dict(name=name, timestamp="2026-12-25T02:28:36.345526Z", attributes=attrs)
+
+    entities = [event("loaded.entity", entity_type="rule", parlant_id=k) for k in ("a", "b")]
+    spans = [span("1", "compass.engine.load_components", "3", entities),
+             span("2", "compass.engine.load_components", "3", entities[::-1]),
+             span("3", "compass.engine.process", "external", [
+                 event("loaded.rule", rule_id="a", title="Order"),
+                 event("match.rank.yes", rule_id="a", score=1.0),
+                 event("rule.selected", rule_id="a"),
+                 event("action.raise_effort", rule_ids=["a"]),
+                 event("compaction.checked.no", token_count=157)])]
+    result = enrich(spans)
+    first, second, engine = result["operations"]
+    assert first["output_hash"] == second["output_hash"] and first["output_hash"]
+    assert first["timing"]["duration_ms"] == 0.054
+    assert engine["child_indexes"] == [0, 1]
+    assert first["parent"]["span_index"] == 2
+    assert engine["parent"] == {"span_index": None, "span_id": "external", "operation": None}
+    assert [rows[0]["rule_id"] for rows in result["rule_lifecycle"].values()] == ["a"] * 3
+    assert len(result["runtime_decisions"]) == 2
+    assert first["source"]["role"] == "span_emission"
+
+
+def test_model_purpose_and_partial_usage():
+    from rca.enrichment import enrich
+
+    spans = [{"context": {"span_id": "loop"}, "name": "compass.loop.step", "events": []}]
+    for i, part in enumerate([{"tool_calls": [{"id": "a"}]}, {"content": "Thursday"}]):
+        spans.append({"name": "retail.llm.completion", "parent_id": "loop", "events": [],
+                      "context": {"span_id": str(i)}, "attributes": {
+                          "retail.llm.input": "[]", "retail.llm.output": json.dumps([{"delta": part}]),
+                          "gen_ai.usage.input_tokens": 5}})
+    spans[1]["attributes"]["gen_ai.usage.output_tokens"] = 1
+    result = enrich(spans)
+    a, b = result["operations"][1:]
+    assert (a["purpose"], b["purpose"]) == ("tool_selection", "response_generation")
+    assert a["input_hash"] == b["input_hash"] and a["output_hash"] != b["output_hash"]
+    assert result["resource_usage"]["input_tokens"] == 10
+    assert result["resource_usage"]["output_tokens"] is None
+    assert result["resource_usage"]["reported_cost_usd"] is None

@@ -27,8 +27,19 @@ This flag describes collection only. The command exits with an error if fixture 
 
 - `executions/` contains ordered turns. Session IDs distinguish follow-ups from new sessions. Each turn compares a reference answer with observed replies, terminal status and tool or memory observations. A ready session can still contain a wrong answer.
 - `timeline` orders events by timestamp and model calls by start time. Observation indexes and raw span event indexes start at zero. Match a span ID in the linked raw trace to inspect full model inputs.
-- `traces/` contains one JSON file per execution in schema version 2. Follow the manifest or turn’s `raw_trace` path and match the one-based `turn_id` in `turns`. Each entry preserves the session ID, trace ID and original `spans` array. Keep the run local because traces and server logs may include customer data.
+- `traces/` contains one JSON file per execution starting in schema version 2. Follow the manifest or turn’s `raw_trace` path and match the one-based `turn_id` in `turns`. Each entry preserves the session ID, trace ID and original `spans` array. Keep the run local because traces and server logs may include customer data.
 - `ground_truth.json` maps neutral IDs to scenario names, injected causes and fixture checks. Exclude it and `server.log` from RCA inputs. A verified fixture can intentionally produce a wrong answer.
+
+### Reading schema version 3
+
+Each turn keeps its original timeline, references and outcomes. It also includes the following fields.
+
+- `operations` uses the same zero-based order as the raw turn’s `spans`. Match by span ID. A parent with an ID and a null index lies outside the capture. Child indexes refer to the same turn. Span durations are inclusive and may overlap.
+- `purpose` is inferred from the span, events, parent or model output. `source` describes a manually inspected emission site in Parlant 4.0.9 or a local handler. Tool handlers are listed separately. These references are version-specific and are not runtime stack frames.
+- SHA-256 fingerprints use compact UTF-8 JSON with sorted object keys. Model input covers recorded messages, tools, tool choice, streaming flag and model. Model output covers recorded choices. Other hashes cover selected event data, excluding tool call IDs from results and sorting component references. Equal fingerprints establish equality of the recorded projection only. Missing data stays null.
+- `rule_lifecycle` preserves repeated load, rank and selection events. `runtime_decisions` links effort, review and compaction events to raw span and event indexes. Trigger rule IDs are observed. Prompt associations are inferred only for unique matches.
+- `resource_usage` totals model counters once per completion. A missing value in any call makes its total unknown. Fixture token counts are simulated. Costs, cache hits and retries stay null when unreported.
+- `execution_summary` gives the elapsed envelope across all recorded spans and an engine span index. This differs from the engine’s own duration. Component-loading spans measure recording overhead. They do not time storage queries.
 
 ## Original fixture verification
 
