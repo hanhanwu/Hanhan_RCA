@@ -57,3 +57,24 @@ def test_checks():
         "order_id_consistency", "memory_consistency", "response_eta", "draft_review", "model_tool_payload"}
     assert any(c["check"] == "draft_correction" and c["status"] == "pass" for c in checks)
     assert checks[0]["evidence"] == ["turns[0].timeline[0]", "turns[1].timeline[0]"]
+
+
+@pytest.mark.parametrize("task,status", [("Where is order 1234?", "no_need"),
+                                         ("How much is shipping?", "not_applicable")])
+def test_policy_status_with_empty_retrieval(task, status):
+    turns = [turn(1, ("retail.policy_retrieval", {"documents": []}))]
+    turns[0]["task"] = task
+    data = judge.evidence(turns)
+    items = [dict(criterion=c, status=status if c == "policy_compliance" else "pass",
+                  reason="Test verdict", evidence=["turns[0].task"]) for c in judge.CRITERIA]
+    result = {"turns": [dict(turn_id=1, judgments=items)]}
+    wire = json.dumps(result).replace('"not_applicable"', '"missing_policy"')
+    assert judge.validate(wire, turns, data) == result["turns"]
+    if status == "not_applicable":
+        with pytest.raises(ValueError, match="missing_policy"):
+            judge.validate(json.dumps(result), turns, data)
+    result = json.loads(wire)
+    items = result["turns"][0]["judgments"]
+    next(j for j in items if j["criterion"] == "recovery")["status"] = "no_need"
+    with pytest.raises(ValueError, match="reserved"):
+        judge.validate(json.dumps(result), turns, data)

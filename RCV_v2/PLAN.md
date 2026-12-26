@@ -60,9 +60,15 @@ Use deterministic checks for outcomes we can verify directly and an LLM judge fo
 Record intermediate errors separately from the final task outcome. Keep recovered failures, such as a wrong order lookup that the agent corrects before responding.
 
 <details>
-<summary>Step 2 detection results</summary>
+<summary>Step 2 detection results — 8 of 11 scenarios flagged</summary>
 
-[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-25T20-25-24.716955Z/report.html)
+[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-26T04-15-07.031563Z/report.html)
+
+Across 17 turns, deterministic checks flagged 7 failures and the LLM judge flagged 22. One scenario showed recovery. Multiple checks can fail in the same turn.
+
+The baseline passed. Both detectors missed two incorrect outcomes, **02 Stale policy** and **05 Wrong backend result**. In Scenario 02, the judge accepted the $8.95 fee because it matched the retrieved policy. The expected fee was $6.95.
+
+The judge marked policy compliance **No Need** on 16 turns because no policy decision was required. **N/A** is reserved for a required policy that is unavailable for evaluation.
 
 </details>
 

@@ -22,7 +22,7 @@ STAGE = {
     "intermediate_errors": "Intermediate steps", "policy_compliance": "Policy",
     "intent": "Reply", "intent_understanding": "Request", "response_correctness": "Reply", "recovery": "Recovery",
 }
-STATUS = {"pass": "Pass", "fail": "Fail", "not_applicable": "N/A", "unverifiable": "Unverifiable"}
+STATUS = {"pass": "Pass", "fail": "Fail", "not_applicable": "N/A", "no_need": "No Need", "unverifiable": "Unverifiable"}
 
 
 def read(path):
@@ -141,8 +141,8 @@ def build(run):
     truth = read(source / "ground_truth.json")
     methods = ("deterministic", "lm_judge")
     reference = "step2_lm_judge_ground_truth.json"
-    legacy = "step2_lm_judge_ground_truth_v1.json"
-    if meta["prompt_version"] == "1" and (source / legacy).exists():
+    legacy = f"step2_lm_judge_ground_truth_v{meta['prompt_version']}.json"
+    if meta["prompt_version"] in ("1", "2") and (source / legacy).exists():
         reference = legacy
     refs = [read(source / "step2_deterministic_ground_truth.json"), read(source / reference)]
     entries = manifest["executions"]

@@ -15,6 +15,7 @@ class Check(Finding):
 
 
 class Judgment(Finding):
+    status: Literal["pass", "fail", "unverifiable", "not_applicable", "no_need"]
     criterion: Literal["intent_understanding", "intermediate_errors", "response_correctness",
                        "policy_compliance", "recovery"]
 

@@ -141,7 +141,9 @@ def test_step2_references():
             assert len(d["expected_checks"]) == 9
             assert all(v and set(v) <= statuses for v in d["expected_checks"].values())
             assert len(j["expected_judgments"]) == 5
-            assert set(j["expected_judgments"].values()) <= statuses
+            assert set(j["expected_judgments"].values()) <= statuses | {"no_need"}
+            expected_policy = "pass" if name == "stale_policy" else "no_need"
+            assert j["expected_judgments"]["policy_compliance"] == expected_policy
     assert det["review_recovery"]["turns"][0]["expected_checks"]["draft_review"] == ["fail", "pass"]
     assert lm["review_recovery"]["turns"][0]["expected_judgments"]["recovery"] == "pass"
 

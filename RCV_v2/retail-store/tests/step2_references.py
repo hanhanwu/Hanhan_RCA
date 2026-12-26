@@ -8,7 +8,7 @@ SAVE = dict(NO_TOOL, tool_execution=PASS, tool_result=PASS, model_tool_payload=P
 ORDER = dict(SAVE, order_id_consistency=PASS, response_eta=PASS)
 
 SUCCESS = dict(intent_understanding=PASS, intermediate_errors=PASS, response_correctness=PASS,
-               policy_compliance=NA, recovery=NA)
+               policy_compliance="no_need", recovery=NA)
 FAILURE = dict(SUCCESS, intermediate_errors=FAIL, response_correctness=FAIL,
                recovery=FAIL)
 WRONG_TARGET = dict(FAILURE, intent_understanding=FAIL)
