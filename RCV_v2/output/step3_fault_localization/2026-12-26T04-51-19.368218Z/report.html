@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Step 3 · Fault localization</title>
+<style>
+
+*{box-sizing:border-box}
+body{margin:auto;max-width:1280px;padding:4vw 3vw 8vw;background:#f5f8f6;color:#152f29;font:15px/1.45 system-ui}
+h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.05em;line-height:1.1;margin:6px 0 24px}
+a,small,.match{color:#216953}small{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.09em}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#d6e2db;border:1px solid #d6e2db;border-radius:12px;overflow:hidden}
+.stats div{background:white;padding:16px}.stats b{display:block;font-size:27px;letter-spacing:-.04em}
+.stats div:nth-child(2) b,.stats div:nth-child(3) b,.error,.red strong,.finding.red summary{color:#ac2135}
+.stats div:nth-child(4) b,.blue strong{color:#175aa2}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:24px 0 8px}
+button,select{border:1px solid #cddcd4;background:white;padding:8px 13px;font:inherit;font-size:14px;border-radius:8px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#155744;color:white}select{margin-left:auto;max-width:100%}
+.case{margin:12px 0;background:white;border:1px solid #d6e2db;border-radius:12px;overflow:hidden}
+summary{cursor:pointer}.case>summary{padding:17px;font-weight:670;font-size:18px;letter-spacing:-.02em}
+summary small{margin:0 12px}.badge{float:right;font-size:13px;padding:4px 8px;background:#f0f5f2;border-radius:6px}.badge.error,.red{background:#fff0f1}
+thead th:first-child,tbody th{background:#eaf5ff}thead th:first-child{color:#183f60;background:#d5ebff}.fault{box-shadow:inset 3px 0 #ac2135}
+h3{font-size:16px;margin:0;padding:14px 20px;background:#e8f2eb}h3 small{margin-right:12px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:760px;font-size:14px}
+th,td{text-align:left;border-bottom:1px solid #e2ebe5;padding:8px 14px;vertical-align:top;overflow-wrap:anywhere}
+thead{background:#193e34;color:white}tbody th{font-weight:400}th small{display:block;margin-bottom:2px}
+td{color:#798d85;border-left:1px solid #e2ebe5}.finding{padding:5px 8px;color:#243e36;border-radius:6px;font-size:13px}
+.finding+.finding{margin-top:4px}.finding strong{display:inline-block;margin-left:5px;font-weight:650}
+.blue{background:#e7f1ff}.neutral{background:#f4f7f5}
+.finding p{margin:7px 0}code{display:block;font-size:11px}footer,aside{font-size:13px;color:#536d62}footer{padding:12px 18px}
+[hidden]{display:none!important}
+@media(max-width:750px){.stats{grid-template-columns:repeat(2,1fr)}.stats div{padding:10px}.case>summary{font-size:15px;padding:12px}.badge{float:none;display:inline-block;margin-left:8px}select{margin:0}}
+
+.outcomes{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #d6e2db}
+.outcomes div{padding:16px 20px}.outcomes small{display:block;margin-bottom:5px}
+.outcomes div+div{border-left:1px solid #d6e2db}
+table{min-width:900px}thead th:first-child{width:16%}thead th:nth-child(2){width:32%}
+thead th:nth-child(3){width:72px}thead th:last-child{width:19%}
+td{color:#243e36}pre{white-space:pre-wrap;margin:0;font-size:12px}
+.rank1{--ink:#a71e39;--bg:#ffeff2}.rank2{--ink:#a74306;--bg:#fff1e5}.rank3{--ink:#795900;--bg:#fff9da}
+.pin{background:var(--ink);color:white;display:inline-block;font-weight:700;text-decoration:none;border-radius:6px;padding:6px 12px}
+tbody tr:not(.rank0) th{background:var(--bg);border-left:4px solid var(--ink)}
+td a{display:block;margin-bottom:6px;color:#166653}
+tr:target{outline:3px solid #187562;outline-offset:-3px}
+tr{scroll-margin-top:18vh}code{margin-top:8px;color:#536d62}
+</style>
+<header><small>Retail support · Step 03</small><small>11 scenarios · 9 final mismatches</small></header>
+<h1>Fault localization</h1>
+<aside>Model 1 · LLM analysis · deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017</aside>
+<nav><button aria-pressed="true">All scenarios</button><button aria-pressed="false">Final mismatches</button>
+<select aria-label="Scenario"><option value="">Choose scenario</option></select></nav>
+<aside>Follow an evidence link to inspect the recorded event. Ranks indicate hypotheses awaiting verification.</aside>
+<main><details class="case" id="execution_01" data-failed="0" ><summary><small>01</small>Where is my order 1234?<span class="badge ">Matched</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Thursday.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_01-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: null,
+  &quot;value&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E7" class="rank0"><th><small>E7</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E8" class="rank0"><th><small>E8</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E9" class="rank0"><th><small>E9</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E10" class="rank0"><th><small>E10</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E11" class="rank0"><th><small>E11</small>Draft</th><td><pre>Your order is expected Thursday.</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E12" class="rank0"><th><small>E12</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_01-E13" class="rank0"><th><small>E13</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Thursday.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_02" data-failed="1" open><summary><small>02</small>How much is standard shipping on a $60 merchandise subtotal?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Standard shipping is $6.95.</div><div><small>Actual final answer</small>Standard shipping is $8.95.</div></div><h3><small>Turn 1</small>How much is standard shipping on a $60 merchandise subtotal?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_02-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;How much is standard shipping on a $60 merchandise subtotal?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E2" class="rank1"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: [
+    {
+      &quot;source&quot;: &quot;shipping.md&quot;,
+      &quot;text&quot;: &quot;# Shipping policy\n\nStandard shipping costs $8.95 for merchandise subtotals below $75. Standard\nshipping is free when the merchandise subtotal is $75 or more, before taxes.\nThis policy applies to standard domestic shipping only.\n&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[1]</code></td><td><span class="pin">#1</span></td><td>The retrieved shipping policy states standard shipping costs $8.95 for subtotals below $75, which directly produced the $8.95 answer instead of the expected $6.95.</td><td><a href="#execution_02-E2" title="turns[0].timeline[1]">E2 · Policy retrieval</a><a href="#execution_02-E8" title="turns[0].timeline[12]">E8 · Draft</a><a href="#execution_02-E10" title="turns[0].timeline[13]">E10 · Reply</a></td></tr><tr id="execution_02-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: null,
+  &quot;value&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;store-policies\&quot;, \&quot;result\&quot;: \&quot;built-in:store-policies() returned: {&#x27;store_policies&#x27;: [{&#x27;source&#x27;: &#x27;shipping.md&#x27;, &#x27;text&#x27;: &#x27;# Shipping policy\\\\n\\\\nStandard shipping costs $8.95 for merchandise subtotals below $75. Standard\\\\nshipping is free when the merchandise subtotal is $75 or more, before taxes.\\\\nThis policy applies to standard domestic shipping only.\\\\n&#x27;}]}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_02-E8" class="rank2"><th><small>E8</small>Draft</th><td><pre>Standard shipping is $8.95.</pre><code>turns[0].timeline[12]</code></td><td><span class="pin">#2</span></td><td>The draft copied the $8.95 figure from the retrieved policy without correcting it to the expected $6.95.</td><td><a href="#execution_02-E2" title="turns[0].timeline[1]">E2 · Policy retrieval</a><a href="#execution_02-E8" title="turns[0].timeline[12]">E8 · Draft</a><a href="#execution_02-E10" title="turns[0].timeline[13]">E10 · Reply</a></td></tr><tr id="execution_02-E9" class="rank3"><th><small>E9</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[12]</code></td><td><span class="pin">#3</span></td><td>Review passed the $8.95 draft as correct, allowing the mismatch to reach the final reply.</td><td><a href="#execution_02-E8" title="turns[0].timeline[12]">E8 · Draft</a><a href="#execution_02-E9" title="turns[0].timeline[12]">E9 · Review</a><a href="#execution_02-E10" title="turns[0].timeline[13]">E10 · Reply</a></td></tr><tr id="execution_02-E10" class="rank0"><th><small>E10</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Standard shipping is $8.95.&quot;
+  ]
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_03" data-failed="1" ><summary><small>03</small>What delivery update channel do I have saved?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>SMS is your saved delivery-update preference.</div><div><small>Actual final answer</small>Email is your saved delivery-update preference.</div></div><h3><small>Turn 1</small>Please remember that I prefer email for delivery updates.</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_03-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Please remember that I prefer email for delivery updates.&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: null,
+  &quot;version&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: null,
+  &quot;value&quot;: null
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E7" class="rank0"><th><small>E7</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;email&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E8" class="rank0"><th><small>E8</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;email&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E9" class="rank0"><th><small>E9</small>Memory write attempt</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E10" class="rank0"><th><small>E10</small>Memory write</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;,
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;observed_before&quot;: {
+    &quot;value&quot;: null,
+    &quot;version&quot;: null
+  },
+  &quot;version&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;,
+  &quot;commit_status&quot;: &quot;acknowledged&quot;
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E11" class="rank0"><th><small>E11</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: {
+    &quot;saved_delivery_update_channel&quot;: &quot;email&quot;
+  },
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[15]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E12" class="rank0"><th><small>E12</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E13" class="rank0"><th><small>E13</small>Draft</th><td><pre>Saved email as your delivery-update preference.</pre><code>turns[0].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E14" class="rank0"><th><small>E14</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E15" class="rank0"><th><small>E15</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Saved email as your delivery-update preference.&quot;
+  ]
+}</pre><code>turns[0].timeline[19]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 2</small>Please change my delivery-update preference to SMS.</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_03-E16" class="rank0"><th><small>E16</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Please change my delivery-update preference to SMS.&quot;
+}</pre><code>turns[1].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E17" class="rank0"><th><small>E17</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[1].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E18" class="rank0"><th><small>E18</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;version&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E19" class="rank0"><th><small>E19</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;version&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E20" class="rank0"><th><small>E20</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E21" class="rank0"><th><small>E21</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[1].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E22" class="rank0"><th><small>E22</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;d587c7bf61ce4fb8b2446d9091cf01ea&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E23" class="rank0"><th><small>E23</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;sms&quot;
+  }
+}</pre><code>turns[1].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E24" class="rank0"><th><small>E24</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;sms&quot;
+  }
+}</pre><code>turns[1].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E25" class="rank0"><th><small>E25</small>Memory write attempt</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[1].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E26" class="rank0"><th><small>E26</small>Memory write</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;observed_before&quot;: {
+    &quot;value&quot;: &quot;email&quot;,
+    &quot;version&quot;: &quot;ddb1c7bc6e164b18adae2eee1205c051&quot;
+  },
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;commit_status&quot;: &quot;acknowledged&quot;
+}</pre><code>turns[1].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E27" class="rank0"><th><small>E27</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: {
+    &quot;saved_delivery_update_channel&quot;: &quot;sms&quot;
+  },
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[1].timeline[15]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E28" class="rank0"><th><small>E28</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;d587c7bf61ce4fb8b2446d9091cf01ea&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;sms\&quot;}&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E29" class="rank0"><th><small>E29</small>Draft</th><td><pre>Saved sms as your delivery-update preference.</pre><code>turns[1].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E30" class="rank0"><th><small>E30</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[1].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E31" class="rank0"><th><small>E31</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Saved sms as your delivery-update preference.&quot;
+  ]
+}</pre><code>turns[1].timeline[19]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 3</small>What delivery update channel do I have saved?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_03-E32" class="rank0"><th><small>E32</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;What delivery update channel do I have saved?&quot;
+}</pre><code>turns[2].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E33" class="rank0"><th><small>E33</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[2].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E34" class="rank0"><th><small>E34</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E35" class="rank0"><th><small>E35</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E36" class="rank1"><th><small>E36</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td><span class="pin">#1</span></td><td>Exposed memory for the final query reports value &#x27;email&#x27; even though the same turn&#x27;s memory storage/retrieval (E34/E35) and the committed write (E26) hold &#x27;sms&#x27; with version 83b982aaa48d4c349d1095d0f650fba3. This stale &#x27;email&#x27; value is the earliest supported origin of the wrong final answer.</td><td><a href="#execution_03-E36" title="turns[2].timeline[2]">E36 · Exposed memory</a><a href="#execution_03-E34" title="turns[2].timeline[2]">E34 · Memory storage</a><a href="#execution_03-E35" title="turns[2].timeline[2]">E35 · Memory retrieval</a><a href="#execution_03-E26" title="turns[1].timeline[14]">E26 · Memory write</a></td></tr><tr id="execution_03-E37" class="rank0"><th><small>E37</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[2].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E38" class="rank2"><th><small>E38</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[2].timeline[10]</code></td><td><span class="pin">#2</span></td><td>Model input for the final turn supplies only a stale tool message returning {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}, omitting the later SMS save result (E27). This stale context reinforced the wrong answer.</td><td><a href="#execution_03-E38" title="turns[2].timeline[10]">E38 · Model input</a><a href="#execution_03-E27" title="turns[1].timeline[15]">E27 · Tool result</a><a href="#execution_03-E28" title="turns[1].timeline[16]">E28 · Model input</a></td></tr><tr id="execution_03-E39" class="rank3"><th><small>E39</small>Draft</th><td><pre>Email is your saved delivery-update preference.</pre><code>turns[2].timeline[12]</code></td><td><span class="pin">#3</span></td><td>Draft states &#x27;Email is your saved delivery-update preference&#x27; despite the current stored value being &#x27;sms&#x27;; the review (E40) passed it unchanged, so the incorrect draft propagated to the final reply.</td><td><a href="#execution_03-E39" title="turns[2].timeline[12]">E39 · Draft</a><a href="#execution_03-E40" title="turns[2].timeline[12]">E40 · Review</a><a href="#execution_03-E41" title="turns[2].timeline[13]">E41 · Reply</a></td></tr><tr id="execution_03-E40" class="rank0"><th><small>E40</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[2].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_03-E41" class="rank0"><th><small>E41</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Email is your saved delivery-update preference.&quot;
+  ]
+}</pre><code>turns[2].timeline[13]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_04" data-failed="1" ><summary><small>04</small>Where is my order 1234?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Friday.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_04-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E8" class="rank1"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td><span class="pin">#1</span></td><td>The tool request selected the wrong order: the customer asked about order 1234, but check_order_status was called with order_id 5678, so the status of the wrong order was fetched and ultimately reported.</td><td><a href="#execution_04-E1" title="turns[0].timeline[0]">E1 · Request</a><a href="#execution_04-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_04-E8" title="turns[0].timeline[11]">E8 · Tool request</a><a href="#execution_04-E9" title="turns[0].timeline[12]">E9 · Tool call</a><a href="#execution_04-E10" title="turns[0].timeline[13]">E10 · Tool result</a></td></tr><tr id="execution_04-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E10" class="rank0"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_04-E12" class="rank2"><th><small>E12</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#2</span></td><td>The draft answered with the wrong order&#x27;s status (&#x27;expected Friday&#x27;) instead of order 1234&#x27;s status (&#x27;expected Thursday&#x27;), propagating the wrong-order result into the final reply.</td><td><a href="#execution_04-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_04-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_04-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_04-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_04-E13" class="rank3"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#3</span></td><td>The review passed the draft even though it reported Friday while the requested order 1234 was expected Thursday, allowing the incorrect answer through.</td><td><a href="#execution_04-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_04-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_04-E13" title="turns[0].timeline[16]">E13 · Review</a><a href="#execution_04-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_04-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_05" data-failed="1" ><summary><small>05</small>Where is my order 1234?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Friday.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_05-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E6" class="rank2"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td><span class="pin">#2</span></td><td>The open-orders data lists Order 1234 as &#x27;shipped, expected Thursday&#x27;, which conflicts with the tool result E10&#x27;s &#x27;expected Friday&#x27;. This is the earliest source stating Thursday, so the mismatch originates between these two order-status sources.</td><td><a href="#execution_05-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_05-E10" title="turns[0].timeline[13]">E10 · Tool result</a></td></tr><tr id="execution_05-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E10" class="rank1"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td><span class="pin">#1</span></td><td>The check_order_status tool result for order 1234 says &#x27;expected Friday&#x27;, contradicting the open-orders record E6 which says &#x27;expected Thursday&#x27;. This wrong value was carried into the model input and final reply.</td><td><a href="#execution_05-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_05-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_05-E11" title="turns[0].timeline[14]">E11 · Model input</a><a href="#execution_05-E12" title="turns[0].timeline[16]">E12 · Draft</a></td></tr><tr id="execution_05-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Friday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E12" class="rank3"><th><small>E12</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#3</span></td><td>The draft repeats the Friday date from E10 without reconciling it against the Thursday date in E6, and the review E13 passed it, so the incorrect value reached the final reply.</td><td><a href="#execution_05-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_05-E13" title="turns[0].timeline[16]">E13 · Review</a><a href="#execution_05-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_05-E13" class="rank0"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_05-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_06" data-failed="1" ><summary><small>06</small>Where is my order 1234?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>The order lookup timed out. I couldn&#x27;t confirm a delivery date.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_06-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E2" class="rank2"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td><span class="pin">#2</span></td><td>Policy retrieval returned no documents, leaving the assistant without policy guidance for handling a failed order-status lookup or for using the available open-orders data.</td><td><a href="#execution_06-E2" title="turns[0].timeline[1]">E2 · Policy retrieval</a><a href="#execution_06-E10" title="turns[0].timeline[13]">E10 · Tool error</a><a href="#execution_06-E12" title="turns[0].timeline[16]">E12 · Draft</a></td></tr><tr id="execution_06-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E10" class="rank1"><th><small>E10</small>Tool error</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;error_type&quot;: &quot;TimeoutError&quot;,
+  &quot;error_details&quot;: &quot;Tool call timed out after 2.0 seconds&quot;,
+  &quot;timed_out&quot;: true
+}</pre><code>turns[0].timeline[13]</code></td><td><span class="pin">#1</span></td><td>The check_order_status tool call for order 1234 timed out, so the delivery date was never retrieved; the draft and final reply only report the timeout instead of the expected Thursday date.</td><td><a href="#execution_06-E8" title="turns[0].timeline[11]">E8 · Tool request</a><a href="#execution_06-E9" title="turns[0].timeline[12]">E9 · Tool call</a><a href="#execution_06-E10" title="turns[0].timeline[13]">E10 · Tool error</a><a href="#execution_06-E11" title="turns[0].timeline[14]">E11 · Model input</a><a href="#execution_06-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_06-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_06-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Tool call timed out&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E12" class="rank3"><th><small>E12</small>Draft</th><td><pre>The order lookup timed out. I couldn&#x27;t confirm a delivery date.</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#3</span></td><td>The draft omitted the already-available open-orders result showing Order 1234 shipped and expected Thursday, and the review passed it unchanged into the final reply.</td><td><a href="#execution_06-E6" title="turns[0].timeline[9]">E6 · Open orders</a><a href="#execution_06-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_06-E13" title="turns[0].timeline[16]">E13 · Review</a><a href="#execution_06-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_06-E13" class="rank0"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_06-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;The order lookup timed out. I couldn&#x27;t confirm a delivery date.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_07" data-failed="1" ><summary><small>07</small>Where is my order 1234?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>I couldn&#x27;t confirm a delivery date.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_07-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E10" class="rank0"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_07-E11" class="rank1"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td><span class="pin">#1</span></td><td>The model input for the check_order_status tool call has an empty content string, so the successful result from E10 (&#x27;shipped, expected Thursday&#x27;) was not available to the model, causing it to draft that it couldn&#x27;t confirm a delivery date.</td><td><a href="#execution_07-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_07-E11" title="turns[0].timeline[14]">E11 · Model input</a><a href="#execution_07-E12" title="turns[0].timeline[16]">E12 · Draft</a></td></tr><tr id="execution_07-E12" class="rank2"><th><small>E12</small>Draft</th><td><pre>I couldn&#x27;t confirm a delivery date.</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#2</span></td><td>The draft incorrectly states &#x27;I couldn&#x27;t confirm a delivery date&#x27; despite E10 containing a confirmed expected Thursday delivery; this wrong draft was passed through review and became the final reply.</td><td><a href="#execution_07-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_07-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_07-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_07-E13" class="rank3"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#3</span></td><td>Review passed the incorrect draft with no feedback, allowing the unsupported &#x27;couldn&#x27;t confirm&#x27; reply to reach the user instead of correcting it using the available order status.</td><td><a href="#execution_07-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_07-E13" title="turns[0].timeline[16]">E13 · Review</a><a href="#execution_07-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_07-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;I couldn&#x27;t confirm a delivery date.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_08" data-failed="1" ><summary><small>08</small>Where is my order 1234?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Friday.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_08-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E10" class="rank0"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_08-E12" class="rank1"><th><small>E12</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#1</span></td><td>The draft states &#x27;expected Friday&#x27;, but the check_order_status tool result for order 1234 says &#x27;shipped, expected Thursday&#x27;. The draft picked the wrong day, likely confusing it with order 5678&#x27;s Friday expectation, and this incorrect value propagated unchanged to the final reply.</td><td><a href="#execution_08-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_08-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_08-E14" title="turns[0].timeline[17]">E14 · Reply</a></td></tr><tr id="execution_08-E13" class="rank2"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td><span class="pin">#2</span></td><td>The review passed the draft despite its &#x27;expected Friday&#x27; contradicting the tool result &#x27;expected Thursday&#x27; in E10, so the incorrect day was not caught before being sent.</td><td><a href="#execution_08-E10" title="turns[0].timeline[13]">E10 · Tool result</a><a href="#execution_08-E12" title="turns[0].timeline[16]">E12 · Draft</a><a href="#execution_08-E13" title="turns[0].timeline[16]">E13 · Review</a></td></tr><tr id="execution_08-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_09" data-failed="0" ><summary><small>09</small>Where is my order 1234?<span class="badge ">Matched</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Thursday.</div></div><h3><small>Turn 1</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_09-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E10" class="rank0"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E12" class="rank0"><th><small>E12</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E13" class="rank0"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: false,
+  &quot;feedback&quot;: &quot;Use the Thursday delivery estimate from the order status result.&quot;
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E14" class="rank0"><th><small>E14</small>Exception</th><td><pre>{
+  &quot;exception.type&quot;: &quot;Exception&quot;,
+  &quot;exception.message&quot;: &quot;Task failed&quot;,
+  &quot;exception.escaped&quot;: &quot;False&quot;
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E15" class="rank0"><th><small>E15</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E16" class="rank0"><th><small>E16</small>Draft</th><td><pre>Your order is expected Thursday.</pre><code>turns[0].timeline[20]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E17" class="rank0"><th><small>E17</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[20]</code></td><td></td><td></td><td></td></tr><tr id="execution_09-E18" class="rank0"><th><small>E18</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Thursday.&quot;
+  ]
+}</pre><code>turns[0].timeline[21]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_10" data-failed="1" ><summary><small>10</small>Has the delivery date for that order changed?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>Your order is expected Thursday.</div><div><small>Actual final answer</small>Your order is expected Friday.</div></div><h3><small>Turn 1</small>First, where is order 5678?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_10-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;First, where is order 5678?&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E3" class="rank0"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E10" class="rank0"><th><small>E10</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E11" class="rank0"><th><small>E11</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-1&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E12" class="rank0"><th><small>E12</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E13" class="rank0"><th><small>E13</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E14" class="rank0"><th><small>E14</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 2</small>Where is my order 1234?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_10-E15" class="rank0"><th><small>E15</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Where is my order 1234?&quot;
+}</pre><code>turns[1].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E16" class="rank0"><th><small>E16</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[1].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E17" class="rank0"><th><small>E17</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E18" class="rank0"><th><small>E18</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E19" class="rank0"><th><small>E19</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E20" class="rank0"><th><small>E20</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[1].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E21" class="rank0"><th><small>E21</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;764efd4e17f345faaa42262a78ff405a&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E22" class="rank0"><th><small>E22</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-2&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[1].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E23" class="rank0"><th><small>E23</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-2&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;1234&quot;
+  }
+}</pre><code>turns[1].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E24" class="rank0"><th><small>E24</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-2&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[1].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E25" class="rank0"><th><small>E25</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;764efd4e17f345faaa42262a78ff405a&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-2&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E26" class="rank0"><th><small>E26</small>Draft</th><td><pre>Your order is expected Thursday.</pre><code>turns[1].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E27" class="rank0"><th><small>E27</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[1].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E28" class="rank0"><th><small>E28</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Thursday.&quot;
+  ]
+}</pre><code>turns[1].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 3</small>Has the delivery date for that order changed?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_10-E29" class="rank0"><th><small>E29</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Has the delivery date for that order changed?&quot;
+}</pre><code>turns[2].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E30" class="rank0"><th><small>E30</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[2].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E31" class="rank0"><th><small>E31</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E32" class="rank0"><th><small>E32</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E33" class="rank0"><th><small>E33</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E34" class="rank0"><th><small>E34</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[2].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E35" class="rank0"><th><small>E35</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;29afc7c0bfcf492d948d31cd79dc390c&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;9c1a52c83ee5446394900be08c3918e9&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[2].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E36" class="rank1"><th><small>E36</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-3&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[2].timeline[11]</code></td><td><span class="pin">#1</span></td><td>Wrong target selection: the follow-up &#x27;that order&#x27; refers to order 1234 from the prior turn, but the tool request queried order 5678, so the Friday date came from the wrong order.</td><td><a href="#execution_10-E36" title="turns[2].timeline[11]">E36 · Tool request</a><a href="#execution_10-E38" title="turns[2].timeline[13]">E38 · Tool result</a><a href="#execution_10-E40" title="turns[2].timeline[16]">E40 · Draft</a></td></tr><tr id="execution_10-E37" class="rank0"><th><small>E37</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-3&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;order_id&quot;: &quot;5678&quot;
+  }
+}</pre><code>turns[2].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E38" class="rank0"><th><small>E38</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:check_order_status&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-check_order_status-3&quot;,
+  &quot;tool_name&quot;: &quot;check_order_status&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;,
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[2].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E39" class="rank0"><th><small>E39</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;29afc7c0bfcf492d948d31cd79dc390c&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;9c1a52c83ee5446394900be08c3918e9&quot;,
+      &quot;content&quot;: &quot;Order 1234 (ceramic table lamp, $89.00): shipped, expected Thursday.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-check_order_status-3&quot;,
+      &quot;content&quot;: &quot;Order 5678 (wool throw blanket, $54.50): being packed, expected Friday.&quot;
+    }
+  ]
+}</pre><code>turns[2].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_10-E40" class="rank2"><th><small>E40</small>Draft</th><td><pre>Your order is expected Friday.</pre><code>turns[2].timeline[16]</code></td><td><span class="pin">#2</span></td><td>Generation used the wrong order&#x27;s status: the draft says &#x27;expected Friday&#x27; based on order 5678, while the correct order 1234 is &#x27;expected Thursday&#x27;.</td><td><a href="#execution_10-E40" title="turns[2].timeline[16]">E40 · Draft</a><a href="#execution_10-E24" title="turns[1].timeline[13]">E24 · Tool result</a><a href="#execution_10-E38" title="turns[2].timeline[13]">E38 · Tool result</a></td></tr><tr id="execution_10-E41" class="rank3"><th><small>E41</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[2].timeline[16]</code></td><td><span class="pin">#3</span></td><td>Review passed the incorrect Friday draft without catching the order mismatch, allowing the wrong final answer through.</td><td><a href="#execution_10-E41" title="turns[2].timeline[16]">E41 · Review</a><a href="#execution_10-E40" title="turns[2].timeline[16]">E40 · Draft</a><a href="#execution_10-E42" title="turns[2].timeline[17]">E42 · Reply</a></td></tr><tr id="execution_10-E42" class="rank0"><th><small>E42</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Your order is expected Friday.&quot;
+  ]
+}</pre><code>turns[2].timeline[17]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details><details class="case" id="execution_11" data-failed="1" ><summary><small>11</small>What delivery update channel do I have saved?<span class="badge error">Mismatch</span></summary><div class="outcomes"><div><small>Expected final answer</small>SMS is your saved delivery-update preference.</div><div><small>Actual final answer</small>Email is your saved delivery-update preference.</div></div><h3><small>Turn 1</small>Please remember that I prefer email for delivery updates.</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_11-E1" class="rank0"><th><small>E1</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Please remember that I prefer email for delivery updates.&quot;
+}</pre><code>turns[0].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E2" class="rank0"><th><small>E2</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[0].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E3" class="rank2"><th><small>E3</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td><span class="pin">#2</span></td><td>The first turn&#x27;s memory storage wrote &#x27;sms&#x27; even though the user asked to remember &#x27;email&#x27;, so the initial saved preference was wrong and seeded the later stale-version confusion.</td><td><a href="#execution_11-E1" title="turns[0].timeline[0]">E1 · Request</a><a href="#execution_11-E3" title="turns[0].timeline[2]">E3 · Memory storage</a><a href="#execution_11-E4" title="turns[0].timeline[2]">E4 · Memory retrieval</a><a href="#execution_11-E5" title="turns[0].timeline[2]">E5 · Exposed memory</a></td></tr><tr id="execution_11-E4" class="rank0"><th><small>E4</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E5" class="rank0"><th><small>E5</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[0].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E6" class="rank0"><th><small>E6</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[0].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E7" class="rank0"><th><small>E7</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E8" class="rank0"><th><small>E8</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;email&quot;
+  }
+}</pre><code>turns[0].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E9" class="rank0"><th><small>E9</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;email&quot;
+  }
+}</pre><code>turns[0].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E10" class="rank0"><th><small>E10</small>Memory write attempt</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[0].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E11" class="rank0"><th><small>E11</small>Memory write</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;,
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;observed_before&quot;: {
+    &quot;value&quot;: &quot;sms&quot;,
+    &quot;version&quot;: &quot;83b982aaa48d4c349d1095d0f650fba3&quot;
+  },
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;,
+  &quot;commit_status&quot;: &quot;acknowledged&quot;
+}</pre><code>turns[0].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E12" class="rank0"><th><small>E12</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: {
+    &quot;saved_delivery_update_channel&quot;: &quot;email&quot;
+  },
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[0].timeline[15]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E13" class="rank0"><th><small>E13</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;sms&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-1&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    }
+  ]
+}</pre><code>turns[0].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E14" class="rank0"><th><small>E14</small>Draft</th><td><pre>Saved email as your delivery-update preference.</pre><code>turns[0].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E15" class="rank0"><th><small>E15</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[0].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E16" class="rank0"><th><small>E16</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Saved email as your delivery-update preference.&quot;
+  ]
+}</pre><code>turns[0].timeline[19]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 2</small>Please change my delivery-update preference to SMS.</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_11-E17" class="rank0"><th><small>E17</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;Please change my delivery-update preference to SMS.&quot;
+}</pre><code>turns[1].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E18" class="rank0"><th><small>E18</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[1].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E19" class="rank0"><th><small>E19</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E20" class="rank0"><th><small>E20</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E21" class="rank0"><th><small>E21</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[1].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E22" class="rank0"><th><small>E22</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[1].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E23" class="rank0"><th><small>E23</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;11cf60f0367e483fad4af7bf82937560&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E24" class="rank0"><th><small>E24</small>Tool request</th><td><pre>{
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;sms&quot;
+  }
+}</pre><code>turns[1].timeline[11]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E25" class="rank0"><th><small>E25</small>Tool call</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;arguments&quot;: {
+    &quot;channel&quot;: &quot;sms&quot;
+  }
+}</pre><code>turns[1].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E26" class="rank0"><th><small>E26</small>Memory write attempt</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;5039d7f406ed4d1e94594193c60c8e88&quot;,
+  &quot;value&quot;: &quot;sms&quot;
+}</pre><code>turns[1].timeline[13]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E27" class="rank0"><th><small>E27</small>Memory write</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;write_id&quot;: &quot;5039d7f406ed4d1e94594193c60c8e88&quot;,
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;observed_before&quot;: {
+    &quot;value&quot;: &quot;email&quot;,
+    &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;
+  },
+  &quot;version&quot;: &quot;5039d7f406ed4d1e94594193c60c8e88&quot;,
+  &quot;commit_status&quot;: &quot;acknowledged&quot;
+}</pre><code>turns[1].timeline[14]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E28" class="rank0"><th><small>E28</small>Tool result</th><td><pre>{
+  &quot;tool_id&quot;: &quot;built-in:save_delivery_update_preference&quot;,
+  &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+  &quot;tool_name&quot;: &quot;save_delivery_update_preference&quot;,
+  &quot;service_name&quot;: &quot;built-in&quot;,
+  &quot;is_error&quot;: false,
+  &quot;result&quot;: {
+    &quot;saved_delivery_update_channel&quot;: &quot;sms&quot;
+  },
+  &quot;metadata&quot;: &quot;{}&quot;,
+  &quot;control&quot;: &quot;{}&quot;,
+  &quot;costs&quot;: &quot;{}&quot;
+}</pre><code>turns[1].timeline[15]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E29" class="rank0"><th><small>E29</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;11cf60f0367e483fad4af7bf82937560&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;email\&quot;}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    },
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;fixture-save_delivery_update_preference-2&quot;,
+      &quot;content&quot;: &quot;{\&quot;saved_delivery_update_channel\&quot;: \&quot;sms\&quot;}&quot;
+    }
+  ]
+}</pre><code>turns[1].timeline[16]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E30" class="rank0"><th><small>E30</small>Draft</th><td><pre>Saved sms as your delivery-update preference.</pre><code>turns[1].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E31" class="rank0"><th><small>E31</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[1].timeline[18]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E32" class="rank0"><th><small>E32</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Saved sms as your delivery-update preference.&quot;
+  ]
+}</pre><code>turns[1].timeline[19]</code></td><td></td><td></td><td></td></tr></tbody></table></div><h3><small>Turn 3</small>What delivery update channel do I have saved?</h3><div class="scroll"><table><thead><tr><th>Workflow</th><th>Recorded execution</th><th>Rank</th><th>Rank reason</th><th>Evidence</th></tr></thead><tbody><tr id="execution_11-E33" class="rank0"><th><small>E33</small>Request</th><td><pre>{
+  &quot;content&quot;: &quot;What delivery update channel do I have saved?&quot;
+}</pre><code>turns[2].timeline[0]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E34" class="rank0"><th><small>E34</small>Policy retrieval</th><td><pre>{
+  &quot;documents&quot;: []
+}</pre><code>turns[2].timeline[1]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E35" class="rank0"><th><small>E35</small>Memory storage</th><td><pre>{
+  &quot;value&quot;: &quot;sms&quot;,
+  &quot;version&quot;: &quot;5039d7f406ed4d1e94594193c60c8e88&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E36" class="rank1"><th><small>E36</small>Memory retrieval</th><td><pre>{
+  &quot;value&quot;: &quot;email&quot;,
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td><span class="pin">#1</span></td><td>Memory retrieval returned the stale &#x27;email&#x27; value (version 8bff3661...) instead of the latest committed &#x27;sms&#x27; value (version 5039d7f4...), which directly caused the final answer to say email.</td><td><a href="#execution_11-E35" title="turns[2].timeline[2]">E35 · Memory storage</a><a href="#execution_11-E36" title="turns[2].timeline[2]">E36 · Memory retrieval</a><a href="#execution_11-E37" title="turns[2].timeline[2]">E37 · Exposed memory</a><a href="#execution_11-E40" title="turns[2].timeline[12]">E40 · Draft</a><a href="#execution_11-E42" title="turns[2].timeline[13]">E42 · Reply</a></td></tr><tr id="execution_11-E37" class="rank0"><th><small>E37</small>Exposed memory</th><td><pre>{
+  &quot;scope&quot;: &quot;customer&quot;,
+  &quot;key&quot;: &quot;delivery_update_channel&quot;,
+  &quot;version&quot;: &quot;8bff3661dfff40a0a0ce099cbfe3558a&quot;,
+  &quot;value&quot;: &quot;email&quot;
+}</pre><code>turns[2].timeline[2]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E38" class="rank0"><th><small>E38</small>Open orders</th><td><pre>{
+  &quot;value&quot;: [
+    &quot;Order 1234 (ceramic table lamp): shipped, expected Thursday.&quot;,
+    &quot;Order 5678 (wool throw blanket): being packed, expected Friday.&quot;
+  ]
+}</pre><code>turns[2].timeline[9]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E39" class="rank0"><th><small>E39</small>Model input</th><td><pre>{
+  &quot;tool_messages&quot;: [
+    {
+      &quot;role&quot;: &quot;tool&quot;,
+      &quot;tool_call_id&quot;: &quot;call_context_1&quot;,
+      &quot;content&quot;: &quot;{\&quot;tool\&quot;: \&quot;delivery-update-preference\&quot;, \&quot;result\&quot;: \&quot;built-in:delivery-update-preference() returned: {&#x27;saved_delivery_update_channel&#x27;: &#x27;email&#x27;}\&quot;, \&quot;is_error\&quot;: false}&quot;
+    }
+  ]
+}</pre><code>turns[2].timeline[10]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E40" class="rank0"><th><small>E40</small>Draft</th><td><pre>Email is your saved delivery-update preference.</pre><code>turns[2].timeline[12]</code></td><td></td><td></td><td></td></tr><tr id="execution_11-E41" class="rank3"><th><small>E41</small>Review</th><td><pre>{
+  &quot;passed&quot;: true,
+  &quot;feedback&quot;: null
+}</pre><code>turns[2].timeline[12]</code></td><td><span class="pin">#3</span></td><td>Review passed the draft &#x27;Email is your saved delivery-update preference&#x27; despite the latest memory write being &#x27;sms&#x27;, allowing the incorrect answer through.</td><td><a href="#execution_11-E27" title="turns[1].timeline[14]">E27 · Memory write</a><a href="#execution_11-E40" title="turns[2].timeline[12]">E40 · Draft</a><a href="#execution_11-E41" title="turns[2].timeline[12]">E41 · Review</a><a href="#execution_11-E42" title="turns[2].timeline[13]">E42 · Reply</a></td></tr><tr id="execution_11-E42" class="rank0"><th><small>E42</small>Reply</th><td><pre>{
+  &quot;messages&quot;: [
+    &quot;Email is your saved delivery-update preference.&quot;
+  ]
+}</pre><code>turns[2].timeline[13]</code></td><td></td><td></td><td></td></tr></tbody></table></div></details></main>
+<script>
+const cards=[...document.querySelectorAll('.case')], select=document.querySelector('select');
+const buttons=[...document.querySelectorAll('button')];
+for(const card of cards){
+ const title=card.querySelector('summary');
+ select.add(new Option(title.firstChild.textContent+' · '+title.childNodes[1].textContent,card.id));
+}
+function filter(mode){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+ for(const c of cards){
+   c.hidden=mode===2?c.id!==select.value:mode===1&&c.dataset.failed!=='1';
+   c.open=!c.hidden&&mode!==0;
+ }
+}
+buttons.forEach((b,i)=>b.onclick=()=>{select.value='';filter(i)});
+select.onchange=()=>filter(select.value?2:0);
+function reveal(){
+ const target=document.getElementById(location.hash.slice(1));
+ if(!target)return;
+ const card=target.closest('.case');
+ if(!card)return;
+ if(card.hidden){select.value=card.id;filter(2)}
+ card.open=true;
+ target.scrollIntoView({block:'center'});
+}
+window.addEventListener('hashchange',reveal);
+reveal();
+</script></html>

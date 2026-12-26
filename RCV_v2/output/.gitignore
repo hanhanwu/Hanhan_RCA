@@ -3,3 +3,4 @@
 !/step2_failure_detection/*/
 /step2_failure_detection/*/*
 !/step2_failure_detection/*/report.html
+/step3_fault_localization/*/*.json

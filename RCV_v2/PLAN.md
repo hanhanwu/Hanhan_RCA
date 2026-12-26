@@ -72,19 +72,47 @@ The judge marked policy compliance **No Need** on 16 turns because no policy dec
 
 </details>
 
-### Step 3 — Localize the suspected fault
+### Step 3 — Localize suspected faults
 
-Compare the failed trace with the expected behavior and similar successful traces. Ask the RCA agent to investigate these questions.
+Compare the actual final response with the **expected final outcome**, the only ground truth available to the localizer. Investigate every mismatch, including failures Step 2 missed. Use the recorded request, conversation history and execution events. Keep the Step 2 report, scenario names, injected causes, evidence hints and intermediate ground truth labels hidden until scoring.
 
-- Where did execution first diverge from expected behavior?
-- Which component produced the incorrect result?
-- Which upstream inputs or decisions influenced that component?
-- What other explanations fit the evidence?
-- Which experiment would distinguish those explanations?
+For the current 11 scenarios, evaluate the **9 incorrect final outcomes** together. Use 01 as a healthy control and evaluate 09 separately because review corrected the draft before delivery.
 
-Rank **up to three suspected fault locations**. For each, cite the supporting trace events and propose a test. The first visible error may originate further upstream, involve multiple components, or depend on information missing from the trace.
+[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-26T04-51-19.368218Z/report.html)
 
-🌟 **Fault localization** — Compare LLM analysis, trace comparison, statistical fault localization, and learning-to-rank by how often each places the true fault in the top three.
+**Model 1 · LLM analysis** uses one independent call per failed execution. Each ranked suspect links a workflow event to the model’s reason and supporting evidence. Preserve turn boundaries and distinguish stored, retrieved and exposed memory. Leave matched outcomes unranked.
+
+Step 4 tests the hypotheses. Defer quantitative scoring until we compare LLM analysis, trace comparison, statistical fault localization and learning-to-rank.
+
+<details>
+<summary>Suggested modeling details and evaluation</summary>
+
+#### 1. LLM analysis
+
+Start with a single pass. Ask the model to trace the incorrect answer backward through the draft, model inputs, tool calls and upstream records. Separate observed discrepancies from hypotheses. For example, a retrieved document quoting $8.95 explains where the fee entered the trace. Distinguishing an outdated source from incorrect document selection requires a separate test.
+
+#### 2. Trace comparison
+
+Match successful controls by task, target entity and relevant starting state. Align events by turn, operation and tool call. Ignore incidental differences such as timestamps and generated IDs. Rank the earliest meaningful divergence that explains the outcome above downstream copies of the same error. If no comparable successful trace exists, record the missing control and abstain.
+
+#### 3. Statistical fault localization
+
+Start with **Ochiai**. For each observable anomaly, let `F` be the total number of failed executions, `f` the failed executions exhibiting it and `p` the successful executions exhibiting it. Score the anomaly as `f / sqrt(F × (f + p))` when the denominator is positive. Count each execution once per anomaly.
+
+Use features such as a mismatched order ID, a stale memory version or a missing tool payload. Estimate scores on a separate reference set and rank candidate events by the highest score among their observed anomalies. Treat results as exploratory until there are enough varied successes and failures.
+
+#### 4. Learning-to-rank
+
+Train **LambdaMART with LightGBM** once enough independently labeled executions exist. Group candidate rows by execution. Use features such as the first meaningful divergence, input/output contradictions and out-of-fold Ochiai scores. Use historical fault origins as training labels only. Hold out entire scenario families and keep related variants together to prevent leakage.
+
+#### Evaluation
+
+- Start with LLM analysis and trace comparison. Add matched successful controls and varied failures before comparing all four methods.
+- Define acceptable fault locations before scoring. Distinguish stages within a component, such as retrieving an old memory version versus exposing the wrong value after a correct read.
+- Report top-3 accuracy over all failed executions, counting abstentions as misses. Also report top-1 accuracy, mean reciprocal rank, coverage, latency and cost. Give unranked origins a reciprocal rank of zero.
+- Report false alarms on healthy controls and localization of recovered errors separately.
+
+</details>
 
 ### Step 4 — Iteratively experiment
 
