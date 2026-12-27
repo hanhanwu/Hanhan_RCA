@@ -22,8 +22,8 @@ def audit(path, model, key):
 if __name__ == "__main__":
     model, key = judge.settings()
     out = Path(sys.argv[1])
-    records = [p.with_name("execution.json") for pattern in ("execution_*/*/workflow.json",
-                                                            "execution_*/attempt_*/regression/workflow.json")
-               for p in out.glob(pattern)]
+    records = [p.with_name("execution.json") for p in out.glob("execution_*/**/workflow.json")
+               if p.parent.name in ("original", "regression", "prevention_check")
+               or p.parent.name.startswith("attempt_")]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda f: audit(f, model, key), records))

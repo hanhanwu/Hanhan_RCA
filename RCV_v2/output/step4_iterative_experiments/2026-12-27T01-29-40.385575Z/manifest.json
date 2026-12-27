@@ -36,5 +36,19 @@
     ]
   },
   "attempts": 27,
-  "passed_scenarios": 9
+  "passed_scenarios": 9,
+  "completed_iterations": {
+    "execution_01": 1,
+    "execution_02": 1,
+    "execution_03": 1,
+    "execution_04": 1,
+    "execution_05": 1,
+    "execution_06": 1,
+    "execution_07": 1,
+    "execution_08": 1,
+    "execution_09": 1,
+    "execution_10": 1,
+    "execution_11": 1
+  },
+  "next_iterations": {}
 }

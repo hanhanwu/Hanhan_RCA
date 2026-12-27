@@ -138,6 +138,12 @@ Train **LambdaMART with LightGBM** once enough independently labeled executions 
 
 [Open the Step 4 comparison report](output/step4_iterative_experiments/2026-12-27T01-29-40.385575Z/report.html)
 
+**Iteration decision.** When any attempt passes all workflow and applicable control checks, DeepInfra summarizes the observed root cause and successful action in two bullets following the original passing LLM proposal. Expand Reason to see the proposal’s justification when available. A correct final answer alone is insufficient. Controls without ranked attempts skip this decision.
+
+If all three fail, Step 3 model 1 ranks three locations using the original workflow, previous rankings and evidence from every attempt across iterations. Evidence IDs such as `I1A2:E3` refer to iteration 1, attempt 2, event 3. A location may recur with a different operation. If fewer than three eligible locations remain, the report explains why ranking stopped.
+
+The report saves the ranking in `iteration_02/localization.json` for the next round and preserves earlier attempts. Start the next round explicitly using the commands in [the experiment module](retail-store/rca/experiments/__init__.py). Only localization receives the expected reply. Correction proposals exclude it and the ranking explanations.
+
 **Iteration 1 results.** DeepInfra selected one bounded operation per ranked suspect. Each of the nine failing scenarios had a passing correction. Of 27 independent attempts, 19 produced the expected reply and 9 passed the full workflow checks. All 19 healthy-control replays passed. The passing change targeted the first-ranked suspect in eight scenarios and the second-ranked timeout in Scenario 06.
 
 Scenario 02 illustrates the difference. Attempt 1 selected v2 before generation and passed. Attempt 2 corrected the model input and returned the same $6.95 fee, but the original retrieval still selected v1. It failed the workflow check. A separate replay of Scenario 09 with the draft correction from 08 prevented the rejected draft. It is excluded from the ranked attempt counts.

@@ -1,7 +1,7 @@
 """Replay each correction in a fresh fixture process, including all preceding turns."""
 import json
 import re
-import sys
+import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -12,6 +12,7 @@ from ..run import append_trace, collect, write
 from ..detection.run import OUTPUT
 from ..localize import prepare
 from .actions import operation
+from .decision import directory, iteration_source
 
 
 def read(path):
@@ -56,22 +57,27 @@ def capture(job):
     print(folder.parent.name, folder.name, workflow["actual"], flush=True)
 
 
-def jobs(out, regression=False):
+def jobs(out, regression=False, iteration=1):
     meta = read(out / "manifest.json")
     if meta.get("protocol") != "versioned-evidence-v3":
         raise ValueError("Start a new experiment with the current protocol")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     for f in sorted(src.glob("execution_*.json")):
         n = int(f.stem[-2:])
-        data = read(f)
-        if not regression:
+        root = out / f.stem
+        data = iteration_source(root, read(f), iteration)
+        if data is None:
+            continue
+        if not regression and iteration == 1:
             yield out / f.stem / "original", n, None, 0
         for s in data["suspects"]:
-            path = out / f.stem / f'attempt_{s["rank"]}'
+            path = directory(root, iteration) / f'attempt_{s["rank"]}'
             correction = read(path / "correction.json")
             event = data["events"][s["location"]]
             if correction["location"] != s["location"] or correction["stage"] != event["stage"]:
                 raise ValueError("Correction target differs from the ranked event")
+            if iteration > 1 and correction["source"] not in data["candidates"][s["location"]]:
+                raise ValueError("Repeated or unavailable operation")
             target = int(re.search(r"turns\[(\d+)\]", event["path"])[1])
             if regression:
                 if read(path / "workflow.json")["actual"] != data["expected"]:
@@ -99,9 +105,16 @@ def prevention_check(out):
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]).resolve()
-    if "--prevention-check" in sys.argv:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--iteration", type=int, default=1)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--regression", action="store_true")
+    mode.add_argument("--prevention-check", action="store_true")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    if args.prevention_check:
         prevention_check(out)
     else:
         with ProcessPoolExecutor(3) as pool:
-            list(pool.map(capture, jobs(out, "--regression" in sys.argv)))
+            list(pool.map(capture, jobs(out, args.regression, args.iteration)))

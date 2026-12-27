@@ -8,6 +8,7 @@ from pathlib import Path
 from .actions import ACTIONS
 from .capture import OUTPUT, read, write
 from .evaluate import evaluate, turn_index
+from .decision import decide, directory, iteration_source
 
 TEMPLATE = r"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,7 +23,13 @@ button,select{font:inherit;color:inherit;border:1px solid #bfd1c9;background:whi
 details{margin:12px 0;background:white;border:1px solid #d6e2db;border-radius:12px;overflow:hidden}
 summary{cursor:pointer;padding:18px;font-size:17px}summary small{margin-right:8px}
 summary span{float:right;background:#edf4f0;border-radius:12px;padding:3px 10px;font-size:13px}
-details p{padding:0 18px}.scroll{overflow:auto;max-height:76vh}
+details p{padding:0 18px}
+.resolution,.ranking{margin:0 18px 16px;border-radius:8px;padding:12px 18px 12px 36px;background:#edf7f1}
+.resolution details{background:transparent;border:0;margin:3px 0}
+.resolution summary{padding:0;color:#14563e;font-size:14px}
+.resolution details div{padding:4px 0 0 16px}
+.resolution li+li,.ranking li+li{margin-top:6px}.resolution b{color:#14563e}
+.ranking{background:#fff5dd}.ranking small{display:block}h3{margin:12px 18px;font-size:15px}.scroll{overflow:auto;max-height:76vh}
 table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;min-width:1050px;font-size:14px}
 th,td{text-align:left;vertical-align:top;padding:12px;border-right:1px solid #e2ebe5;border-bottom:1px solid #e2ebe5;overflow-wrap:anywhere}
 thead th{background:#193e34;color:white;position:sticky;top:0;z-index:2}
@@ -36,7 +43,7 @@ pre{white-space:pre-wrap;font:12px/1.55 ui-monospace,monospace;margin:0}
 nav span{padding:4px 9px;border-radius:6px;font-weight:600}
 @media(max-width:760px){summary span{float:none;display:block;width:fit-content;margin-top:8px}}
 </style>
-<header>Retail support · Step 04 <span>Iteration 01 · Step 3 Model 1</span></header>
+<header>Retail support · Step 04 <span>Step 3 Model 1 · {{iteration}}</span></header>
 <h1>Correction experiments</h1>
 <p>Each attempt starts from a fresh replay with the original fault enabled. Only observable data can inform the correction. A pass requires a clean workflow, the expected answer and a passing healthy control.
 Event IDs refer to Step 3. Empty initial memory can differ from the earlier shared session. A dash indicates an unavailable step or attempt. Record links require the local run folder.</p>
@@ -44,7 +51,7 @@ Event IDs refer to Step 3. Empty initial memory can differ from the earlier shar
 <button type="button">Expand all</button><span class="bad">Error or failure</span><b>Corrective action</b></nav>
 <main>{{cards}}</main>
 <script>
-const cards = [...document.querySelectorAll('details')], menu = document.querySelector('select'), button = document.querySelector('button');
+const cards = [...document.querySelectorAll('main > details')], menu = document.querySelector('select'), button = document.querySelector('button');
 for(const card of cards) menu.add(new Option('Scenario '+card.id.slice(-2),card.id));
 menu.onchange=()=>{for(const c of cards){c.hidden=!!menu.value && c.id!==menu.value;c.open=!!menu.value&&!c.hidden}
 button.hidden=!!menu.value;button.textContent='Expand all'};
@@ -145,14 +152,86 @@ def cell(col, key):
     return f'<td class="{classes}">{label}{error}<pre>{escape(text)}</pre></td>'
 
 
+def proposal_html(fix):
+    action = fix["proposal"]
+    reason = fix.get("reason")
+    # Earlier proposals contain the rationale within the action sentence.
+    if "reason" not in fix:
+        for marker in ("—", ", since ", " to confirm ", " so the model receives ", ", which states ", ", so "):
+            if marker not in action:
+                continue
+            before, _, after = action.partition(marker)
+            if marker == "—":
+                reason, end, suffix = after.partition("—")
+                if not end:
+                    reason = None
+                    continue
+                action = before + suffix
+            elif marker == ", so ":
+                reason, action = before, after
+            else:
+                action, reason = before, marker.lstrip(", ") + after
+            break
+    html = escape(action)
+    if reason:
+        html += ('<details><summary>Reason</summary>'
+                 f'<div>{escape(reason)}</div></details>')
+    return html
+
+
+def outcome(decision, wins, source, number, folder):
+    if wins:
+        label = ("Attempt " if len(wins) == 1 else "Attempts ") + " and ".join(wins) + " passed"
+        proposals = []
+        for rank in wins:
+            fix = read(folder / f"attempt_{rank}" / "correction.json")
+            prefix = f"Attempt {rank} · " if len(wins) > 1 else ""
+            proposals.append(prefix + proposal_html(fix))
+        return label, ('<ul class="resolution">'
+                       f'<li><b>Original LLM proposal</b> — {"<br>".join(proposals)}</li>'
+                       f'<li><b>Root cause</b> — {escape(decision["root_cause"])}</li>'
+                       f'<li><b>Solution</b> — {escape(decision["solution"])}</li></ul>')
+    if not decision:
+        return ("No pass" if source["suspects"] else "Control"), ""
+    if decision.get("status") == "exhausted":
+        return "No pass", "<p>Fewer than three locations have untried operations.</p>"
+    rows = []
+    for item in decision["suspects"]:
+        eid = item["location"]
+        event = source["events"][eid]
+        title = f'Turn {turn_index(event)+1} · {eid} · {event["stage"]}'
+        rows.append(f'<li><b>{escape(title)}</b> — {escape(item["reason"])}'
+                    f'<small>Evidence · {escape(", ".join(item["evidence"]))}</small></li>')
+    return f"Iteration {number+1} ready", (
+        f'<h3>Next three locations · Iteration {number+1}</h3><ol class="ranking">'
+        + "".join(rows) + "</ol>")
+
+
 def card(out, f):
-    source = read(f)
+    original = read(f)
     n = int(f.stem[-2:])
     root = out / f.stem
-    cols = [column(root / "original", n, source)]
-    cols.extend(column(root / f'attempt_{s["rank"]}', n, source) for s in source["suspects"])
-    wins = [str(i) for i, c in enumerate(cols) if i and c[3]["passed"]]
-    status = ("Passed · " + ", ".join(wins) if wins else "No pass") if source["suspects"] else "Control"
+    baseline = column(root / "original", n, original)
+    number = 1
+    tables = []
+    while True:
+        source = iteration_source(root, original, number)
+        folder = directory(root, number)
+        cols = [baseline] + [column(folder / f'attempt_{s["rank"]}', n, source)
+                             for s in source["suspects"]]
+        wins = [str(i) for i, col in enumerate(cols) if i and col[3]["passed"]]
+        decision = decide(root, original, number)
+        status, summary = outcome(decision, wins, source, number, folder)
+        tables.append(table(out, f, source, cols))
+        if wins or not decision or not decision["suspects"]:
+            break
+        pending = directory(root, number + 1)
+        if not all((pending / f"attempt_{rank}" / "detection.json").exists() for rank in (1, 2, 3)):
+            break
+        number += 1
+    if number > 1:
+        status = f"Iteration {number} · {status}"
+        tables = [f"<h3>Iteration {i}</h3>{t}" for i, t in enumerate(tables, 1)]
     extra = ""
     check = root / "prevention_check"
     if (check / "workflow.json").exists():
@@ -160,16 +239,21 @@ def card(out, f):
         extra = (f'<p>Separate prevention check · {verdict}. Replayed the draft correction from Scenario 08. '
                  f'<a href="{f.stem}/prevention_check/audit.json">Audit</a> · '
                  f'<a href="{f.stem}/prevention_check/detection.json">Checks</a></p>')
+    parts = [f'<details id="{f.stem}" {"open" if n == 2 else ""}><summary><small>{n:02}</small> '
+             f'{escape(original["requests"][-1])}<span>{status}</span></summary>', summary,
+             f'<p>Expected final answer · {escape(original["expected"])}</p>', extra,
+             *reversed(tables), '</details>']
+    return "".join(parts), wins, number, bool(decision and decision.get("suspects"))
+
+
+def table(out, f, source, cols):
     cols += [None] * (4-len(cols))
     source_rows = align(source["events"])
     order = list(source_rows)
     for col in cols:
         if col:
             merge(order, col[0])
-    parts = [f'<details id="{f.stem}" {"open" if n == 2 else ""}><summary><small>{n:02}</small> '
-             f'{escape(source["requests"][-1])}<span>{status}</span></summary>',
-             f'<p>Expected final answer · {escape(source["expected"])}</p>{extra}<div class="scroll"><table>',
-             '<thead><tr><th>Workflow</th>']
+    parts = ['<div class="scroll"><table><thead><tr><th>Workflow</th>']
     for i, col in enumerate(cols):
         title = f"Attempt {i}" if i else "Original execution"
         if not col:
@@ -198,8 +282,8 @@ def card(out, f):
         eid, event = source_rows.get(key, ("", {"stage": key[1]}))
         parts.append(f'<tr><th><small>{eid}</small>{escape(event["stage"])}</th>' +
                      "".join(cell(c, key) for c in cols) + '</tr>')
-    parts.append('</tbody></table></div></details>')
-    return "".join(parts), wins
+    parts.append('</tbody></table></div>')
+    return "".join(parts)
 
 
 def build(out):
@@ -208,14 +292,19 @@ def build(out):
         raise ValueError("Legacy results must be replayed before evaluation")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     cards = []
-    meta["passed_attempts"] = {}
+    meta.update(passed_attempts={}, completed_iterations={}, next_iterations={})
     for f in sorted(src.glob("execution_*.json")):
-        markup, wins = card(out, f)
+        markup, wins, number, pending = card(out, f)
+        meta["completed_iterations"][f.stem] = number
+        if pending:
+            meta["next_iterations"][f.stem] = number + 1
         cards.append(markup)
         meta["passed_attempts"][f.stem] = wins
-    meta["attempts"] = len(list(out.glob("execution_*/attempt_*/result.json")))
+    meta["attempts"] = len(list(out.glob("execution_*/**/attempt_*/result.json")))
     meta["passed_scenarios"] = sum(bool(ranks) for ranks in meta["passed_attempts"].values())
-    html = TEMPLATE.replace("{{cards}}", "".join(cards))
+    latest = max(meta["completed_iterations"].values())
+    title = "Iteration 01" if latest == 1 else f"Iterations 1–{latest}"
+    html = TEMPLATE.replace("{{iteration}}", title).replace("{{cards}}", "".join(cards))
     (out / "report.html").write_text(html)
     meta["complete"] = True
     write(out / "manifest.json", meta)

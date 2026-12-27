@@ -19,7 +19,10 @@ def check_replay(folder):
         if audit["fault_events"]:
             raise ValueError("Unexpected injection in healthy control")
         return
-    original = read(folder.parent / "original" / "audit.json")
+    root = folder.parent
+    if root.name.startswith("iteration_"):
+        root = root.parent
+    original = read(root / "original" / "audit.json")
     faults = set(original["fault_events"])
     if not faults or set(audit["fault_events"]) != faults:
         raise ValueError(f"Injection did not reproduce: {folder}")

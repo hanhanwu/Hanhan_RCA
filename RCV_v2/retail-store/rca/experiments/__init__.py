@@ -10,6 +10,15 @@ as RUN. Reusing RUN resumes completed captures and detector calls.
     python -m rca.experiments.audit RUN
     python -m rca.experiments.report RUN
 
+The report command uses DeepInfra for uncached summaries and follow-up rankings.
+When the report lists a pending iteration, run it explicitly in the same directory.
+
+    python -m rca.experiments.propose RUN --iteration 2
+    python -m rca.experiments.capture RUN --iteration 2
+    python -m rca.experiments.capture RUN --iteration 2 --regression
+    python -m rca.experiments.audit RUN
+    python -m rca.experiments.report RUN
+
 The local fixture owns fault injection. The adapter gives the bounded operations
 post-injection observations, customer-scoped orders and acknowledged writes.
 DeepInfra selects the operation and provides a rationale. Only the stage and
