@@ -5,6 +5,7 @@ from typing import get_args
 
 from dotenv import dotenv_values
 
+from ..model_input import messages_for
 from .schema import Judgment, Verdicts
 
 VERSION = "5"
@@ -94,8 +95,7 @@ def judge(turns, model, key, usage):
     from litellm import completion
 
     data = evidence(turns)
-    messages = [{"role": "system", "content": PROMPT},
-                {"role": "user", "content": json.dumps(data)}]
+    messages = messages_for(PROMPT, data)
     for attempt in range(3):
         response = completion(model=model, api_key=key, temperature=0, messages=messages,
                               response_format={"type": "json_object"}, timeout=120,

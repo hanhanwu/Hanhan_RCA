@@ -233,4 +233,4 @@ def test_policy_candidates_do_not_supply_the_unselected_price_to_generator():
                                expected="hidden rate"), "E1")
     assert "hidden rate" not in json.dumps(request)
     assert "v2" in json.dumps(request)
-    assert "latest_policy" in request["choices"]
+    assert "choices" not in request and "latest_policy" not in json.dumps(request)

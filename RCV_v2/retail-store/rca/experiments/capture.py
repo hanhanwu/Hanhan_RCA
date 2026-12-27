@@ -12,6 +12,7 @@ from ..run import append_trace, collect, write
 from ..detection.run import OUTPUT
 from ..localize import prepare
 from .actions import operation
+from .translate import translate
 from .decision import directory, iteration_source
 
 
@@ -33,7 +34,7 @@ def capture(job):
         work = Path(directory)
         mode = work / "scenario"
         mode.write_text(case.name)
-        spec = operation(correction["stage"], correction["source"]) if correction else {}
+        spec = operation(correction["stage"], correction["source"]) if correction and correction["source"] else {}
         write(mode.with_suffix(".json"), spec)
         with capture_server(folder, work, fixture_mode=mode) as (client, log):
             session = None
@@ -59,7 +60,7 @@ def capture(job):
 
 def jobs(out, regression=False, iteration=1):
     meta = read(out / "manifest.json")
-    if meta.get("protocol") != "versioned-evidence-v3":
+    if meta.get("protocol") != "independent-v4":
         raise ValueError("Start a new experiment with the current protocol")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     for f in sorted(src.glob("execution_*.json")):
@@ -72,12 +73,22 @@ def jobs(out, regression=False, iteration=1):
             yield out / f.stem / "original", n, None, 0
         for s in data["suspects"]:
             path = directory(root, iteration) / f'attempt_{s["rank"]}'
-            correction = read(path / "correction.json")
+            correction = read(path / "proposal.json")
             event = data["events"][s["location"]]
             if correction["location"] != s["location"] or correction["stage"] != event["stage"]:
                 raise ValueError("Correction target differs from the ranked event")
-            if iteration > 1 and correction["source"] not in data["candidates"][s["location"]]:
-                raise ValueError("Repeated or unavailable operation")
+            source = translate(correction["stage"], correction["proposal"])
+            for i in range(1, iteration):
+                for old in directory(root, i).glob("attempt_*/correction.json"):
+                    prior = read(old)
+                    if (prior["source"] == source and prior["stage"] == event["stage"] and
+                            data["events"][prior["location"]]["path"].split(".")[0] == event["path"].split(".")[0]):
+                        source = None
+            correction["source"] = source
+            saved = path / "correction.json"
+            if saved.exists() and read(saved) != correction:
+                raise ValueError("Cannot change a recorded intervention")
+            write(saved, correction)
             target = int(re.search(r"turns\[(\d+)\]", event["path"])[1])
             if regression:
                 if read(path / "workflow.json")["actual"] != data["expected"]:
@@ -94,7 +105,7 @@ def prevention_check(out):
     target = by_name["review_recovery"]
     for path in sorted(source.glob("attempt_*/correction.json")):
         fix = read(path)
-        if fix["stage"] == "Draft":
+        if fix["stage"] == "Draft" and fix["source"]:
             folder = out / f"execution_{target:02}" / "prevention_check"
             folder.mkdir(parents=True, exist_ok=True)
             spec = operation(fix["stage"], fix["source"])

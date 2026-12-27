@@ -21,7 +21,9 @@ When the report lists a pending iteration, run it explicitly in the same directo
 
 The local fixture owns fault injection. The adapter gives the bounded operations
 post-injection observations, customer-scoped orders and acknowledged writes.
-DeepInfra selects the operation and provides a rationale. Only the stage and
+DeepInfra proposes an action and justification without an operation menu.
+The private adapter maps supported proposals to fixed operations. Unsupported
+or repeated changes replay unchanged and count as failed. Only the stage and
 operation name reach the replay. Fault markers and expected replies belong to
 evaluation and are never supplied to the operations.
 """

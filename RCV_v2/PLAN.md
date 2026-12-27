@@ -94,11 +94,11 @@ Scenario 02 failed policy compliance because a newer version was available. The 
 
 ### Step 3 — Localize suspected faults
 
-Compare the actual final response with the **expected final outcome**, the only ground truth available to the localizer. Investigate every mismatch, including failures Step 2 missed. Use the recorded request, conversation history and execution events. Keep the Step 2 report, scenario names, injected causes, evidence hints and intermediate ground truth labels hidden until scoring.
+Compare the actual final response with the **expected final outcome**, the only ground truth available to the localizer. Investigate every mismatch, including failures Step 2 missed. Use the recorded request, conversation history, execution events and failed or unverifiable Step 2 checks. Keep the annotated Step 2 report, scenario names, injected causes, fixture evidence hints and intermediate ground truth labels hidden until scoring.
 
 For the current 11 scenarios, evaluate the **9 incorrect final outcomes** together. Use 01 as a healthy control and evaluate 09 separately because review corrected the draft before delivery.
 
-[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-27T01-28-48.878515Z/report.html)
+[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-27T03-16-15.076114Z/report.html)
 
 ✅ **Model 1 · LLM analysis** uses one independent call per failed execution. Each ranked suspect links a workflow event to the model’s reason and supporting evidence. Preserve turn boundaries and distinguish stored, retrieved and exposed memory. Leave matched outcomes unranked.
 
@@ -136,15 +136,26 @@ Train **LambdaMART with LightGBM** once enough independently labeled executions 
 
 ### Step 4 — Iteratively experiment
 
-[Open the Step 4 comparison report](output/step4_iterative_experiments/2026-12-27T01-29-40.385575Z/report.html)
+[Open the Step 4 comparison report](output/step4_iterative_experiments/2026-12-27T03-16-45.988022Z/report.html)
+
+**Independent proposals.** Each model sees observations and detector findings. Only Step 3 also sees the expected final reply. For each ranked location the proposer receives the workflow, target event, supporting event IDs and any earlier replay evidence. Free-text ranking explanations stay out of proposal inputs because they can quote the expected reply. The model supplies one action and a reason without a menu of solutions. No model receives private functions, operation identifiers, implementation code or access to the fixture. Retail tool names are replaced with plain-language descriptions in outbound messages.
+
+**Private execution.** Save the proposal before translation. A local rule-based adapter interprets the action at its target stage. It can apply only supported changes using post-injection observations. Model text never executes. An unsupported or repeated change gets an unchanged replay and a failed result. Inspect the proposal, applied action and audit separately. A translation can capture only part of a proposal, and an unsupported proposal may still be a good idea. Measure proposal quality separately from execution coverage.
 
 **Iteration decision.** When any attempt passes all workflow and applicable control checks, DeepInfra summarizes the observed root cause and successful action in two bullets following the original passing LLM proposal. Expand Reason to see the proposal’s justification when available. A correct final answer alone is insufficient. Controls without ranked attempts skip this decision.
 
-If all three fail, Step 3 model 1 ranks three locations using the original workflow, previous rankings and evidence from every attempt across iterations. Evidence IDs such as `I1A2:E3` refer to iteration 1, attempt 2, event 3. A location may recur with a different operation. If fewer than three eligible locations remain, the report explains why ranking stopped.
+If all three fail, Step 3 model 1 ranks three locations using the original workflow, previous rankings and evidence from every attempt across iterations. Evidence IDs such as `I1A2:E3` refer to iteration 1, attempt 2, event 3. The model can revisit a location with a new hypothesis. Candidate IDs come from observed workflow events, independently of what the executor supports. The adapter blocks repeated operations at the same stage and turn.
 
 The report saves the ranking in `iteration_02/localization.json` for the next round and preserves earlier attempts. Start the next round explicitly using the commands in [the experiment module](retail-store/rca/experiments/__init__.py). Only localization receives the expected reply. Correction proposals exclude it and the ranking explanations.
 
-**Iteration 1 results.** DeepInfra selected one bounded operation per ranked suspect. Each of the nine failing scenarios had a passing correction. Of 27 independent attempts, 19 produced the expected reply and 9 passed the full workflow checks. All 19 healthy-control replays passed. The passing change targeted the first-ranked suspect in eight scenarios and the second-ranked timeout in Scenario 06.
+**Iteration 1 results.** The independent run resolved 7 of 9 failing scenarios. Step 3 ranked three locations per failure except Scenario 08, where it supported two. The adapter executed 20 of 26 proposals. Six unsupported proposals replayed unchanged. Eighteen attempts produced the correct final reply and passed their healthy controls. Seven passed the full workflow, each at the first ranked location.
+
+| Experiment | Proposals | Correct replies | Full passes | Scenarios resolved |
+|---|---:|---:|---:|---:|
+| Earlier predefined choices | 27 | 19 | 9 | 9 of 9 |
+| Independent proposals | 26 | 18 | 7 | 7 of 9 |
+
+The runs differ in detector evidence, rankings and proposal generation, so the comparison cannot isolate the effect of removing choices. Scenarios 06 and 07 have new rankings ready for iteration 2. In 06 a fallback could produce a correct reply while leaving a timeout in the workflow. In 07 the proposed transfer of the successful result into the empty model input was unsupported. Downstream attempts still received an empty payload.
 
 Scenario 02 illustrates the difference. Attempt 1 selected v2 before generation and passed. Attempt 2 corrected the model input and returned the same $6.95 fee, but the original retrieval still selected v1. It failed the workflow check. A separate replay of Scenario 09 with the draft correction from 08 prevented the rejected draft. It is excluded from the ranked attempt counts.
 
@@ -207,6 +218,12 @@ Keep the final report short. For example, an investigation of an incorrect order
 > **Remaining risks** — Requests without an order ID still need testing.
 
 ## Next Iterations
+
+### Top priority — Verify execution of every permissible Step 4 proposal
+
+- [ ] Replay the same 26 proposals and target 100% verified execution coverage. Start with the six unsupported proposals, including Scenario 03, Attempt 3. The translator missed the memory correction because “acknowledged” appeared only in the rationale.
+- [ ] Compare improvements to the deterministic translator with sandboxed LLM-generated corrections and bounded implementation retries. Before adding another agent, assess whether it changes the proposed solution, introduces new errors, weakens isolation or makes results harder to reproduce. Keep application code, predefined corrections, fault injections and ground truth private.
+- [ ] Verify that each correction ran at the intended stage and matched the original proposal. Record its inputs, outputs and retries. Report **Execution blocked** separately from **Executed and failed**. Measure execution coverage separately from workflow success.
 
 <details>
 <summary>Expand to review priorities for future iterations</summary>

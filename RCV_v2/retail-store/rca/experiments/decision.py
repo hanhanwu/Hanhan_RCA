@@ -5,6 +5,7 @@ import json
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import localize
+from ..model_input import messages_for
 from ..detection import judge
 from ..evidence import check_evidence
 from ..run import write
@@ -16,9 +17,8 @@ root_cause and solution. Each is at most 35 words, without headings,
 markdown or bullet markers. Describe the earliest supported discrepancy, including relevant
 values. For solution, use two short sentences. First state the reusable action as a direct
 instruction. Then state the observed outcome in the past tense. Do not join them with "which".
-Use only the sources used by the actual operation. An empty payload reconstructed from
-open orders does not use the missing payload as a source. Do not assume extra inputs.
-Explicitly identify the data source, validation rule or setting in the winning correction.action.
+Use the actual before and after observations to verify the winning proposal. Identify the
+observed data source, validation rule or setting. Do not assume any extra inputs.
 Simply restating the changed answer is insufficient. Use natural English, e.g. "delivery on Thursday".
 Avoid generic phrases like "the passing operation" and "the reply then stated".
 Use the audit operations over proposal wording. Do not imply production verification,
@@ -58,8 +58,10 @@ def observations(folder):
                 passed=result["passed"])
     if (folder / "correction.json").exists():
         fix = read(folder / "correction.json")
-        data.update(correction={k: fix[k] for k in ("location", "stage", "source", "action", "proposal")},
-                    operations=read(folder / "audit.json")["operations"],
+        data.update(correction={k: fix[k] for k in ("location", "stage", "reason", "proposal")},
+                    applied=bool(fix["source"]),
+                    operations=[dict(before=row["before"], after=row["after"])
+                                for row in read(folder / "audit.json")["operations"]],
                     regression=result.get("regression"))
         if "regression" in result and not result["regression"]:
             data["failed_control"] = observations(folder / "regression")
@@ -73,8 +75,7 @@ def summarize(data, model, key):
     for attempt in range(3):
         result = completion(model=model, api_key=key, temperature=0, timeout=120, num_retries=1,
                             response_format={"type": "json_object"},
-                            messages=[dict(role="system", content=SUMMARY),
-                                      dict(role="user", content=json.dumps(data, ensure_ascii=False))])
+                            messages=messages_for(SUMMARY, data))
         try:
             return Resolution.model_validate_json(result.choices[0].message.content or "").model_dump()
         except ValueError:
@@ -129,9 +130,10 @@ def decide(root, source, number=1):
         digest = fingerprint([SUMMARY, data])
     elif len(current) == 3:
         # Only Step 3 receives the expected final answer and old localization reasons.
-        from .propose import remaining_choices
+        # Candidate IDs come only from the timeline. Never reveal adapter capabilities.
+        locations = [eid for eid, event in source["events"].items() if event["stage"] != "Request"]
         data.update(rankings=rankings, events=source["events"], expected=source["expected"],
-                    candidates=remaining_choices(source, data["attempts"]))
+                    candidates=locations)
         path = directory(root, number + 1) / "localization.json"
         digest = fingerprint([localize.REVISIT, data])
     else:

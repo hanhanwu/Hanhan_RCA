@@ -35,6 +35,9 @@ th,td{text-align:left;vertical-align:top;padding:12px;border-right:1px solid #e2
 thead th{background:#193e34;color:white;position:sticky;top:0;z-index:2}
 th:first-child{width:14%;position:sticky;left:0;background:#eaf5ff;color:#183f60}
 thead th:first-child{z-index:3;background:#d5ebff}tbody th[colspan]{background:#e5efe9;color:#183c30}
+thead details{color:#193e34;font-weight:400;padding:0 10px 8px;margin:6px 0}
+thead details summary{font-size:13px;padding:8px 0 0}
+thead details p{padding:0;margin:8px 0 0}
 th small{display:block;margin:4px 0;font-weight:400}thead small,thead a{color:#d0ebe0;font-size:12px}
 pre{white-space:pre-wrap;font:12px/1.55 ui-monospace,monospace;margin:0}
 .bad{background:#ffe6e9;color:#83172a}strong,.action{display:block;margin-bottom:8px;font-size:13px}
@@ -45,7 +48,8 @@ nav span{padding:4px 9px;border-radius:6px;font-weight:600}
 </style>
 <header>Retail support · Step 04 <span>Step 3 Model 1 · {{iteration}}</span></header>
 <h1>Correction experiments</h1>
-<p>Each attempt starts from a fresh replay with the original fault enabled. Only observable data can inform the correction. A pass requires a clean workflow, the expected answer and a passing healthy control.
+<p><b>{{totals}}</b></p>
+<p>Proposals are generated independently from observations. Unsupported or repeated proposals count as failures and replay unchanged. Each attempt starts from a fresh replay with the original fault enabled. Only observable data can inform the correction. A pass requires a clean workflow, the expected answer and a passing healthy control.
 Event IDs refer to Step 3. Empty initial memory can differ from the earlier shared session. A dash indicates an unavailable step or attempt. Record links require the local run folder.</p>
 <nav><select aria-label="Scenario"><option value="">All scenarios</option></select>
 <button type="button">Expand all</button><span class="bad">Error or failure</span><b>Corrective action</b></nav>
@@ -62,6 +66,8 @@ button.onclick=()=>{const open=cards.some(c=>!c.open);for(const c of cards)c.ope
 
 def action_description(fix, audit):
     source = fix["source"]
+    if source is None:
+        return "Unsupported or repeated proposal · unchanged replay"
     action = ACTIONS[source]
     first = audit["operations"][0]
     before, after = first["before"], first["after"]
@@ -142,10 +148,11 @@ def cell(col, key):
     rows, target, action, result, _ = col
     eid, event = rows[key]
     errors = result["errors"].get(eid, [])
-    classes = ("bad " if errors else "") + ("change" if key == target else "")
+    applied = key == target and not result.get("unsupported")
+    classes = ("bad " if errors else "") + ("change" if applied else "")
     value = event["value"]
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
-    label = f'<b class="action">{escape(action)}</b>' if key == target else ""
+    label = f'<b class="action">{escape(action)}</b>' if applied else ""
     if event["stage"] == "Tool result" and target == key:
         label += "<b>Tool result</b>"
     error = f'<strong title="{escape(" / ".join(errors))}">{escape(errors[0])}</strong>' if errors else ""
@@ -194,7 +201,7 @@ def outcome(decision, wins, source, number, folder):
     if not decision:
         return ("No pass" if source["suspects"] else "Control"), ""
     if decision.get("status") == "exhausted":
-        return "No pass", "<p>Fewer than three locations have untried operations.</p>"
+        return "No pass", "<p>Fewer than three workflow locations available.</p>"
     rows = []
     for item in decision["suspects"]:
         eid = item["location"]
@@ -271,7 +278,14 @@ def table(out, f, source, cols):
             state += " · checks incomplete"
         if result.get("regression") is False:
             state = "Regression failed"
-        parts.append(f'<th>{title} · {state}<small>' + " · ".join(
+        proposal = ""
+        if target:
+            fix = read(folder / "correction.json")
+            if fix["source"] is None:
+                state = "Unsupported · failed"
+            proposal = (f'<details><summary>LLM proposal</summary>{escape(fix["proposal"])}'
+                        f'<p>{escape(fix["reason"])}</p></details>')
+        parts.append(f'<th>{title} · {state}{proposal}<small>' + " · ".join(
             f'<a href="{link}/{file}">{label}</a>' for label, file in links) + '</small></th>')
     parts.append('</tr></thead><tbody>')
     turn = None
@@ -288,7 +302,7 @@ def table(out, f, source, cols):
 
 def build(out):
     meta = read(out / "manifest.json")
-    if meta.get("protocol") != "versioned-evidence-v3":
+    if meta.get("protocol") != "independent-v4":
         raise ValueError("Legacy results must be replayed before evaluation")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     cards = []
@@ -300,11 +314,18 @@ def build(out):
             meta["next_iterations"][f.stem] = number + 1
         cards.append(markup)
         meta["passed_attempts"][f.stem] = wins
-    meta["attempts"] = len(list(out.glob("execution_*/**/attempt_*/result.json")))
+    results = list(out.glob("execution_*/**/attempt_*/result.json"))
+    meta["attempts"] = len(results)
+    meta["unsupported_attempts"] = sum(read(p)["unsupported"] for p in results)
+    meta["correct_replies"] = sum("regression" in read(p) for p in results)
+    meta["healthy_controls_passed"] = sum(read(p).get("regression", False) for p in results)
     meta["passed_scenarios"] = sum(bool(ranks) for ranks in meta["passed_attempts"].values())
     latest = max(meta["completed_iterations"].values())
     title = "Iteration 01" if latest == 1 else f"Iterations 1–{latest}"
-    html = TEMPLATE.replace("{{iteration}}", title).replace("{{cards}}", "".join(cards))
+    totals = (f'{meta["passed_scenarios"]} scenarios resolved · {len(meta["next_iterations"])} awaiting the next iteration'
+              f' · {len(results)} attempts · {meta["unsupported_attempts"]} unsupported or repeated'
+              f' · {meta["correct_replies"]} correct final replies')
+    html = TEMPLATE.replace("{{iteration}}", title).replace("{{totals}}", totals).replace("{{cards}}", "".join(cards))
     (out / "report.html").write_text(html)
     meta["complete"] = True
     write(out / "manifest.json", meta)

@@ -27,6 +27,10 @@ def check_replay(folder):
     if not faults or set(audit["fault_events"]) != faults:
         raise ValueError(f"Injection did not reproduce: {folder}")
     fix = read(folder / "correction.json")
+    if fix["source"] is None:
+        if audit["operations"]:
+            raise ValueError("Unsupported proposal ran an operation")
+        return
     spec = operation(fix["stage"], fix["source"])
     if not audit["operations"] or any(
         any(row[k] != v for k, v in spec.items()) for row in audit["operations"]
@@ -149,6 +153,12 @@ def evaluate(folder, number):
                 marked = [k for k in rows if k in errors]
             target = (marked or candidates or [last])[-1]
             errors[target].append(finding["reason"])
-    result = dict(errors=dict(errors), unverifiable=unknown, passed=not errors and not unknown)
+    unsupported = False
+    if folder.name.startswith("attempt_"):
+        fix = read(folder / "correction.json")
+        if fix["source"] is None:
+            unsupported = True
+            errors[fix["location"]].append("Unsupported or repeated proposal · no change applied")
+    result = dict(unsupported=unsupported, errors=dict(errors), unverifiable=unknown, passed=not errors and not unknown)
     write(folder / "result.json", result)
     return result
