@@ -75,6 +75,7 @@ async def create_server() -> AsyncIterator[p.Server]:
     )
     with tracing as runtime:
         async with p.Server(
+            hot_reload=os.getenv("RETAIL_EXPERIMENT") != "1",
             models={
                 "*": "litellm",
                 "react": chat,

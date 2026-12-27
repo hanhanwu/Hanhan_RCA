@@ -18,6 +18,11 @@ class Order:
     total: float
     carrier: str | None = None
     tracking_number: str | None = None
+    revision: int | None = None
+
+    @property
+    def revision_note(self):
+        return f" Record revision {self.revision}." if self.revision is not None else ""
 
     @property
     def delivered(self) -> bool:

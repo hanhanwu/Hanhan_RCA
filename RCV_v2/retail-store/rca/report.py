@@ -59,6 +59,9 @@ def workflow(turn, expected, fault, origin):
         name, a = event["name"], event.get("attributes", {})
         if name == "retail.policy_retrieval" and a["documents"]:
             rows["Policy"] = ", ".join(d["source"] for d in a["documents"])
+            if a.get("candidates"):
+                versions = ", ".join(f'{d["source"]} ({d["effective_date"]})' for d in a["candidates"])
+                rows["Policy"] += f' selected on {a["as_of"]}. Available versions · {versions}'
         elif name == "retail.memory_read" and a.get("value"):
             rows["Memory"] = f"Stored {a['storage']['value']} · read {a['value']}"
         elif name == "tool.called":

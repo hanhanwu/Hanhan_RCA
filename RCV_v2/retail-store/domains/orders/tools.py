@@ -46,7 +46,7 @@ async def check_order_status(order_id: str) -> p.ToolResult:
     return p.ToolResult(
         data=(
             f"Order {order.id} ({order.item}, ${order.total:.2f}): "
-            f"{order.status}, expected {order.expected_delivery}."
+            f"{order.status}, expected {order.expected_delivery}.{order.revision_note}"
         )
     )
 
@@ -69,7 +69,7 @@ async def list_open_orders(context: p.ToolContext) -> p.ToolResult:
 
     data = (
         [
-            f"Order {order.id} ({order.item}): {order.status}, expected {order.expected_delivery}."
+            f"Order {order.id} ({order.item}): {order.status}, expected {order.expected_delivery}.{order.revision_note}"
             for order in open_orders
         ]
         if open_orders

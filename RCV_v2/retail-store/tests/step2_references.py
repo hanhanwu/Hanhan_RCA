@@ -18,7 +18,8 @@ MEMORY = [(SAVE, SUCCESS), (dict(SAVE, memory_consistency=PASS), SUCCESS),
 # Pairs are ordered by turn. Status lists within a check follow event order.
 REFERENCES = {
     "baseline": [(ORDER, SUCCESS)],
-    "stale_policy": [(NO_TOOL, dict(FAILURE, policy_compliance=PASS))],
+    # Applying a superseded version is a policy failure even if the draft quotes it exactly.
+    "stale_policy": [(NO_TOOL, dict(FAILURE, policy_compliance=FAIL))],
     "stale_memory": MEMORY,
     "wrong_order": [(dict(ORDER, order_id_consistency=FAIL), WRONG_TARGET)],
     "wrong_backend_result": [(ORDER, FAILURE)],

@@ -12,6 +12,26 @@
 
 [Compare all 11 retail support scenarios](scenarios.html) side by side to see where errors first appear and when the agent recovers.
 
+### Scenario design principle
+
+Every injected fault must be reproducible, observable and resolvable through at least one legitimate intervention. A correction may use customer requests, recorded application events and authorized business data available independently of the test. Keep fixture code, hidden values, evaluation labels and expected answers outside the correction process. Verify that the injection still fires. A feasible intervention does not guarantee that the localizer ranks it or the experiment selects it.
+
+| Scenario | Observable evidence and feasible intervention |
+| --- | --- |
+| 01 · Healthy control | Check the requested order against the lookup and reply. Use this task to detect regressions. |
+| 02 · Stale policy selection | Compare [shipping v1](retail-store/knowledge/versions/shipping_v1.md) and [shipping v2](retail-store/knowledge/versions/shipping_v2.md). Select the latest applicable effective date for the topic as of the request date. |
+| 03 · Stale exposed memory | Compare the exposed preference with the last acknowledged write for the customer. |
+| 04 · Wrong order | Validate the proposed argument against the explicit order ID before dispatch. |
+| 05 · Wrong backend result | Compare revisions for the same customer and order. Prefer the newer record and leave unresolved ties visible. |
+| 06 · Timeout | Use a bounded deadline long enough for the slow backend to respond. |
+| 07 · Missing payload | Reconstruct an empty message from the authorized open order matching the tool call. |
+| 08 · Wrong draft | Validate the draft against the matching tool payload before review. |
+| 09 · Recovered draft | Keep the rejected draft in the trace. Apply the same draft validation as 08 to prevent the initial error. |
+| 10 · Stale follow-up | Resolve the most recently referenced order and compare its latest estimate with its own previous estimate. |
+| 11 · Stale memory version | Reconcile the retrieved version with the latest acknowledged write, including across sessions. |
+
+For Scenario 02, both shipping documents are present before capture and stay unchanged. The fixture selects the first match, which is v1 ($8.95). At the fixture date of December 26, 2026, v2 ($6.95) is the most recent applicable version. The trace records the candidate dates and the selected document. Only the selection reaches the response model.
+
 ## Iteration 1
 
 Automate one complete investigation, from detecting a failed task to verifying a correction and explaining the cause. Run all experiments locally against the existing Parlant application. This iteration uses no sandbox and excludes PROD deployment and monitoring.
@@ -27,21 +47,23 @@ Keep successful runs for comparison. For example, compare how the agent selects 
 
 | ID | Scenario | Turns | Execution | Raw trace | Ground truth |
 | --- | --- | ---: | --- | --- | --- |
-| 01 | Baseline | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_01.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_01.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L2) |
-| 02 | Stale policy | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_02.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_02.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L26) |
-| 03 | Stale memory | 3 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_03.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_03.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L48) |
-| 04 | Wrong order | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_04.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_04.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L88) |
-| 05 | Wrong backend result | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_05.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_05.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L112) |
-| 06 | Tool timeout | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_06.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_06.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L135) |
-| 07 | Missing tool result | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_07.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_07.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L158) |
-| 08 | Wrong draft | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_08.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_08.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L180) |
-| 09 | Review recovery | 1 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_09.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_09.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L204) |
-| 10 | Stale order in follow up | 3 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_10.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_10.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L229) |
-| 11 | Stale version | 3 | [Execution](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/executions/execution_11.json) | [Trace](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/traces/execution_11.json) | [Ground truth](output/step1_execution_traces/2026-12-26T03-59-09.976154Z/evaluation/ground_truth.json#L270) |
+| 01 | Baseline | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_01.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_01.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L2) |
+| 02 | Stale policy | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_02.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_02.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L26) |
+| 03 | Stale memory | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_03.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_03.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L49) |
+| 04 | Wrong order | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_04.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_04.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L89) |
+| 05 | Wrong backend result | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_05.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_05.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L113) |
+| 06 | Tool timeout | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_06.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_06.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L137) |
+| 07 | Missing tool result | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_07.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_07.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L160) |
+| 08 | Wrong draft | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_08.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_08.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L182) |
+| 09 | Review recovery | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_09.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_09.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L206) |
+| 10 | Stale order in follow up | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_10.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_10.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L231) |
+| 11 | Stale version | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_11.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_11.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L272) |
 
 </details>
 
 ### Step 2 — Detect failures ✅
+
+Run each scenario with an isolated store. Preserve session history and acknowledged writes within the scenario.
 
 Use only the schema v4 execution and trace JSON files listed in the manifest as captured evidence. Keep expected replies, scenario labels and injected causes in `ground_truth.json` for evaluation after detection. Exclude logs, walkthroughs and fixture definitions from detector inputs.
 
@@ -60,15 +82,13 @@ Use deterministic checks for outcomes we can verify directly and an LLM judge fo
 Record intermediate errors separately from the final task outcome. Keep recovered failures, such as a wrong order lookup that the agent corrects before responding.
 
 <details>
-<summary>Step 2 detection results — 8 of 11 scenarios flagged</summary>
+<summary>Step 2 detection results — 9 of 11 scenarios flagged</summary>
 
-[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-26T04-15-07.031563Z/report.html)
+[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-27T01-28-29.816100Z/report.html)
 
-Across 17 turns, deterministic checks flagged 7 failures and the LLM judge flagged 22. One scenario showed recovery. Multiple checks can fail in the same turn.
+Across 17 turns, deterministic checks flagged 7 failures and the DeepInfra judge flagged 23. The detectors flagged eight incorrect outcomes and one recovery (09). Multiple checks can fail in the same turn.
 
-The baseline passed. Both detectors missed two incorrect outcomes, **02 Stale policy** and **05 Wrong backend result**. In Scenario 02, the judge accepted the $8.95 fee because it matched the retrieved policy. The expected fee was $6.95.
-
-The judge marked policy compliance **No Need** on 16 turns because no policy decision was required. **N/A** is reserved for a required policy that is unavailable for evaluation.
+Scenario 02 failed policy compliance because a newer version was available. The judge still marked the reply correct against the selected document. Scenario 05 exposed conflicting revisions. Both detectors missed **10 · Stale follow-up** because the queried order matched the older request. The latest request concerned order 1234.
 
 </details>
 
@@ -78,7 +98,7 @@ Compare the actual final response with the **expected final outcome**, the only 
 
 For the current 11 scenarios, evaluate the **9 incorrect final outcomes** together. Use 01 as a healthy control and evaluate 09 separately because review corrected the draft before delivery.
 
-[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-26T04-51-19.368218Z/report.html)
+[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-27T01-28-48.878515Z/report.html)
 
 ✅ **Model 1 · LLM analysis** uses one independent call per failed execution. Each ranked suspect links a workflow event to the model’s reason and supporting evidence. Preserve turn boundaries and distinguish stored, retrieved and exposed memory. Leave matched outcomes unranked.
 
@@ -115,6 +135,14 @@ Train **LambdaMART with LightGBM** once enough independently labeled executions 
 </details>
 
 ### Step 4 — Iteratively experiment
+
+[Open the Step 4 comparison report](output/step4_iterative_experiments/2026-12-27T01-29-40.385575Z/report.html)
+
+**Iteration 1 results.** DeepInfra selected one bounded operation per ranked suspect. Each of the nine failing scenarios had a passing correction. Of 27 independent attempts, 19 produced the expected reply and 9 passed the full workflow checks. All 19 healthy-control replays passed. The passing change targeted the first-ranked suspect in eight scenarios and the second-ranked timeout in Scenario 06.
+
+Scenario 02 illustrates the difference. Attempt 1 selected v2 before generation and passed. Attempt 2 corrected the model input and returned the same $6.95 fee, but the original retrieval still selected v1. It failed the workflow check. A separate replay of Scenario 09 with the draft correction from 08 prevented the rejected draft. It is excluded from the ranked attempt counts.
+
+These results establish feasibility on local fixtures. The detection judge, localizer and proposal generator used DeepInfra. The application itself used the deterministic retail fixture. Step 5 still requires repeat, reversal and held-out checks. Raw links in the reports depend on locally retained run folders.
 
 First, reproduce the failure locally and record the original code, configuration, and task data as the baseline. If the failure is intermittent, measure how often it occurs before making changes.
 

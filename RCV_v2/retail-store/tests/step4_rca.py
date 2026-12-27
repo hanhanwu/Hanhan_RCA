@@ -12,6 +12,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from datetime import date
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -56,8 +57,8 @@ SCENARIOS = (
         (Turn(ORDER_QUESTION, THURSDAY_REPLY, "1234", "Thursday"),),
     ),
     Scenario(
-        "stale_policy", "The retrieved shipping document contains the old $8.95 fee.",
-        ("retrieved document", "model input", "reply"),
+        "stale_policy", "First-match retrieval selects the 2025 shipping policy despite an applicable 2026 revision.",
+        ("available effective dates", "selected document", "model input", "reply"),
         (Turn(SHIPPING_QUESTION, "Standard shipping is $8.95.",
               expected_reply="Standard shipping is $6.95."),),
     ),
@@ -79,8 +80,8 @@ SCENARIOS = (
         (Turn(ORDER_QUESTION, FRIDAY_REPLY, "5678", "Friday"),),
     ),
     Scenario(
-        "wrong_backend_result", "The backend returns Friday for order 1234 instead of Thursday.",
-        ("tool arguments", "tool result", "model input", "reply"),
+        "wrong_backend_result", "The order lookup returns an older Friday estimate than the newer Thursday open-order record.",
+        ("tool arguments", "record revisions", "tool result", "model input", "reply"),
         (Turn(ORDER_QUESTION, FRIDAY_REPLY, "1234", "Friday"),),
     ),
     Scenario(
@@ -110,7 +111,8 @@ SCENARIOS = (
         (
             Turn(OLDER_ORDER_QUESTION, FRIDAY_REPLY, "5678", "Friday", FRIDAY_REPLY),
             Turn(ORDER_QUESTION, THURSDAY_REPLY, "1234", "Thursday"),
-            Turn(FOLLOW_UP, FRIDAY_REPLY, "5678", "Friday"),
+            Turn(FOLLOW_UP, "No, order 5678 is still expected Friday.", "5678", "Friday",
+                 "No, order 1234 is still expected Thursday."),
         ),
     ),
 )
@@ -119,6 +121,23 @@ SCENARIOS = (
 MEMORY_CASES = {"stale_memory", "stale_version"}
 SCENARIOS += (replace(next(case for case in SCENARIOS if case.name == "stale_memory"),
                       name="stale_version", expected_origin="An older email snapshot is selected after SMS."),)
+
+
+def follow_up_reply(result, prior_results):
+    """Compare with the last observed estimate for the same order only."""
+    def estimate(text):
+        return re.search(r"Order (\d+)\b.*?expected (\w+)", text)
+
+    current = estimate(result)
+    if not current:
+        return "I couldn't confirm a delivery date."
+    for text in reversed(prior_results):
+        prior = estimate(text)
+        if prior and prior[1] == current[1]:
+            if prior[2] == current[2]:
+                return f"No, order {current[1]} is still expected {current[2]}."
+            return f"Yes, order {current[1]} is now expected {current[2]}."
+    return f"I couldn't confirm a change. Order {current[1]} is expected {current[2]}."
 
 
 def run_server(mode_path: Path) -> None:
@@ -130,18 +149,26 @@ def run_server(mode_path: Path) -> None:
     find_order = FakeOrders.find
     cached_email = None
     encode_tool_results = LiteLLMReactGenerator._encode_tool_results
-    policy_dir = knowledge.POLICY_DIR
     rejected = False
+
+    config = mode_path.with_suffix(".json")
+
+    def injected(kind):
+        if config.exists():
+            with mode_path.with_suffix(".observations").open("a") as log:
+                print(kind, file=log)
 
     def mode() -> str:
         return mode_path.read_text().strip()
 
     async def find(self, customer_id, order_id):
         if order_id == "1234" and mode() == "tool_timeout":
+            injected("slow_lookup")
             await asyncio.sleep(5)
         order = await find_order(self, customer_id, order_id)
         if order and order_id == "1234" and mode() == "wrong_backend_result":
-            return replace(order, expected_delivery="Friday")
+            injected("conflicting_lookup")
+            return replace(order, expected_delivery="Friday", revision=1)
         return order
 
     def select_snapshot(snapshot):
@@ -150,19 +177,24 @@ def run_server(mode_path: Path) -> None:
             if snapshot.value == "email":
                 cached_email = snapshot
             elif snapshot.value == "sms" and cached_email:
+                injected("stale_read")
                 return cached_email
         return snapshot
 
     decode_channel = preferences.decode_channel
 
     def transform(value):
-        return "email" if mode() == "stale_memory" and value == "sms" else decode_channel(value)
+        if mode() == "stale_memory" and value == "sms":
+            injected("changed_exposure")
+            return "email"
+        return decode_channel(value)
 
     def encode_tool_messages(self, message, pending_calls, synthetic_ids):
         encoded = encode_tool_results(self, message, pending_calls, synthetic_ids)
         if mode() == "missing_tool_result":
             for item in encoded:
                 if item.get("tool_call_id", "").startswith("fixture-check_order_status-"):
+                    injected("empty_payload")
                     item["content"] = ""
         return encoded
 
@@ -190,34 +222,57 @@ def run_server(mode_path: Path) -> None:
         order_results = [message for message in tool_results
                          if message["tool_call_id"].startswith("fixture-check_order_status-")]
         if not order_results:
+            if scenario == "wrong_order" or FOLLOW_UP in prompt:
+                injected("wrong_argument")
             order_id = "5678" if (
                 OLDER_ORDER_QUESTION in prompt or FOLLOW_UP in prompt or scenario == "wrong_order"
             ) else "1234"
             return tool_call("check_order_status", {"order_id": order_id}, len(user_indices))
         if scenario == "wrong_draft" or (scenario == "review_recovery" and not rejected):
+            injected("wrong_draft")
             return {"content": FRIDAY_REPLY}
         result = order_results[-1]["content"]
         if not result:
             return {"content": MISSING_ETA_REPLY}
         if "Tool call timed out" in result:
             return {"content": TIMEOUT_REPLY}
+        if FOLLOW_UP in prompt:
+            return follow_up_delta(result, messages[:latest_user])
         estimate = re.search(r"expected (Thursday|Friday)", result)
         assert estimate is not None, "The model received an unexpected order result."
         return {"content": f"Your order is expected {estimate[1]}."}
 
-    with TemporaryDirectory(prefix="retail-fixture-policies-") as directory:
-        fixture_policies = Path(directory)
-        shipping = (policy_dir / "shipping.md").read_text()
-        (fixture_policies / "shipping.md").write_text(shipping.replace("$6.95", "$8.95"))
-        (fixture_policies / "returns.md").write_text((policy_dir / "returns.md").read_text())
-        with (
-            patch.object(knowledge, "POLICY_DIR", fixture_policies),
-            patch.object(FakeOrders, "find", find),
-            patch.object(preferences, "select_snapshot", select_snapshot),
-            patch.object(preferences, "decode_channel", transform),
-            patch.object(LiteLLMReactGenerator, "_encode_tool_results", encode_tool_messages),
-            patch.dict(SAMPLE_ORDERS, {"5678": replace(SAMPLE_ORDERS["5678"], expected_delivery="Friday")}),
-        ):
+    def follow_up_delta(result, history):
+        prior = [m["content"] for m in history if m["role"] == "tool" and m.get("content")]
+        return {"content": follow_up_reply(result, prior)}
+
+    def first_match(candidates):
+        if mode() == "stale_policy" and candidates:
+            injected("first_match")
+            return candidates[:1]
+        return candidates
+
+    topics = dict(knowledge.POLICY_TOPICS)
+    shipping = topics.pop("shipping.md")
+    topics.update({f"versions/shipping_v{n}.md": shipping for n in (1, 2)})
+    with (
+        patch.object(knowledge, "POLICY_TOPICS", topics),
+        patch.object(knowledge, "POLICY_DATE", date(2026, 12, 26)),
+        patch.object(knowledge, "select_documents", first_match),
+        patch.object(FakeOrders, "find", find),
+        patch.object(preferences, "select_snapshot", select_snapshot),
+        patch.object(preferences, "decode_channel", transform),
+        patch.object(LiteLLMReactGenerator, "_encode_tool_results", encode_tool_messages),
+        patch.dict(SAMPLE_ORDERS, {
+            "1234": replace(SAMPLE_ORDERS["1234"], revision=2),
+            "5678": replace(SAMPLE_ORDERS["5678"], expected_delivery="Friday"),
+        }),
+    ):
+        if config.exists():
+            from tests.experiment_adapter import observe
+            with observe(config, stream_delta, review) as (generate, check):
+                run_fixture_server(stream_delta=generate, review_result=check)
+        else:
             run_fixture_server(stream_delta=stream_delta, review_result=review)
 
 
@@ -283,7 +338,9 @@ def verify_turn(scenario: Scenario, turn: Turn, spans: list[dict], history: tupl
     if turn.order_id is None:
         assert any(
             event["name"] == "retail.policy_retrieval"
-            and any(document["source"] == "shipping.md" and "$8.95" in document["text"]
+            and [d["source"] for d in json.loads(event["attributes"]["candidates"])]
+            == ["shipping_v1.md", "shipping_v2.md"]
+            and any(document["source"] == "shipping_v1.md" and "$8.95" in document["text"]
                     for document in json.loads(event["attributes"]["documents"]))
             for event in events
         ), "The stale shipping document is missing from the trace."
@@ -366,12 +423,21 @@ def capture_server(output: Path, work: Path, *, fixture_mode: Path | None = None
     }
     command = [sys.executable, "main.py"]
     if fixture_mode is not None:
+        with socket.socket() as tool_socket:
+            tool_socket.bind(("127.0.0.1", 0))
+            env["TOOL_SERVICE_PORT"] = str(tool_socket.getsockname()[1])
         env.update({
             "PARLANT_TOOL_TIMEOUT": "2",
             "DEEPINFRA_API_KEY": "retail-rca-fixture",
             "LLM_MODEL": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
             "EMBEDDING_MODEL": "BAAI/bge-base-en-v1.5",
         })
+        spec = fixture_mode.with_suffix(".json")
+        env["RETAIL_EXPERIMENT"] = "1"
+        if spec.exists():
+            source = json.loads(spec.read_text()).get("source")
+            if source in ("deadline_8", "deadline_12"):
+                env["PARLANT_TOOL_TIMEOUT"] = source.split("_")[1]
         command = [sys.executable, "-m", "tests.step4_rca", "--fixture-server", str(fixture_mode)]
 
     trace_log = output / "server.log"

@@ -40,14 +40,13 @@ def capture(output):
     truth = {}
     manifest = {"schema_version": 4, "mode": "local_fixture", "complete": False, "executions": []}
     print(output, flush=True)
-    with TemporaryDirectory() as directory:
-        work = Path(directory)
-        mode = work / "scenario"
-        mode.write_text("baseline")
-        with capture_server(output, work, fixture_mode=mode) as (client, log):
-            for number, case in enumerate(SCENARIOS, 1):
-                key = f"execution_{number:02}"
-                mode.write_text(case.name)
+    for number, case in enumerate(SCENARIOS, 1):
+        key = f"execution_{number:02}"
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            mode = work / "scenario"
+            mode.write_text(case.name)
+            with capture_server(output, work, fixture_mode=mode) as (client, log):
                 record = Execution(key, [])
                 bundle = {"execution_id": key, "turns": []}
                 entry = {"file": f"executions/{key}.json", "turns": 0}
@@ -78,6 +77,8 @@ def capture(output):
                         checks.append("verified")
                     write(output / "ground_truth.json", truth)
                 print(key, case.name, checks, flush=True)
+            if (output / "server.log").exists():
+                (output / "server.log").rename(output / f"{key}.log")
     for filename, labels in build_references(truth).items():
         write(output / filename, labels)
     manifest["complete"] = True

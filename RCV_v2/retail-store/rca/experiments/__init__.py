@@ -1,0 +1,18 @@
+"""Step 4 local correction experiments.
+
+From retail-store, run each command in order using the directory printed by propose
+as RUN. Reusing RUN resumes completed captures and detector calls.
+
+    python -m rca.experiments.propose
+    python -m rca.experiments.capture RUN
+    python -m rca.experiments.capture RUN --regression
+    python -m rca.experiments.capture RUN --prevention-check  # Separate recovered control
+    python -m rca.experiments.audit RUN
+    python -m rca.experiments.report RUN
+
+The local fixture owns fault injection. The adapter gives the bounded operations
+post-injection observations, customer-scoped orders and acknowledged writes.
+DeepInfra selects the operation and provides a rationale. Only the stage and
+operation name reach the replay. Fault markers and expected replies belong to
+evaluation and are never supplied to the operations.
+"""
