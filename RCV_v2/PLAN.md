@@ -8,11 +8,50 @@
 - Explain what went wrong, what worked, and what remains uncertain, with evidence people can review.
 - Determine which RCA approaches resolve failures most reliably with the least time, cost, and human intervention.
 
+### The Value of TraceShark
+
+- <details>
+  <summary><strong>② Causal verification</strong> — Technical differentiator.</summary>
+
+  ✅ **What I’ve done** — Tested 26 proposed corrections against the failing scenarios and a healthy control. All nine failing scenarios reached the expected outcome, including one through a fallback.
+
+  🎯 **What I can do next** — Change one suspected cause at a time, then reverse the change to see whether the failure returns. Use that evidence to distinguish a root cause fix from a workaround.
+
+  </details>
+
+- <details>
+  <summary><strong>④ Visualization and control</strong> — User experience differentiator.</summary>
+
+  ✅ **What I’ve done** — Built reports for comparing traces and experiment outcomes, and designed TraceShark screens that show where a fault may have started and which correction attempts succeeded.
+
+  🎯 **What I can do next** — Let users inspect the evidence behind each suspected cause, choose a different step to retry, and compare the original and revised traces side by side.
+
+  </details>
+
+- <details>
+  <summary><strong>⑤ Continuous investigation</strong> — Recurring business value.</summary>
+
+  ✅ **What I’ve done** — Automated trace collection, failure detection, fault localization, and correction trials for the retail support benchmark.
+
+  🎯 **What I can do next** — Monitor incoming production traces, replay failures in an isolated environment, and alert engineers when an investigation needs their judgment.
+
+  </details>
+
+- <details>
+  <summary><strong>⑥ Accumulated intelligence</strong> — Long-term competitive moat.</summary>
+
+  ✅ **What I’ve done** — Saved execution traces, suspected fault locations, and results from both successful and failed correction attempts.
+
+  🎯 **What I can do next** — Retrieve similar past incidents to prioritize what to test first. Measure whether that history reduces investigation time and improves accuracy on unseen failures.
+
+  </details>
+
 ## Scenarios
 
 [Compare all 11 retail support scenarios](scenarios.html) side by side to see where errors first appear and when the agent recovers.
 
-### Scenario design principle
+<details>
+<summary>Scenario design and available evidence</summary>
 
 Every injected fault must be reproducible, observable and resolvable through at least one legitimate intervention. A correction may use customer requests, recorded application events and authorized business data available independently of the test. Keep fixture code, hidden values, evaluation labels and expected answers outside the correction process. Verify that the injection still fires. A feasible intervention does not guarantee that the localizer ranks it or the experiment selects it.
 
@@ -23,7 +62,7 @@ Every injected fault must be reproducible, observable and resolvable through at 
 | 03 · Stale exposed memory | Compare the exposed preference with the last acknowledged write for the customer. |
 | 04 · Wrong order | Validate the proposed argument against the explicit order ID before dispatch. |
 | 05 · Wrong backend result | Compare revisions for the same customer and order. Prefer the newer record and leave unresolved ties visible. |
-| 06 · Timeout | Use a bounded deadline long enough for the slow backend to respond. |
+| 06 · Timeout | Use the loaded order record after a timeout and preserve the error in the trace. |
 | 07 · Missing payload | Reconstruct an empty message from the authorized open order matching the tool call. |
 | 08 · Wrong draft | Validate the draft against the matching tool payload before review. |
 | 09 · Recovered draft | Keep the rejected draft in the trace. Apply the same draft validation as 08 to prevent the initial error. |
@@ -32,18 +71,22 @@ Every injected fault must be reproducible, observable and resolvable through at 
 
 For Scenario 02, both shipping documents are present before capture and stay unchanged. The fixture selects the first match, which is v1 ($8.95). At the fixture date of December 26, 2026, v2 ($6.95) is the most recent applicable version. The trace records the candidate dates and the selected document. Only the selection reaches the response model.
 
+</details>
+
 ## Iteration 1
 
-Automate one complete investigation, from detecting a failed task to verifying a correction and explaining the cause. Run all experiments locally against the existing Parlant application. This iteration uses no sandbox and excludes PROD deployment and monitoring.
+The local Parlant retail fixture covers 11 scenarios. DeepInfra supports detection, localization, correction generation and evaluation.
 
 ### Step 1 — Execute and collect traces ✅
 
-Reuse Parlant and V1’s tracing capabilities. Record the task, intermediate decisions, tool calls and results, final response, and actual outcome for both successful and failed executions.
-
-Keep successful runs for comparison. For example, compare how the agent selects an order when a customer has one order versus several. Look for the first difference that could explain the failure.
+Captured **17 turns across 11 scenarios**. Nine ended with an incorrect reply, one recovered before delivery and one was the healthy baseline.
 
 <details>
-<summary>Browse all 11 scenarios and their execution records, raw traces, and ground truth</summary>
+<summary>Execution records, raw traces and ground truth</summary>
+
+Each scenario starts with isolated storage. Its turns retain session history and acknowledged writes. The execution records capture customer requests, tool calls, drafts, reviews and replies. Ground truth is stored separately.
+
+Raw records and traces require the local output folders.
 
 | ID | Scenario | Turns | Execution | Raw trace | Ground truth |
 | --- | --- | ---: | --- | --- | --- |
@@ -63,69 +106,48 @@ Keep successful runs for comparison. For example, compare how the agent selects 
 
 ### Step 2 — Detect failures ✅
 
-Run each scenario with an isolated store. Preserve session history and acknowledged writes within the scenario.
-
-Use only the schema v4 execution and trace JSON files listed in the manifest as captured evidence. Keep expected replies, scenario labels and injected causes in `ground_truth.json` for evaluation after detection. Exclude logs, walkthroughs and fixture definitions from detector inputs.
-
-Use deterministic checks for outcomes we can verify directly and an LLM judge for decisions that require interpreting meaning or context.
-
-| Failure | Detection method |
-| --- | --- |
-| Incorrect calculation | Deterministic assertion |
-| Wrong order retrieved | Database comparison |
-| Tool execution error | Runtime monitoring |
-| Missing required action | Workflow assertion |
-| Misinterpreted customer intent | LLM judge |
-| Misleading response | LLM judge |
-| Policy violation | Rules and LLM judge |
-
-Record intermediate errors separately from the final task outcome. Keep recovered failures, such as a wrong order lookup that the agent corrects before responding.
+[Open the detection report](output/step2_failure_detection/2026-12-27T01-28-29.816100Z/report.html) · The detectors flagged **9 scenarios**. They caught eight incorrect outcomes and one recovery, and missed Scenario 10.
 
 <details>
-<summary>Step 2 detection results — 9 of 11 scenarios flagged</summary>
+<summary>Detection methods and findings</summary>
 
-[Open the interactive Step 2 report](output/step2_failure_detection/2026-12-27T01-28-29.816100Z/report.html)
+Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 across 17 turns. Multiple checks can fail in one turn. Neither detector receives scenario labels, injected causes or expected replies.
 
-Across 17 turns, deterministic checks flagged 7 failures and the DeepInfra judge flagged 23. The detectors flagged eight incorrect outcomes and one recovery (09). Multiple checks can fail in the same turn.
-
-Scenario 02 failed policy compliance because a newer version was available. The judge still marked the reply correct against the selected document. Scenario 05 exposed conflicting revisions. Both detectors missed **10 · Stale follow-up** because the queried order matched the older request. The latest request concerned order 1234.
+- **02** — The answer matched the selected policy, but a newer policy applied.
+- **05** — The lookup and open-order record showed conflicting revisions.
+- **09** — Review caught a wrong draft before delivery.
+- **10** — Both detectors missed a follow-up that used an older order reference.
 
 </details>
 
-### Step 3 — Localize suspected faults
+### Step 3 — Localize suspected faults ✅
 
-Compare the actual final response with the **expected final outcome**, the only ground truth available to the localizer. Investigate every mismatch, including failures Step 2 missed. Use the recorded request, conversation history, execution events and failed or unverifiable Step 2 checks. Keep the annotated Step 2 report, scenario names, injected causes, fixture evidence hints and intermediate ground truth labels hidden until scoring.
-
-For the current 11 scenarios, evaluate the **9 incorrect final outcomes** together. Use 01 as a healthy control and evaluate 09 separately because review corrected the draft before delivery.
-
-[Open the Step 3 Model 1 report](output/step3_fault_localization/2026-12-27T03-16-15.076114Z/report.html)
-
-✅ **Model 1 · LLM analysis** uses one independent call per failed execution. Each ranked suspect links a workflow event to the model’s reason and supporting evidence. Preserve turn boundaries and distinguish stored, retrieved and exposed memory. Leave matched outcomes unranked.
-
-Step 4 tests the hypotheses. Defer quantitative scoring until we compare LLM analysis, trace comparison, statistical fault localization and learning-to-rank.
+[Open the Model 1 report](output/step3_fault_localization/2026-12-27T03-16-15.076114Z/report.html) · DeepInfra ranked **26 suspected locations** across all nine incorrect outcomes, including Scenario 10.
 
 <details>
-<summary>Suggested modeling details and evaluation</summary>
+<summary>Four localization methods and evaluation · Model 1 complete, Models 2–4 planned</summary>
 
-#### 1. LLM analysis
+#### Model 1 — LLM analysis ✅ Complete
 
-Start with a single pass. Ask the model to trace the incorrect answer backward through the draft, model inputs, tool calls and upstream records. Separate observed discrepancies from hypotheses. For example, a retrieved document quoting $8.95 explains where the fee entered the trace. Distinguishing an outdated source from incorrect document selection requires a separate test.
+The localizer compares the actual and expected final replies. It receives the recorded workflow and failed or unverifiable detector findings. The expected reply is the only ground truth it sees.
 
-#### 2. Trace comparison
+Each ranking includes event IDs, supporting evidence and a reason. Scenario 08 had two supported locations. Each other failing scenario had three. Scenarios 01 and 09 had correct final replies and stayed unranked.
+
+#### Model 2 — Trace comparison
 
 Match successful controls by task, target entity and relevant starting state. Align events by turn, operation and tool call. Ignore incidental differences such as timestamps and generated IDs. Rank the earliest meaningful divergence that explains the outcome above downstream copies of the same error. If no comparable successful trace exists, record the missing control and abstain.
 
-#### 3. Statistical fault localization
+#### Model 3 — Statistical fault localization
 
 Start with **Ochiai**. For each observable anomaly, let `F` be the total number of failed executions, `f` the failed executions exhibiting it and `p` the successful executions exhibiting it. Score the anomaly as `f / sqrt(F × (f + p))` when the denominator is positive. Count each execution once per anomaly.
 
 Use features such as a mismatched order ID, a stale memory version or a missing tool payload. Estimate scores on a separate reference set and rank candidate events by the highest score among their observed anomalies. Treat results as exploratory until there are enough varied successes and failures.
 
-#### 4. Learning-to-rank
+#### Model 4 — Learning-to-rank
 
 Train **LambdaMART with LightGBM** once enough independently labeled executions exist. Group candidate rows by execution. Use features such as the first meaningful divergence, input/output contradictions and out-of-fold Ochiai scores. Use historical fault origins as training labels only. Hold out entire scenario families and keep related variants together to prevent leakage.
 
-#### Evaluation
+#### Planned comparison
 
 - Start with LLM analysis and trace comparison. Add matched successful controls and varied failures before comparing all four methods.
 - Define acceptable fault locations before scoring. Distinguish stages within a component, such as retrieving an old memory version versus exposing the wrong value after a correct read.
@@ -134,101 +156,128 @@ Train **LambdaMART with LightGBM** once enough independently labeled executions 
 
 </details>
 
-### Step 4 — Iteratively experiment
+### Step 4 — Test corrections and summarize results ✅
 
-[Open the Step 4 comparison report](output/step4_iterative_experiments/2026-12-27T03-16-45.988022Z/report.html)
+[Open the experiment report](output/step4_iterative_experiments/2026-12-27T04-35-09.239193Z/report.html) · **9 of 9 failing scenarios resolved** in one iteration. Eight passed cleanly and one recovered. All 26 proposals ran, with 21 faithful and five partial implementations.
 
-**Independent proposals.** Each model sees observations and detector findings. Only Step 3 also sees the expected final reply. For each ranked location the proposer receives the workflow, target event, supporting event IDs and any earlier replay evidence. Free-text ranking explanations stay out of proposal inputs because they can quote the expected reply. The model supplies one action and a reason without a menu of solutions. No model receives private functions, operation identifiers, implementation code or access to the fixture. Retail tool names are replaced with plain-language descriptions in outbound messages.
+<details>
+<summary>Workflow outcomes and verification</summary>
 
-**Private execution.** Save the proposal before translation. A local rule-based adapter interprets the action at its target stage. It can apply only supported changes using post-injection observations. Model text never executes. An unsupported or repeated change gets an unchanged replay and a failed result. Inspect the proposal, applied action and audit separately. A translation can capture only part of a proposal, and an unsupported proposal may still be a good idea. Measure proposal quality separately from execution coverage.
+| Outcome | Attempts | Criteria |
+|---|---:|---|
+| ✅ Passed | 8 | Clean workflow, exact final reply and passing healthy control |
+| 🔵 Recovered | 1 | Verified fallback after a timeout, exact final reply and passing healthy control |
+| ❌ Failed | 17 | Unresolved error, incorrect reply or incomplete verification |
 
-**Iteration decision.** When any attempt passes all workflow and applicable control checks, DeepInfra summarizes the observed root cause and successful action in two bullets following the original passing LLM proposal. Expand Reason to see the proposal’s justification when available. A correct final answer alone is insufficient. Controls without ranked attempts skip this decision.
+All 15 attempts with exact final replies passed the healthy control. A more detailed reply can satisfy a proposal while failing the exact wording check.
 
-If all three fail, Step 3 model 1 ranks three locations using the original workflow, previous rankings and evidence from every attempt across iterations. Evidence IDs such as `I1A2:E3` refer to iteration 1, attempt 2, event 3. The model can revisit a location with a new hypothesis. Candidate IDs come from observed workflow events, independently of what the executor supports. The adapter blocks repeated operations at the same stage and turn.
+- **06, Attempt 2** — The timeout remained visible at E9. The fallback at E10 matched the loaded record at E6, including order, status, delivery date and revision. The judge confirmed intent, correctness and recovery.
+- **07, Attempt 1** — The successful lookup result filled the empty model input before drafting.
+- **09** — A separate prevention check transferred the draft correction from 08. It is excluded from the 26 ranked attempts.
 
-The report saves the ranking in `iteration_02/localization.json` for the next round and preserves earlier attempts. Start the next round explicitly using the commands in [the experiment module](retail-store/rca/experiments/__init__.py). Only localization receives the expected reply. Correction proposals exclude it and the ranking explanations.
+The report summarizes the proposal, root cause and solution for each resolved scenario. These results apply to the local fixtures.
 
-**Iteration 1 results.** The independent run resolved 7 of 9 failing scenarios. Step 3 ranked three locations per failure except Scenario 08, where it supported two. The adapter executed 20 of 26 proposals. Six unsupported proposals replayed unchanged. Eighteen attempts produced the correct final reply and passed their healthy controls. Seven passed the full workflow, each at the first ranked location.
+</details>
 
-| Experiment | Proposals | Correct replies | Full passes | Scenarios resolved |
+<details>
+<summary>How proposals are executed and evaluated</summary>
+
+1. Generate one proposal per ranked location from observations, evidence IDs and detector findings. Exclude expected replies and ranking explanations. Freeze the proposal and target before implementation.
+2. Compile the proposal into a restricted query. A second model call critiques it. Allow up to five retries. Only validated queries run, and unresolved critiques remain visible.
+3. Replay from a fresh baseline with the original injection active. Record the source, target and before-and-after values. Assess fidelity separately from workflow success.
+4. Stop after a clean pass or verified recovery. If all three attempts fail, Step 3 uses the original workflow and all previous attempts to rank three locations. The next round starts explicitly using the [experiment commands](retail-store/rca/experiments/__init__.py).
+
+The interpreter runs inside the fixture process with language-level isolation. The audit corrected three model ratings after checking evidence sources and comparisons.
+
+</details>
+
+<details>
+<summary>Anti-cheating safeguards for agentic execution</summary>
+
+| Restriction | Enforcement |
+| --- | --- |
+| Ground-truth access | Never included in execution-agent inputs |
+| Scenario names and injected faults | Hidden from the agent |
+| Existing application code | Inaccessible |
+| Predefined correction functions | Inaccessible |
+| Original uncorrupted data | Inaccessible |
+| Reversing fault injections | Injection remains outside the sandbox |
+| Hardcoding expected answers | Require runtime evidence for replacement values |
+| Accessing future workflow events | Restrict runtime data to the target stage |
+| Modifying unrelated workflow stages | Stage-specific write permissions |
+| Manipulating evaluation | Independent evaluator outside the sandbox |
+| Filesystem, network and credentials | Denied |
+| Replacing the original proposal | Immutable proposal and independent fidelity checks |
+
+</details>
+
+<details>
+<summary>Iteration 1 · Execution fidelity, rule-based comparison and retries</summary>
+
+#### 1. Execution fidelity results
+
+Fidelity measures how closely each recorded change followed the original proposal. Workflow success is evaluated separately. Scenario 08 had only two ranked locations.
+
+| Scenario | Attempt 1 | Attempt 2 | Attempt 3 |
+|---|---|---|---|
+| 02 | 🟠 Partial | ✅ Faithful | 🟠 Partial |
+| 03 | ✅ Faithful | 🟠 Partial | ✅ Faithful |
+| 04 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
+| 05 | ✅ Faithful | ✅ Faithful | 🟠 Partial |
+| 06 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
+| 07 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
+| 08 | ✅ Faithful | ✅ Faithful | — |
+| 10 | ✅ Faithful | 🟠 Partial | ✅ Faithful |
+| 11 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
+
+#### 2. Comparison with the rule-based implementation
+
+| Metric | Rule-based | Agentic |
+|---|---:|---:|
+| Faithful | 9 | **21** |
+| Partial | 9 | **5** |
+| No effect | 2 | **0** |
+| Unsupported | 6 | **0** |
+| Execution coverage | 76.9% | **100%** |
+| Faithful execution rate | 34.6% | **80.8%** |
+| Clean passes by scenario | 7/9 | **8/9** |
+| 🔵 Recovered | Not rescored | **1/9** |
+| Resolved including recoveries | Not rescored | **9/9** |
+
+Both runs used the same 26 proposals. Each implementation received a separate manual audit.
+
+#### 3. Implementation retries by attempt
+
+Each count excludes the initial generation call. The agent made **110 retries** across 26 proposals, for **136 generation calls** in total. A zero means the first generation needed no retry. A dash means there was no proposal.
+
+| Scenario | Attempt 1 | Attempt 2 | Attempt 3 | Total retries |
 |---|---:|---:|---:|---:|
-| Earlier predefined choices | 27 | 19 | 9 | 9 of 9 |
-| Independent proposals | 26 | 18 | 7 | 7 of 9 |
+| 02 | 0 | 5 | 5 | 10 |
+| 03 | 4 | 5 | 5 | 14 |
+| 04 | 0 | 5 | 5 | 10 |
+| 05 | 5 | 5 | 5 | 15 |
+| 06 | 5 | 5 | 5 | 15 |
+| 07 | 1 | 5 | 5 | 11 |
+| 08 | 5 | 5 | — | 10 |
+| 10 | 0 | 5 | 5 | 10 |
+| 11 | 5 | 5 | 5 | 15 |
+| **Total** | **25** | **45** | **40** | **110** |
 
-The runs differ in detector evidence, rankings and proposal generation, so the comparison cannot isolate the effect of removing choices. Scenarios 06 and 07 have new rankings ready for iteration 2. In 06 a fallback could produce a correct reply while leaving a timeout in the workflow. In 07 the proposed transfer of the successful result into the empty model input was unsupported. Downstream attempts still received an empty payload.
-
-Scenario 02 illustrates the difference. Attempt 1 selected v2 before generation and passed. Attempt 2 corrected the model input and returned the same $6.95 fee, but the original retrieval still selected v1. It failed the workflow check. A separate replay of Scenario 09 with the draft correction from 08 prevented the rejected draft. It is excluded from the ranked attempt counts.
-
-These results establish feasibility on local fixtures. The detection judge, localizer and proposal generator used DeepInfra. The application itself used the deterministic retail fixture. Step 5 still requires repeat, reversal and held-out checks. Raw links in the reports depend on locally retained run folders.
-
-First, reproduce the failure locally and record the original code, configuration, and task data as the baseline. If the failure is intermittent, measure how often it occurs before making changes.
-
-Use each experiment to decide what to test next. Start with one targeted change. If individual changes prove insufficient, test controlled combinations and compare them with the individual results.
-
-🌟 **Correction generation** — Compare how often a coding LLM produces a verified fix with and without retrieval of similar past fixes.
-
-🌟 **Selecting the next experiment** — Compare LLM reasoning, search algorithms, contextual bandits, and reinforcement learning by how often they reach a verified fix within the same experiment budget.
-
-```python
-while experiment_budget_remaining():
-    hypothesis = propose_hypothesis(failed_trace, successful_traces, history)
-    change = propose_correction(hypothesis)
-    checks = None
-
-    try:
-        restore_baseline()
-        apply_local_change(change)
-        result = rerun(original_task)
-        if result.passed:
-            checks = verify_correction(change)  # Step 5
-        history.append(save_experiment(hypothesis, change, result, checks))
-    finally:
-        restore_baseline()
-
-    if checks and checks.passed:
-        return summarize_solution(history)
-
-return summarize_unresolved_investigation(history)
-```
-
-Keep the proposed change, resulting trace, and verification results for every attempt, including unsuccessful ones. Preserve the verified patch separately so the original application remains unchanged after the investigation.
-
-### Step 5 — Verify and summarize
-
-When a correction appears to work, test whether it addresses the suspected cause and preserves other behavior.
-
-1. Repeat the original task with the correction to account for LLM variability.
-2. Revert the correction and check whether the failure returns.
-3. Reapply the correction and confirm recovery. Compare failure rates across runs for intermittent defects.
-4. Test similar tasks that were held out during investigation.
-5. Rerun previously successful tasks to check for regressions.
-
-Distinguish a verified fix from a mitigation that only hides the symptom. If the evidence is inconclusive, report what remains unresolved and which experiment would help.
-
-Keep the final report short. For example, an investigation of an incorrect order lookup might conclude as follows.
-
-> **Root cause** — The lookup tool selected the customer’s first order without checking the requested order ID.
->
-> **Impact** — Customers with multiple orders could receive information about the wrong order.
->
-> **Correction** — Require an exact order ID match.
->
-> **Evidence** — The original lookup returned the wrong order. The correction restored the expected result, reverting it reproduced the failure, and reapplying it restored the correct result. Held-out and regression tasks passed.
->
-> **Remaining risks** — Requests without an order ID still need testing.
+</details>
 
 ## Next Iterations
 
-### Top priority — Verify execution of every permissible Step 4 proposal
+### Top priority — Close the remaining execution fidelity gaps
 
-- [ ] Replay the same 26 proposals and target 100% verified execution coverage. Start with the six unsupported proposals, including Scenario 03, Attempt 3. The translator missed the memory correction because “acknowledged” appeared only in the rationale.
-- [ ] Compare improvements to the deterministic translator with sandboxed LLM-generated corrections and bounded implementation retries. Before adding another agent, assess whether it changes the proposed solution, introduces new errors, weakens isolation or makes results harder to reproduce. Keep application code, predefined corrections, fault injections and ground truth private.
-- [ ] Verify that each correction ran at the intended stage and matched the original proposal. Record its inputs, outputs and retries. Report **Execution blocked** separately from **Executed and failed**. Measure execution coverage separately from workflow success.
+- [x] Replay the 26 frozen proposals and verify that each changed the target.
+- [x] Compare the private translator with bounded agent-generated queries. Preserve implementation attempts, runtime evidence and separate workflow evaluations.
+- [ ] Support authorized fresh retrievals, compare revisions across sources and verify provenance for follow-up turns. Recheck the five partial implementations.
+- [ ] Reduce false alarms from proposal critiques. In this run 21 of 26 proposals reached the retry limit without an accepted critique. A critique is advisory and never bypasses the independent safety validator.
 
 <details>
 <summary>Expand to review priorities for future iterations</summary>
 
-Revisit these questions whenever the RCA workflow changes. The infrastructure stages are options to adopt as needs arise. Iteration 1 stays local and uses no sandbox.
+Revisit these questions whenever the RCA workflow changes. The infrastructure stages are options to adopt as needs arise. Iteration 1 uses a restricted query interpreter inside the local fixture process.
 
 ### How will we separate experiments from PROD?
 

@@ -56,10 +56,12 @@ def observations(folder):
     data = dict(turns=turns, events=workflow["events"], findings=findings,
                 failed_events=list(result["errors"]), unverifiable=result["unverifiable"],
                 passed=result["passed"])
+    if result.get("recovery"):
+        data["recovery"] = result["recovery"]
     if (folder / "correction.json").exists():
         fix = read(folder / "correction.json")
         data.update(correction={k: fix[k] for k in ("location", "stage", "reason", "proposal")},
-                    applied=bool(fix["source"]),
+                    applied=bool(read(folder / "audit.json")["operations"]),
                     operations=[dict(before=row["before"], after=row["after"])
                                 for row in read(folder / "audit.json")["operations"]],
                     regression=result.get("regression"))
@@ -123,9 +125,15 @@ def decide(root, source, number=1):
         return None
     data, rankings = history(root, source, number)
     current = {k: v for k, v in data["attempts"].items() if k.startswith(f"I{number}A")}
-    winners = [k for k, v in current.items() if v["passed"]]
+    winners = [k for k, v in current.items() if v["passed"] or v.get("recovery")]
     if winners:
         data["winning_attempts"] = winners
+        if any(current[k].get("recovery") for k in winners):
+            data["summary_guidance"] = (
+                "Explain the missed recovery in the original workflow. The timeout remained. "
+                "The fallback is internal model input. Describe the customer-visible outcome "
+                "only using the winning turn response. Do not attribute internal details to the reply."
+            )
         path = directory(root, number) / "resolution.json"
         digest = fingerprint([SUMMARY, data])
     elif len(current) == 3:

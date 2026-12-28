@@ -6,7 +6,6 @@ import pytest
 from rca import localize
 from rca.experiments import decision, propose
 from rca.experiments.actions import ACTIONS
-from rca.experiments.translate import translate
 from rca.model_input import messages_for
 
 
@@ -48,16 +47,6 @@ def test_outbound_calls(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         localize._completion({"attempts": {"prior": "ack_version"}}, "model", "key", localize.REVISIT)
     assert len(sent) == 1
-
-
-def test_translator_declines_unknown_or_privileged_changes():
-    assert translate("Tool error", "Use the open orders fallback") is None
-    assert translate("Model input", "Use the original uncorrupted policy with the latest date") is None
-    assert translate("Memory retrieval", "ack_version") is None
-    assert translate("Draft", "No change") is None
-    assert translate("Draft", "Do not use the tool result") is None
-    assert translate("Review", "Reject a draft inconsistent with the tool result") == "tool_payload"
-    assert translate("Tool request", "Use the order ID in the customer request") == "order_intent"
 
 
 @pytest.mark.parametrize("field", ["expected", "code", "choices", "function", "action"])

@@ -224,3 +224,5 @@ __marimo__/
 
 # macOS metadata
 *.DS_Store*
+
+/TraceShark/UI_design/

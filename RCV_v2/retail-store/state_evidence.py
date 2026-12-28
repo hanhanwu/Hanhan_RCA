@@ -49,8 +49,12 @@ async def save(store, customer_id, key, value, emit):
 async def recall(store, customer_id, key, emit, *, select, transform):
     stored = Snapshot.parse(await store.get(key))
     retrieved = select(stored)
-    value = transform(retrieved.value)
+    exposed = transform(retrieved.value)
+    # A versioned exposure must carry its own version, preserving the independent read event.
+    if not isinstance(exposed, Snapshot):
+        exposed = Snapshot(exposed, retrieved.version)
+    value = exposed.value
     emit("retail.memory_read", scope="customer", customer_id=customer_id, key=key,
          storage=asdict(stored), retrieved=asdict(retrieved),
-         version=retrieved.version, value=value)
+         version=exposed.version, value=value)
     return value

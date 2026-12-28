@@ -10,9 +10,9 @@ from tempfile import TemporaryDirectory
 from tests.step4_rca import SCENARIOS, capture_server, send_turn, turn_spans
 from ..run import append_trace, collect, write
 from ..detection.run import OUTPUT
+from ..detection import judge
 from ..localize import prepare
-from .actions import operation
-from .translate import translate
+from .agent import PROTOCOL, capabilities, compile_one, digest, validate
 from .decision import directory, iteration_source
 
 
@@ -34,7 +34,9 @@ def capture(job):
         work = Path(directory)
         mode = work / "scenario"
         mode.write_text(case.name)
-        spec = operation(correction["stage"], correction["source"]) if correction and correction["source"] else {}
+        spec = dict(program=None, stage=None)
+        if correction and correction["program"]:
+            spec = dict(stage=correction["stage"], program=validate(correction["stage"], correction["program"]))
         write(mode.with_suffix(".json"), spec)
         with capture_server(folder, work, fixture_mode=mode) as (client, log):
             session = None
@@ -58,9 +60,38 @@ def capture(job):
     print(folder.parent.name, folder.name, workflow["actual"], flush=True)
 
 
+def replay(job):
+    """Retry only a missing effect. Never expose scores or baseline answers to the compiler."""
+    folder, number, correction, target = job
+    capture(job)
+    if not folder.name.startswith("attempt_"):
+        return
+    while correction["program"]:
+        actions = read(folder/"audit.json")["operations"]
+        if any(a["before"] != a["after"] for a in actions):
+            return
+        attempts = read(folder/"compilation.json")
+        if len(attempts) >= 6:
+            return
+        saved = folder/"implementation_trials"/str(len(attempts))
+        saved.mkdir(parents=True)
+        for name in ("proposal.json", "compilation.json", "correction.json"):
+            (saved/name).write_bytes((folder/name).read_bytes())
+        compile_one(folder/"proposal.json", *judge.settings(), retry=True)
+        correction = read(folder/"correction.json")
+        if not correction["program"]:
+            # Preserve the validation history and retain the actual last executed query.
+            write(folder/"correction.json", read(saved/"correction.json"))
+            return
+        for name in ("audit.json", "execution.json", "traces", "workflow.json", "server.log"):
+            if (folder/name).exists():
+                (folder/name).rename(saved/name)
+        capture((folder, number, correction, target))
+
+
 def jobs(out, regression=False, iteration=1):
     meta = read(out / "manifest.json")
-    if meta.get("protocol") != "independent-v4":
+    if meta.get("protocol") != PROTOCOL:
         raise ValueError("Start a new experiment with the current protocol")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     for f in sorted(src.glob("execution_*.json")):
@@ -77,18 +108,20 @@ def jobs(out, regression=False, iteration=1):
             event = data["events"][s["location"]]
             if correction["location"] != s["location"] or correction["stage"] != event["stage"]:
                 raise ValueError("Correction target differs from the ranked event")
-            source = translate(correction["stage"], correction["proposal"])
-            for i in range(1, iteration):
-                for old in directory(root, i).glob("attempt_*/correction.json"):
-                    prior = read(old)
-                    if (prior["source"] == source and prior["stage"] == event["stage"] and
-                            data["events"][prior["location"]]["path"].split(".")[0] == event["path"].split(".")[0]):
-                        source = None
-            correction["source"] = source
-            saved = path / "correction.json"
-            if saved.exists() and read(saved) != correction:
-                raise ValueError("Cannot change a recorded intervention")
-            write(saved, correction)
+            original = correction
+            correction = read(path / "correction.json")
+            frozen = meta["frozen"][str((path/"proposal.json").relative_to(out))]
+            if (digest(original) != frozen or correction["proposal_digest"] != frozen or
+                    any(correction[k] != v for k, v in original.items())):
+                raise ValueError("Proposal no longer matches the frozen record")
+            program = correction["program"]
+            if program:
+                validate(event["stage"], program)
+                if program["read"][0] not in capabilities(data["events"], s["location"]):
+                    raise ValueError("Evidence unavailable at target")
+                trials = read(path/"compilation.json")
+                if not any(json.loads(t["response"]) == program for t in trials if "error" not in t):
+                    raise ValueError("Missing generated query")
             target = int(re.search(r"turns\[(\d+)\]", event["path"])[1])
             if regression:
                 if read(path / "workflow.json")["actual"] != data["expected"]:
@@ -108,11 +141,11 @@ def prevention_check(out):
         if fix["stage"] == "Draft" and fix["source"]:
             folder = out / f"execution_{target:02}" / "prevention_check"
             folder.mkdir(parents=True, exist_ok=True)
-            spec = operation(fix["stage"], fix["source"])
+            spec = fix
             write(folder / "correction.json", dict(spec, derived_from=str(path.relative_to(out))))
             capture((folder, target, spec, 0))
             return
-    raise ValueError("No ranked draft intervention available to transfer")
+    print("No transferable draft intervention")
 
 
 if __name__ == "__main__":
@@ -128,4 +161,4 @@ if __name__ == "__main__":
         prevention_check(out)
     else:
         with ProcessPoolExecutor(3) as pool:
-            list(pool.map(capture, jobs(out, args.regression, args.iteration)))
+            list(pool.map(replay, jobs(out, args.regression, args.iteration)))

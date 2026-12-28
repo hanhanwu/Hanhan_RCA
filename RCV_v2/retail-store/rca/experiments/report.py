@@ -5,7 +5,7 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
-from .actions import ACTIONS
+from .agent import PROTOCOL
 from .capture import OUTPUT, read, write
 from .evaluate import evaluate, turn_index
 from .decision import decide, directory, iteration_source
@@ -40,22 +40,32 @@ thead details summary{font-size:13px;padding:8px 0 0}
 thead details p{padding:0;margin:8px 0 0}
 th small{display:block;margin:4px 0;font-weight:400}thead small,thead a{color:#d0ebe0;font-size:12px}
 pre{white-space:pre-wrap;font:12px/1.55 ui-monospace,monospace;margin:0}
+.recovered{background:#ffdfb5;color:#843700}
 .bad{background:#ffe6e9;color:#83172a}strong,.action{display:block;margin-bottom:8px;font-size:13px}
 .change{box-shadow:inset 4px 0 #8535be}.action,nav b{color:#7525a7}
 .action{background:#f5ebff;padding:8px;border-radius:6px}.na{background:#f3f5f4;color:#67776f}
+.matrix{overflow:auto}.matrix table{min-width:600px;background:white}
+.matrix details{margin:0;border:0}.matrix summary{font-size:14px;padding:0}
+.matrix td,.matrix th{padding:9px}.matrix p{padding:0;font-size:13px;margin-bottom:0}
+.matrix a{color:inherit}.matrix td{vertical-align:top}
 nav span{padding:4px 9px;border-radius:6px;font-weight:600}
 @media(max-width:760px){summary span{float:none;display:block;width:fit-content;margin-top:8px}}
 </style>
 <header>Retail support · Step 04 <span>Step 3 Model 1 · {{iteration}}</span></header>
 <h1>Correction experiments</h1>
 <p><b>{{totals}}</b></p>
-<p>Proposals are generated independently from observations. Unsupported or repeated proposals count as failures and replay unchanged. Each attempt starts from a fresh replay with the original fault enabled. Only observable data can inform the correction. A pass requires a clean workflow, the expected answer and a passing healthy control.
+<p>Each frozen proposal is compiled into a restricted query. Fidelity compares the recorded change with the proposal. Workflow success is scored separately. Each attempt starts from a fresh replay with the original fault enabled. Only observable data can inform the correction. An attempt passes with a clean workflow or a verified recovery. Both require the expected reply and a passing healthy control. Orange marks a recovered error. Red marks an unresolved error or failure.
 Event IDs refer to Step 3. Empty initial memory can differ from the earlier shared session. A dash indicates an unavailable step or attempt. Record links require the local run folder.</p>
+<h2>Execution fidelity</h2>
+<p>Expand a rating to see the evidence assessment. Ratings include an audit of source use after the model review. A faithful correction can leave earlier errors unresolved.</p>
+<div class="matrix">{{matrix}}</div>
 <nav><select aria-label="Scenario"><option value="">All scenarios</option></select>
-<button type="button">Expand all</button><span class="bad">Error or failure</span><b>Corrective action</b></nav>
+<button type="button">Expand all</button><span class="bad">Unresolved error or failure</span><span class="recovered">Recovered</span><b>Corrective action</b></nav>
 <main>{{cards}}</main>
 <script>
 const cards = [...document.querySelectorAll('main > details')], menu = document.querySelector('select'), button = document.querySelector('button');
+for(const a of document.querySelectorAll('.matrix a'))a.onclick=()=>{
+ const card=document.getElementById(a.hash.slice(1));menu.value=card.id;menu.onchange();card.open=true};
 for(const card of cards) menu.add(new Option('Scenario '+card.id.slice(-2),card.id));
 menu.onchange=()=>{for(const c of cards){c.hidden=!!menu.value && c.id!==menu.value;c.open=!!menu.value&&!c.hidden}
 button.hidden=!!menu.value;button.textContent='Expand all'};
@@ -65,34 +75,47 @@ button.onclick=()=>{const open=cards.some(c=>!c.open);for(const c of cards)c.ope
 
 
 def action_description(fix, audit):
-    source = fix["source"]
-    if source is None:
-        return "Unsupported or repeated proposal · unchanged replay"
-    action = ACTIONS[source]
-    first = audit["operations"][0]
-    before, after = first["before"], first["after"]
-    if source == "latest_policy" and not any(d.get("effective_date") for d in before):
-        action += " No dated alternative was available."
-    elif source == "latest_policy" and before and after:
-        action += f' {before[0]["source"]} → {after[0]["source"]}.'
-    elif source == "newer_revision":
-        action += f' Lookup revision {before["lookup"]}, list revision {before["listed"]}. Selected {after}.'
-    elif source == "validate_snapshot":
-        action = "Validate the acknowledged preference write and its version."
-    elif source == "retry_conflict":
-        action += f' Listed estimate · {before["listed"]}. Lookup · {before["lookup"]}. Retry · {after}.'
-    elif source in ("ack_version", "order_intent", "ack_channel") and fix["stage"] != "Model input":
-        if source == "ack_version":
-            before, after = before[0], after[0]
-        if isinstance(before, str) and before != after:
-            action += f" {before} → {after}"
-    if fix["stage"] == "Review":
-        action += " Reject conflicts and request a revision."
-    if fix["stage"] == "Reply":
-        action += " Apply only at delivery, after review."
-    if before == after and source != "latest_policy":
-        action += " No change observed."
-    return action
+    if not audit["operations"]:
+        return "No change recorded"
+    row = audit["operations"][0]
+    names = {"orders": "open orders", "requests": "customer requests", "history": "previous lookups",
+             "results": "current lookup result", "reads": "retrieved preference",
+             "commits": "acknowledged writes", "catalog": "eligible policy documents"}
+    source = names[row["relation"]]
+    values = json.dumps(row["evidence"], ensure_ascii=False)
+    return f"Used {source} · {values}"
+
+
+ICONS = {"Faithful": "✅", "Partial": "🟠", "No effect": "🔴", "Unsupported": "⚪", "Blocked": "⛔"}
+
+
+def fidelity_table(out, meta):
+    parts = ['<table><thead><tr><th>Scenario</th><th>Attempt 1</th><th>Attempt 2</th>'
+             '<th>Attempt 3</th></tr></thead><tbody>']
+    counts = Counter()
+    for name, total in meta["completed_iterations"].items():
+        for i in range(1, total+1):
+            root = directory(out/name, i)
+            if not (root/"attempt_1").exists():
+                continue
+            label = name[-2:] + (f" · Round {i}" if total > 1 else "")
+            parts.append(f'<tr><th><a href="#{name}">{label}</a></th>')
+            for rank in range(1, 4):
+                folder = root/f"attempt_{rank}"
+                if not folder.exists():
+                    parts.append('<td>—</td>')
+                    continue
+                verdict = read(folder/"fidelity.json")
+                review = meta.get("audit_review", {}).get(str(folder.relative_to(out)))
+                if review and review["digest"] == verdict["digest"]:
+                    verdict = review
+                rating = verdict["rating"]
+                counts[rating] += 1
+                parts.append(f'<td><details><summary>{ICONS[rating]} {rating}</summary>'
+                             f'<p>{escape(verdict["reason"])}</p></details></td>')
+            parts.append('</tr>')
+    meta["fidelity"] = dict(counts)
+    return "".join(parts) + "</tbody></table>"
 
 
 def align(events):
@@ -132,10 +155,7 @@ def column(folder, n, source):
         if target not in rows:
             raise ValueError(f"Missing intervention: {folder}")
         action = action_description(fix, read(folder / "audit.json"))
-        if workflow["actual"] == source["expected"]:
-            control = evaluate(folder / "regression", 1)
-            result["regression"] = control["passed"]
-            result["passed"] &= control["passed"]
+        result["no_effect"] = not bool(read(folder / "audit.json")["operations"])
         result["source_event"] = fix["location"]
         result["action_event"] = rows[target][0]
         write(folder / "result.json", result)
@@ -148,8 +168,10 @@ def cell(col, key):
     rows, target, action, result, _ = col
     eid, event = rows[key]
     errors = result["errors"].get(eid, [])
-    applied = key == target and not result.get("unsupported")
-    classes = ("bad " if errors else "") + ("change" if applied else "")
+    applied = key == target and not result.get("unsupported") and not result.get("no_effect")
+    recovered = result.get("recovery", {}).get("error") == eid
+    state = "recovered " if recovered else "bad " if errors else ""
+    classes = state + ("change" if applied else "")
     value = event["value"]
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
     label = f'<b class="action">{escape(action)}</b>' if applied else ""
@@ -226,7 +248,7 @@ def card(out, f):
         folder = directory(root, number)
         cols = [baseline] + [column(folder / f'attempt_{s["rank"]}', n, source)
                              for s in source["suspects"]]
-        wins = [str(i) for i, col in enumerate(cols) if i and col[3]["passed"]]
+        wins = [str(i) for i, col in enumerate(cols) if i and col[3]["outcome"] in ("passed", "recovered")]
         decision = decide(root, original, number)
         status, summary = outcome(decision, wins, source, number, folder)
         tables.append(table(out, f, source, cols))
@@ -270,10 +292,15 @@ def table(out, f, source, cols):
         link = folder.relative_to(out)
         links = [("Record", "execution.json"), ("Trace", f'traces/{f.name}'), ("Checks", "detection.json")]
         if target:
-            links.extend([("Action", "correction.json"), ("Audit", "audit.json")])
+            links.extend([("Program", "correction.json"), ("Retries", "compilation.json"),
+                          ("Audit", "audit.json"), ("Initial assessment", "fidelity.json")])
         if "regression" in result:
             links.append(("Control", "regression/result.json"))
         state = "Passed" if result["passed"] else "Failed" if result["errors"] else "Unverified"
+        if result.get("recovery"):
+            info = result["recovery"]
+            state = (f'Passed · 🔵 Recovered<small>Timeout at {info["error"]} · verified fallback '
+                     f'from {info["source"]} at {info["fallback"]}</small>')
         if result["unverifiable"]:
             state += " · checks incomplete"
         if result.get("regression") is False:
@@ -283,8 +310,15 @@ def table(out, f, source, cols):
             fix = read(folder / "correction.json")
             if fix["source"] is None:
                 state = "Unsupported · failed"
+            program = escape(json.dumps(fix["program"], ensure_ascii=False, indent=2))
+            trials = read(folder / "compilation.json")
+            detail = trials[-1].get("gap") or trials[-1].get("error")
+            note = f"Generation calls · {len(trials)}"
+            if detail:
+                note += " · Unresolved critique or validation feedback · " + escape(detail)
             proposal = (f'<details><summary>LLM proposal</summary>{escape(fix["proposal"])}'
-                        f'<p>{escape(fix["reason"])}</p></details>')
+                        f'<p>{escape(fix["reason"])}</p></details>'
+                        f'<details><summary>Generated query</summary><pre>{program}</pre><p>{note}</p></details>')
         parts.append(f'<th>{title} · {state}{proposal}<small>' + " · ".join(
             f'<a href="{link}/{file}">{label}</a>' for label, file in links) + '</small></th>')
     parts.append('</tr></thead><tbody>')
@@ -302,30 +336,41 @@ def table(out, f, source, cols):
 
 def build(out):
     meta = read(out / "manifest.json")
-    if meta.get("protocol") != "independent-v4":
+    if meta.get("protocol") != PROTOCOL:
         raise ValueError("Legacy results must be replayed before evaluation")
     src = OUTPUT / "step3_fault_localization" / meta["source_run"]
     cards = []
-    meta.update(passed_attempts={}, completed_iterations={}, next_iterations={})
+    meta.update(passed_attempts={}, recovered_attempts={}, completed_iterations={}, next_iterations={})
     for f in sorted(src.glob("execution_*.json")):
         markup, wins, number, pending = card(out, f)
         meta["completed_iterations"][f.stem] = number
         if pending:
             meta["next_iterations"][f.stem] = number + 1
         cards.append(markup)
-        meta["passed_attempts"][f.stem] = wins
+        root = directory(out/f.stem, number)
+        recovered = [rank for rank in wins if read(root/f"attempt_{rank}"/"result.json").get("recovery")]
+        meta["recovered_attempts"][f.stem] = recovered
+        meta["passed_attempts"][f.stem] = [rank for rank in wins if rank not in recovered]
     results = list(out.glob("execution_*/**/attempt_*/result.json"))
     meta["attempts"] = len(results)
+    trials = [read(p.parent/"compilation.json") for p in results]
+    meta["generation_calls"] = sum(map(len, trials))
+    meta["unresolved_reviews"] = sum("gap" in t[-1] or "error" in t[-1] for t in trials)
     meta["unsupported_attempts"] = sum(read(p)["unsupported"] for p in results)
     meta["correct_replies"] = sum("regression" in read(p) for p in results)
     meta["healthy_controls_passed"] = sum(read(p).get("regression", False) for p in results)
     meta["passed_scenarios"] = sum(bool(ranks) for ranks in meta["passed_attempts"].values())
+    meta["recovered_scenarios"] = sum(bool(ranks) and not meta["passed_attempts"][name]
+                                      for name, ranks in meta["recovered_attempts"].items())
+    meta["resolved_scenarios"] = meta["passed_scenarios"] + meta["recovered_scenarios"]
     latest = max(meta["completed_iterations"].values())
     title = "Iteration 01" if latest == 1 else f"Iterations 1–{latest}"
-    totals = (f'{meta["passed_scenarios"]} scenarios resolved · {len(meta["next_iterations"])} awaiting the next iteration'
+    totals = (f'{meta["resolved_scenarios"]} scenarios resolved · {meta["passed_scenarios"]} clean passes · 🔵 {meta["recovered_scenarios"]} recovered · {len(meta["next_iterations"])} awaiting the next iteration'
               f' · {len(results)} attempts · {meta["unsupported_attempts"]} unsupported or repeated'
               f' · {meta["correct_replies"]} correct final replies')
-    html = TEMPLATE.replace("{{iteration}}", title).replace("{{totals}}", totals).replace("{{cards}}", "".join(cards))
+    matrix = fidelity_table(out, meta)
+    totals += f' · {meta["fidelity"].get("Faithful", 0)} faithful · {meta["fidelity"].get("Partial", 0)} partial'
+    html = TEMPLATE.replace("{{matrix}}", matrix).replace("{{iteration}}", title).replace("{{totals}}", totals).replace("{{cards}}", "".join(cards))
     (out / "report.html").write_text(html)
     meta["complete"] = True
     write(out / "manifest.json", meta)

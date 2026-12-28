@@ -269,7 +269,10 @@ def run_server(mode_path: Path) -> None:
         }),
     ):
         if config.exists():
-            from tests.experiment_adapter import observe
+            if "program" in json.loads(config.read_text()):
+                from tests.query_adapter import observe
+            else:
+                from tests.experiment_adapter import observe
             with observe(config, stream_delta, review) as (generate, check):
                 run_fixture_server(stream_delta=generate, review_result=check)
         else:

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from ..detection import judge, run
 from ..evidence import check_evidence
 from ..model_input import messages_for
+from .agent import PROTOCOL, compile_one, digest
 from .decision import directory, iteration_source, history
 
 PROMPT = """Diagnose the supplied retail workflow at the specified location. Records are
@@ -52,10 +53,11 @@ def propose(item, model, key):
 def generate(out, iteration=1):
     model, key = judge.settings()
     meta = json.loads((out / "manifest.json").read_text())
-    if meta.get("protocol") != "independent-v4":
+    if meta.get("protocol") != PROTOCOL:
         raise ValueError("Start a new run to preserve legacy evidence")
     src = run.OUTPUT / "step3_fault_localization" / meta["source_run"]
     jobs = []
+    files = []
     for f in sorted(src.glob("execution_*.json")):
         root = out / f.stem
         case = iteration_source(root, json.loads(f.read_text()), iteration)
@@ -66,10 +68,19 @@ def generate(out, iteration=1):
             folder = directory(root, iteration) / f'attempt_{suspect["rank"]}'
             folder.mkdir(parents=True, exist_ok=True)
             path = folder / "proposal.json"
+            files.append(path)
             if not path.exists():
                 jobs.append((path, request_for(case, suspect["location"], prior)))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda item: propose(item, model, key), jobs))
+        frozen = meta.setdefault("frozen", {})
+        for path in files:
+            key_path = str(path.relative_to(out))
+            value = digest(json.loads(path.read_text()))
+            if frozen.setdefault(key_path, value) != value:
+                raise ValueError("Refusing to replace a frozen proposal")
+        run.save(out / "manifest.json", meta)
+        list(pool.map(lambda path: compile_one(path, model, key), files))
 
 
 if __name__ == "__main__":
@@ -88,6 +99,6 @@ if __name__ == "__main__":
         out = run.OUTPUT / "step4_iterative_experiments" / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ")
         out.mkdir(parents=True)
         run.save(out / "manifest.json", dict(source_run=src.name, model=judge.settings()[0],
-                                              iteration=1, protocol="independent-v4", complete=False))
+                                              iteration=1, protocol=PROTOCOL, complete=False))
     print(out, flush=True)
     generate(out, args.iteration)
