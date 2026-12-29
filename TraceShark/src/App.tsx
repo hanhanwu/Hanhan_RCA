@@ -88,6 +88,25 @@ function Detection({ count }: { count: number }) {
   );
 }
 
+// Keep internal event keys for lookup, but describe the evidence in the UI.
+function describeEvents(c: Case, text: string) {
+  return text
+    .replace(/ \(\bE\d+(?:\/E\d+)*\)/g, "")
+    .replace(/\(E\d+[:,] /g, "(")
+    .replace(/ stage at E\d+\b/g, " stage")
+    .replace(/(tool result|Memory storage) E\d+\b/g, "$1")
+    .replace(
+      /\bE\d+(?:\/E\d+)* (?=open-orders record|tool result|order data|tool request)/g,
+      "",
+    )
+    .replace(/\bE\d+(?:\/E\d+)*\b/g, (refs) =>
+      refs
+        .split("/")
+        .map((id) => "the " + c.events[id].stage.toLowerCase())
+        .join(" and "),
+    );
+}
+
 type Inspect = (title: string, body: ReactNode) => void;
 function Evidence({ c, ids }: { c: Case; ids: string[] }) {
   return (
@@ -95,7 +114,9 @@ function Evidence({ c, ids }: { c: Case; ids: string[] }) {
       {ids.map((id) => (
         <div key={id}>
           <strong>
-            {id} · {c.events[id].stage}
+            {c.events[id].stage}
+            {c.requests.length > 1 &&
+              " · Turn " + (Number(c.events[id].path.match(/\d+/)?.[0]) + 1)}
           </strong>
           <pre>
             {highlightCode(JSON.stringify(c.events[id].value, null, 2))}
@@ -137,9 +158,9 @@ function Analysis({
       {c.attempts.map((a, i) => (
         <article key={i}>
           <strong>
-            {i + 1} · {a.stage} · {a.location} · {a.outcome}
+            {i + 1} · {a.stage} · <span className={a.outcome}>{a.outcome}</span>
           </strong>
-          <p>{highlightCode(a.proposal)}</p>
+          <p>{highlightCode(describeEvents(c, a.proposal))}</p>
         </article>
       ))}
     </>
@@ -234,7 +255,9 @@ function Analysis({
                                     {x.status.toUpperCase()} ·{" "}
                                     {x.label.replaceAll("_", " ")}
                                   </strong>
-                                  <p>{highlightCode(x.reason)}</p>
+                                  <p>
+                                    {highlightCode(describeEvents(c, x.reason))}
+                                  </p>
                                 </article>
                               )),
                             )
@@ -266,7 +289,12 @@ function Analysis({
                         </div>
                         <button
                           onClick={() =>
-                            inspect(stage, <p>{highlightCode(s.reason)}</p>)
+                            inspect(
+                              stage,
+                              <p>
+                                {highlightCode(describeEvents(c, s.reason))}
+                              </p>,
+                            )
                           }
                         >
                           {stage}
@@ -280,7 +308,7 @@ function Analysis({
                             )
                           }
                         >
-                          <span>{s.evidence.join(", ")}</span>
+                          <span>View {s.evidence.length} events</span>
                           <em>⌄</em>
                         </button>
                       </div>
@@ -340,7 +368,7 @@ function Analysis({
                 <strong>✓ {success.stage}</strong>
                 <small>
                   {winner ? "Attempt on Location" : "Fallback at Location"}{" "}
-                  {c.attempts.indexOf(success) + 1} · {success.location}
+                  {c.attempts.indexOf(success) + 1}
                 </small>
               </button>
               <button
@@ -348,14 +376,14 @@ function Analysis({
                   inspect(
                     c.name,
                     <>
-                      <p>{highlightCode(c.cause)}</p>
-                      <p>{highlightCode(c.solution)}</p>
+                      <p>{highlightCode(describeEvents(c, c.cause))}</p>
+                      <p>{highlightCode(describeEvents(c, c.solution))}</p>
                       {history}
                     </>,
                   )
                 }
               >
-                <span>{highlightCode(c.cause)}</span>
+                <span>{highlightCode(describeEvents(c, c.cause))}</span>
                 <em>⌄</em>
               </button>
             </div>
@@ -465,12 +493,8 @@ function App() {
     );
     dialog.current?.showModal();
   };
-  function next() {
-    if (page < 4) go(page + 1);
-    else if (page === 4 && c.attempts.some((a) => a.outcome === "recovered"))
-      go(5);
-    else go(2, cases[(cases.indexOf(c) + 1) % cases.length]);
-  }
+  const needsRetry =
+    page === 4 && !busy && c.attempts.length > 0 && !resolved(c, page);
   return (
     <>
       <header>
@@ -556,9 +580,11 @@ function App() {
           )}
           <footer>
             <button onClick={() => go(page - 1, c, true)}>← Previous</button>
-            <button disabled={busy} onClick={next}>
-              Next →
-            </button>
+            {(page < 4 || needsRetry) && (
+              <button disabled={busy} onClick={() => go(page + 1)}>
+                Next →
+              </button>
+            )}
           </footer>
         </main>
       )}

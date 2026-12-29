@@ -19,7 +19,8 @@ try {
   fs.mkdirSync(".screens", { recursive: true });
   const shot = (name) => p.screenshot({ path: ".screens/" + name + ".png" });
   const click = (s) => p.locator(s).first().click();
-  const next = () => click("footer button:last-child");
+  const nextButton = p.getByRole("button", { name: /Next/ });
+  const next = () => nextButton.click();
   await shot("home");
   await click(".home button");
   await shot("detect");
@@ -43,6 +44,7 @@ try {
   await p.locator(".summary").waitFor({ timeout: 7000 });
   const badges = () => p.locator("nav .resolved").count();
   await shot("result");
+  assert.equal(await nextButton.count(), 0);
   assert.equal(await badges(), 1);
   assert.equal(await p.locator(".bad").count(), 0);
   const lines = await p
@@ -67,6 +69,7 @@ try {
   await p.getByRole("button", { name: /Timeout/ }).click();
   await p.getByText("No successful attempts").waitFor();
   await shot("retry");
+  assert.ok(await nextButton.isVisible());
   assert.equal(await badges(), 1);
   await next();
   await p.getByText(/Fallback at Location/).waitFor();
@@ -82,7 +85,8 @@ try {
     assert.equal(await p.locator(".step").count(), 7);
     await next();
     await next();
-    await p.locator("footer button:last-child:enabled").waitFor();
+    await p.locator(".result-line").first().waitFor();
+    assert.equal(await nextButton.count(), 0);
   }
   assert.equal(await badges(), 9);
   for (const width of [1280, 390]) {
