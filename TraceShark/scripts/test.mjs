@@ -41,13 +41,41 @@ try {
   await next();
   await shot("run");
   await p.locator(".summary").waitFor({ timeout: 7000 });
+  const badges = () => p.locator("nav .resolved").count();
   await shot("result");
+  assert.equal(await badges(), 1);
+  assert.equal(await p.locator(".bad").count(), 0);
+  const lines = await p
+    .locator(".result-line")
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
+  assert.deepEqual(
+    lines,
+    await p
+      .locator(".step")
+      .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top)),
+  );
+  await click("footer button");
+  assert.ok(await p.locator(".bad").count());
+  await next();
+  assert.ok(await p.locator(".summary").isVisible());
+  await click(".replay");
+  await p.locator(".running").waitFor();
+  await click("footer button");
+  await next();
+  assert.ok(await p.locator(".summary").isVisible());
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.getByRole("button", { name: /Timeout/ }).click();
   await p.getByText("No successful attempts").waitFor();
   await shot("retry");
+  assert.equal(await badges(), 1);
   await next();
   await p.getByText(/Fallback at Location/).waitFor();
+  assert.equal(await p.locator(".bad").count(), 0);
+  await p.getByRole("button", { name: /Wrong order/ }).click();
+  assert.ok(await p.locator(".summary").isVisible());
+  await p.getByRole("button", { name: /Timeout/ }).click();
+  assert.ok(await p.getByText(/Fallback at Location/).isVisible());
+  assert.equal(await badges(), 2);
   for (let i = 0; i < 11; i++) {
     await click(".agent");
     await p.locator(".option").nth(i).click();
@@ -56,6 +84,7 @@ try {
     await next();
     await p.locator("footer button:last-child:enabled").waitFor();
   }
+  assert.equal(await badges(), 9);
   for (const width of [1280, 390]) {
     await p.setViewportSize({ width, height: 800 });
     await click("footer button");

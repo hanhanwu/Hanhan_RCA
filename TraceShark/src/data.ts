@@ -46,7 +46,7 @@ export function workflow(c: Case) {
     ["User input", c.requests.at(-1)!],
     ["Intent understanding", ""],
     tool
-      ? ["Tool call", tool.tool_name + "(" + tool.arguments.order_id + ")"]
+      ? ["Tool call", " (" + tool.arguments.order_id + ")"]
       : policy
         ? ["Policy retrieval", policy.source]
         : ["Memory retrieval", "Saved delivery preference"],
@@ -104,6 +104,7 @@ export function workflow(c: Case) {
   return rows.map(([title, subtitle], i) => ({
     title,
     subtitle,
+    functionName: i === 2 ? tool?.tool_name : undefined,
     events: entries.filter(([, e]) => stageRow(e.stage) === i),
     checks: c.checks.filter(
       (x) => x.turn === c.requests.length && mapping[x.label] === i,

@@ -4,6 +4,20 @@ import { cases, flagged, failures, workflow, type Case } from "./data";
 import logo from "../UI_design/trace_shark_logo.png";
 import "./style.css";
 
+function highlightCode(text: string) {
+  // Match JSON field names, snake_case identifiers and dotted paths.
+  const tokens = /("[a-zA-Z_]\w*"(?=\s*:)|\b[a-zA-Z]\w*(?:[._]\w+)+\b)/g;
+  return text.split(tokens).map((part, i) =>
+    i % 2 ? (
+      <span className="code-token" key={i}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 function Bag() {
   return (
     <svg viewBox="0 0 84 84" className="bag" aria-hidden="true">
@@ -83,7 +97,9 @@ function Evidence({ c, ids }: { c: Case; ids: string[] }) {
           <strong>
             {id} · {c.events[id].stage}
           </strong>
-          <pre>{JSON.stringify(c.events[id].value, null, 2)}</pre>
+          <pre>
+            {highlightCode(JSON.stringify(c.events[id].value, null, 2))}
+          </pre>
         </div>
       ))}
     </>
@@ -123,7 +139,7 @@ function Analysis({
           <strong>
             {i + 1} · {a.stage} · {a.location} · {a.outcome}
           </strong>
-          <p>{a.proposal}</p>
+          <p>{highlightCode(a.proposal)}</p>
         </article>
       ))}
     </>
@@ -135,131 +151,147 @@ function Analysis({
           {h}
         </div>
       ))}
-      {rows.map(({ title, subtitle, checks, events, suspects }, i) => {
-        const failed = checks.some((x) => x.status === "fail");
-        return (
-          <div className="row" key={title}>
-            <div className="step">
-              <button
-                className={failed ? "bad" : ""}
-                onClick={() =>
-                  inspect(
-                    title,
-                    <>
-                      {i === 1 ? <p>{c.requests.join(" → ")}</p> : null}
-                      <Evidence c={c} ids={events.map(([id]) => id)} />
-                    </>,
-                  )
-                }
-              >
-                <b>0{i + 1}</b>
-                {(i === 0 || i === 6) && (
-                  <svg
-                    viewBox="0 0 28 28"
-                    width="28"
-                    fill="none"
-                    stroke="white"
-                    strokeWidth="2"
-                  >
-                    {i === 0 ? (
+      {rows.map(
+        ({ title, subtitle, functionName, checks, events, suspects }, i) => {
+          const failed = checks.some((x) => x.status === "fail");
+          return (
+            <div className="row" key={title}>
+              <div className="step">
+                <button
+                  className={
+                    failed &&
+                    !(page >= 4 && !running && (success || c.prevention))
+                      ? "bad"
+                      : ""
+                  }
+                  onClick={() =>
+                    inspect(
+                      title,
                       <>
-                        <circle cx="14" cy="8" r="6" />
-                        <path d="M2 26a12 10 0 0 1 24 0Z" />
-                      </>
-                    ) : (
-                      <>
-                        <rect x="2" y="6" width="24" height="19" rx="4" />
-                        <path d="M14 6V1M9 13v4m10-4v4M10 22h8" />
-                      </>
-                    )}
-                  </svg>
-                )}
-                <span>
-                  {title}
-                  <small>{subtitle}</small>
-                </span>
-              </button>
-            </div>
-            {page === 2 &&
-              ["deterministic", "lm_judge"].map((j) => {
-                const items = checks.filter((x) => x.judge === j),
-                  n = items.filter((x) => x.status === "fail").length;
-                return (
-                  <div
-                    className="judge"
-                    data-label={
-                      j === "lm_judge" ? "LLM Judge" : "Deterministic Judge"
-                    }
-                    key={j}
-                  >
-                    {items.length ? (
-                      <button
-                        className={n ? "fail" : "pass"}
-                        onClick={() =>
-                          inspect(
-                            title +
-                              " · " +
-                              (j === "lm_judge" ? "LLM" : "Deterministic") +
-                              " Judge",
-                            items.map((x, k) => (
-                              <article key={k}>
-                                <strong>
-                                  {x.status.toUpperCase()} ·{" "}
-                                  {x.label.replaceAll("_", " ")}
-                                </strong>
-                                <p>{x.reason}</p>
-                              </article>
-                            )),
-                          )
-                        }
-                      >
-                        {n ? (
-                          <>
-                            {n === 1 ? "× Fail" : "× " + n + " failed"}
-                            <em>⌄</em>
-                          </>
-                        ) : (
-                          "✓ Pass"
-                        )}
-                      </button>
-                    ) : (
-                      "—"
-                    )}
-                  </div>
-                );
-              })}
-            {page === 3 && (
-              <div className="ranks">
-                {suspects.map((s) => {
-                  const stage = c.events[s.location].stage;
+                        {i === 1 ? <p>{c.requests.join(" → ")}</p> : null}
+                        <Evidence c={c} ids={events.map(([id]) => id)} />
+                      </>,
+                    )
+                  }
+                >
+                  <b>0{i + 1}</b>
+                  {(i === 0 || i === 6) && (
+                    <svg
+                      viewBox="0 0 28 28"
+                      width="28"
+                      fill="none"
+                      stroke="white"
+                      strokeWidth="2"
+                    >
+                      {i === 0 ? (
+                        <>
+                          <circle cx="14" cy="8" r="6" />
+                          <path d="M2 26a12 10 0 0 1 24 0Z" />
+                        </>
+                      ) : (
+                        <>
+                          <rect x="2" y="6" width="24" height="19" rx="4" />
+                          <path d="M14 6V1M9 13v4m10-4v4M10 22h8" />
+                        </>
+                      )}
+                    </svg>
+                  )}
+                  <span>
+                    {title}
+                    <small>
+                      {functionName && (
+                        <span className="code-token">{functionName}</span>
+                      )}
+                      {highlightCode(subtitle)}
+                    </small>
+                  </span>
+                </button>
+              </div>
+              {page === 2 &&
+                ["deterministic", "lm_judge"].map((j) => {
+                  const items = checks.filter((x) => x.judge === j),
+                    n = items.filter((x) => x.status === "fail").length;
                   return (
-                    <div className="rank" key={s.rank}>
-                      <div>
-                        <em>{s.rank}</em>
-                      </div>
-                      <button onClick={() => inspect(stage, <p>{s.reason}</p>)}>
-                        {stage}
-                        <em>⌄</em>
-                      </button>
-                      <button
-                        onClick={() =>
-                          inspect(
-                            "Evidence · " + stage,
-                            <Evidence c={c} ids={s.evidence} />,
-                          )
-                        }
-                      >
-                        <span>{s.evidence.join(", ")}</span>
-                        <em>⌄</em>
-                      </button>
+                    <div
+                      className="judge"
+                      data-label={
+                        j === "lm_judge" ? "LLM Judge" : "Deterministic Judge"
+                      }
+                      key={j}
+                    >
+                      {items.length ? (
+                        <button
+                          className={n ? "fail" : "pass"}
+                          onClick={() =>
+                            inspect(
+                              title +
+                                " · " +
+                                (j === "lm_judge" ? "LLM" : "Deterministic") +
+                                " Judge",
+                              items.map((x, k) => (
+                                <article key={k}>
+                                  <strong>
+                                    {x.status.toUpperCase()} ·{" "}
+                                    {x.label.replaceAll("_", " ")}
+                                  </strong>
+                                  <p>{highlightCode(x.reason)}</p>
+                                </article>
+                              )),
+                            )
+                          }
+                        >
+                          {n ? (
+                            <>
+                              {n === 1 ? "× Fail" : "× " + n + " failed"}
+                              <em>⌄</em>
+                            </>
+                          ) : (
+                            "✓ Pass"
+                          )}
+                        </button>
+                      ) : (
+                        "—"
+                      )}
                     </div>
                   );
                 })}
-              </div>
-            )}
-          </div>
-        );
-      })}
+              {page === 3 && (
+                <div className="ranks">
+                  {suspects.map((s) => {
+                    const stage = c.events[s.location].stage;
+                    return (
+                      <div className="rank" key={s.rank}>
+                        <div>
+                          <em>{s.rank}</em>
+                        </div>
+                        <button
+                          onClick={() =>
+                            inspect(stage, <p>{highlightCode(s.reason)}</p>)
+                          }
+                        >
+                          {stage}
+                          <em>⌄</em>
+                        </button>
+                        <button
+                          onClick={() =>
+                            inspect(
+                              "Evidence · " + stage,
+                              <Evidence c={c} ids={s.evidence} />,
+                            )
+                          }
+                        >
+                          <span>{s.evidence.join(", ")}</span>
+                          <em>⌄</em>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        },
+      )}
       {page === 3 && !c.suspects.length && (
         <div className="panel">
           {c.prevention
@@ -269,6 +301,15 @@ function Analysis({
       )}
       {page >= 4 && (
         <div className={"panel " + (running ? "running" : "")}>
+          {!running &&
+            rows.map((row, i) => (
+              <div
+                className="result-line"
+                key={row.title}
+                style={{ gridRow: i + 1 }}
+                aria-hidden="true"
+              />
+            ))}
           {running ? (
             <div>
               <h2>Running RCA attempts</h2>
@@ -288,18 +329,12 @@ function Analysis({
           ) : success ? (
             <div
               className="summary"
-              style={
-                {
-                  "--center":
-                    ((rows.findIndex((row) =>
-                      row.suspects.some((s) => s.location === success.location),
-                    ) +
-                      0.5) /
-                      7) *
-                      100 +
-                    "%",
-                } as React.CSSProperties
-              }
+              style={{
+                gridRow:
+                  rows.findIndex((row) =>
+                    row.suspects.some((s) => s.location === success.location),
+                  ) + 1,
+              }}
             >
               <button onClick={() => inspect("Recorded attempts", history)}>
                 <strong>✓ {success.stage}</strong>
@@ -313,14 +348,14 @@ function Analysis({
                   inspect(
                     c.name,
                     <>
-                      <p>{c.cause}</p>
-                      <p>{c.solution}</p>
+                      <p>{highlightCode(c.cause)}</p>
+                      <p>{highlightCode(c.solution)}</p>
                       {history}
                     </>,
                   )
                 }
               >
-                {c.cause}
+                <span>{highlightCode(c.cause)}</span>
                 <em>⌄</em>
               </button>
             </div>
@@ -336,11 +371,11 @@ function Analysis({
               </button>
             </div>
           ) : (
-            <div>
+            <div className="control-result">
               <h2>
                 {c.prevention ? "Prevention check passed" : "Healthy control"}
               </h2>
-              <p>{c.actual}</p>
+              <p>{highlightCode(c.actual)}</p>
             </div>
           )}
           {!running && c.attempts.length > 0 && (
@@ -354,7 +389,24 @@ function Analysis({
   );
 }
 
+// The outcomes already live in cases.json. Only remember which replay finished.
+const resultKey = (item: Case) => "traceshark:rca:v1:" + item.name;
+function resolved(item: Case, page: number) {
+  return (
+    page === 5 ||
+    (page === 4 &&
+      (item.prevention || item.attempts.some((a) => a.outcome === "passed")))
+  );
+}
 function App() {
+  const [fixed, setFixed] = useState(
+    () =>
+      new Set(
+        flagged.filter((item) =>
+          resolved(item, Number(sessionStorage.getItem(resultKey(item)))),
+        ),
+      ),
+  );
   const [page, setPage] = useState(0),
     [c, select] = useState(cases[3]),
     [tick, setTick] = useState(0);
@@ -374,7 +426,29 @@ function App() {
     );
     return () => clearTimeout(timer);
   }, [busy, tick, page, c]);
-  function go(p: number, item = c, complete = false) {
+  useEffect(() => {
+    if (!busy && resolved(c, page))
+      setFixed((previous) =>
+        previous.has(c) ? previous : new Set(previous).add(c),
+      );
+    if (page === 1 && !busy)
+      sessionStorage.setItem("traceshark:detection", "done");
+    if (
+      page === 5 ||
+      (page === 4 && !busy && !sessionStorage.getItem(resultKey(c)))
+    )
+      sessionStorage.setItem(resultKey(c), String(page));
+  }, [page, c, busy]);
+  function go(p: number, item = c, complete = false, replay = false) {
+    if (p === 1 && sessionStorage.getItem("traceshark:detection"))
+      complete = true;
+    if (p === 4 && !complete && !replay) {
+      const saved = sessionStorage.getItem(resultKey(item));
+      if (saved) {
+        complete = true;
+        p = saved === "5" ? 5 : 4;
+      }
+    }
     select(item);
     setPage(p);
     setTick(complete ? (p === 1 ? cases.length : item.attempts.length) : 0);
@@ -464,11 +538,20 @@ function App() {
                     onClick={() => go(Math.min(page, 4), item)}
                   >
                     {item.name}
-                    <b>{item.failures}</b>
+                    {fixed.has(item) ? (
+                      <b className="resolved" aria-label="Resolved" role="img">
+                        ✓
+                      </b>
+                    ) : (
+                      <b>{item.failures}</b>
+                    )}
                   </button>
                 ))}
               </nav>
-              <Analysis {...{ c, page, tick, inspect }} retry={() => go(4)} />
+              <Analysis
+                {...{ c, page, tick, inspect }}
+                retry={() => go(4, c, false, true)}
+              />
             </>
           )}
           <footer>

@@ -315,7 +315,7 @@ nav [aria-pressed="true"] b {
 }
 .step button {
   width: 78%;
-  border: 2rem solid #54bfe8;
+  border: 2rem solid #00ffbf;
   border-radius: 12rem;
   height: 70rem;
   text-align: left;
@@ -484,18 +484,12 @@ strong,
   color: #00ffbf;
 }
 .summary {
-  position: absolute;
-  inset: 0;
   display: grid;
-  grid-template-columns: 35.25% auto;
+  grid-column: 1;
+  grid-template-columns: 35.25% minmax(0, 1fr);
   align-items: center;
-  background: linear-gradient(
-    to right,
-    transparent 35.25%,
-    #302c28 35.25%,
-    #302c28 calc(35.25% + 1px),
-    transparent 0
-  );
+  width: 100%;
+  z-index: 1;
 }
 .summary button:first-child {
   flex-direction: column;
@@ -620,34 +614,56 @@ pre {
   color: #d6cec0;
   font-weight: 400;
 }
-.summary button {
-  position: relative;
-  top: clamp(-220rem, calc(var(--center) - 50%), 220rem);
-  align-self: center;
-}
-.summary {
-  grid-template-rows: 100%;
-}
-.summary button + button {
-  max-height: 220rem;
-  overflow: auto;
-}
-.retry {
-  width: 64.75%;
-  margin-left: auto;
-}
 .retry h2 {
   color: #ff687d;
   font-size: 24rem;
 }
-.panel:has(.retry) {
-  background: linear-gradient(
-    to right,
-    transparent 35.25%,
-    #302c28 35.25%,
-    #302c28 calc(35.25% + 1px),
-    #161412 0
-  );
+.result-line {
+  display: none;
+}
+@media (min-width: 801px) {
+  .panel:has(.result-line) {
+    grid-template-rows: subgrid;
+    grid-template-columns: 100%;
+    border-bottom: none;
+  }
+  .result-line {
+    display: grid;
+    grid-column: 1;
+    align-self: stretch;
+    width: 100%;
+    border-bottom: var(--line);
+    grid-template-columns: 35.25% auto;
+  }
+  .result-line:before {
+    content: "";
+    border-right: var(--line);
+  }
+  .summary button + button {
+    padding: 8rem 14rem;
+  }
+  .summary button + button span {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .retry,
+  .control-result {
+    grid-column: 1;
+    grid-row: 4;
+    width: 64.75%;
+    margin-left: auto;
+    background: #161412;
+    z-index: 1;
+  }
+  .retry p,
+  .control-result p {
+    margin: 6rem;
+  }
+  .retry .link {
+    margin: 0;
+  }
 }
 @media (max-width: 1099px) {
   nav {
@@ -778,4 +794,12 @@ pre {
   .panel {
     order: -1;
   }
+}
+.code-token {
+  color: #65caff;
+}
+nav button b.resolved {
+  background: #008653;
+  color: white;
+  font-size: 19rem;
 }
