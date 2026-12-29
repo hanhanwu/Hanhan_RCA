@@ -1,0 +1,73 @@
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+let browser;
+try {
+  browser = await chromium.launch(
+    process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {},
+  );
+  const p = await browser.newPage({
+    viewport: { width: 1536, height: 1080 },
+    deviceScaleFactor: 0.4,
+  });
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(server.resolvedUrls.local[0]);
+  fs.mkdirSync(".screens", { recursive: true });
+  const shot = (name) => p.screenshot({ path: ".screens/" + name + ".png" });
+  const click = (s) => p.locator(s).first().click();
+  const next = () => click("footer button:last-child");
+  await shot("home");
+  await click(".home button");
+  await shot("detect");
+  await p.getByText("Detection Complete").waitFor({ timeout: 10000 });
+  assert.deepEqual(await p.locator(".metrics b").allTextContents(), [
+    "11 / 11",
+    "9",
+    "30",
+  ]);
+  await next();
+  await shot("analysis");
+  await click(".fail");
+  await p.keyboard.press("Escape");
+  await next();
+  await shot("local");
+  await click(".rank button:last-child");
+  assert.match(await p.locator("dialog").innerText(), /5678/);
+  await p.keyboard.press("Escape");
+  await next();
+  await shot("run");
+  await p.locator(".summary").waitFor({ timeout: 7000 });
+  await shot("result");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.getByRole("button", { name: /Timeout/ }).click();
+  await p.getByText("No successful attempts").waitFor();
+  await shot("retry");
+  await next();
+  await p.getByText(/Fallback at Location/).waitFor();
+  for (let i = 0; i < 11; i++) {
+    await click(".agent");
+    await p.locator(".option").nth(i).click();
+    assert.equal(await p.locator(".step").count(), 7);
+    await next();
+    await next();
+    await p.locator("footer button:last-child:enabled").waitFor();
+  }
+  for (const width of [1280, 390]) {
+    await p.setViewportSize({ width, height: 800 });
+    await click("footer button");
+    await shot("size" + width);
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
+  assert.deepEqual(errors, []);
+  console.log("All scenarios passed");
+} finally {
+  await browser?.close();
+  await server.close();
+}
