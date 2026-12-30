@@ -5,7 +5,8 @@ from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parents[2] / "output"
+from . import runs
+
 # Reviewed fixture fault locations. These are never inferred from detector judgments.
 FAULT = {
     "baseline": None, "stale_policy": "Policy", "stale_memory": "Memory",
@@ -137,7 +138,7 @@ def render_turn(turn, case, index, pairs, counts):
 
 def build(run):
     meta = read(run / "manifest.json")
-    source = run.parents[1] / "step1_execution_traces" / meta["source_run"]
+    source = run.parent / runs.CAPTURE
     manifest = read(source / "manifest.json")
     if not meta["complete"] or not manifest["complete"]:
         raise ValueError("Incomplete capture or detection run")
@@ -194,14 +195,14 @@ def build(run):
     template = Path(__file__).with_name("report.html").read_text()
     return (template.replace("{{stats}}", "".join(stats))
             .replace("{{reference}}", reference)
-            .replace("{{run}}", escape(run.name)).replace("{{source}}", escape(source.name))
+            .replace("{{run}}", escape(run.parent.name)).replace("{{source}}", escape(source.name))
             .replace("{{scope}}", f'{len(cards)} scenarios · {sum(e["turns"] for e in entries)} turns')
             .replace("{{cards}}", "".join(cards)))
 
 
 if __name__ == "__main__":
     directory = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else
-                 max((OUTPUT / "step2_failure_detection").glob("*/manifest.json")).parent)
+                 runs.latest(runs.DETECTION))
     path = directory / "report.html"
     path.write_text(build(directory))
     print(path)

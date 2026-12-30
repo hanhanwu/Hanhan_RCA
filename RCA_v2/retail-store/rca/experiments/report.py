@@ -5,8 +5,9 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
+from .. import metrics, runs
 from .agent import PROTOCOL
-from .capture import OUTPUT, read, write
+from .capture import read, write
 from .evaluate import evaluate, turn_index
 from .decision import decide, directory, iteration_source
 
@@ -236,6 +237,7 @@ def outcome(decision, wins, source, number, folder):
         + "".join(rows) + "</ol>")
 
 
+@metrics.experiment(lambda out, f: out / f.stem)
 def card(out, f):
     original = read(f)
     n = int(f.stem[-2:])
@@ -338,7 +340,7 @@ def build(out):
     meta = read(out / "manifest.json")
     if meta.get("protocol") != PROTOCOL:
         raise ValueError("Legacy results must be replayed before evaluation")
-    src = OUTPUT / "step3_fault_localization" / meta["source_run"]
+    src = runs.rankings(out)
     cards = []
     meta.update(passed_attempts={}, recovered_attempts={}, completed_iterations={}, next_iterations={})
     for f in sorted(src.glob("execution_*.json")):

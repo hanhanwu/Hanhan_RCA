@@ -3,11 +3,13 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .. import metrics
 from .capture import read, write
 from ..detection import judge
 from ..detection.checks import detect
 
 
+@metrics.experiment(lambda path, *args: path.parent)
 def audit(path, model, key):
     target = path.parent / "detection.json"
     if target.exists():

@@ -55,14 +55,15 @@ def test_future_and_cross_turn_evidence_excluded():
 
 
 def test_compile_retries_safely_and_freezes_proposal(tmp_path, monkeypatch):
-    monkeypatch.setattr(agent.run, "OUTPUT", tmp_path)
     src = tmp_path / "step3_fault_localization" / "sample"
     src.mkdir(parents=True)
     agent.run.save(src/"execution_01.json", {"events": {
         "E1":dict(stage="Open orders",path="turns[0].timeline[0]"),
         "E2":dict(stage="Draft",path="turns[0].timeline[1]")}, "expected":"secret"})
-    agent.run.save(tmp_path/"manifest.json", {"source_run":"sample"})
-    folder = tmp_path/"execution_01"/"attempt_1"
+    out = tmp_path / "step4_iterative_experiments" / "sample"
+    out.mkdir(parents=True)
+    agent.run.save(out/"manifest.json", {"source_run":tmp_path.name})
+    folder = out/"execution_01"/"attempt_1"
     folder.mkdir(parents=True)
     path = folder/"proposal.json"
     agent.run.save(path, dict(stage="Draft", proposal="Use the loaded estimate.", location="E2",

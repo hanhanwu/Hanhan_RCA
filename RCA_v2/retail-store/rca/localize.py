@@ -1,11 +1,10 @@
 """Run Step 3 model 1 against the capture used by a Step 2 manifest."""
 import argparse
-import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import metrics, runs
 from .detection import judge, run
 from .model_input import messages_for
 
@@ -94,7 +93,7 @@ Return JSON only {"suspects":[{"location":"E1","reason":"...","evidence":["E1","
 
 
 def _completion(data, model, key, prompt):
-    from litellm import completion
+    from .metrics import completion
 
     response = completion(model=model, api_key=key, temperature=0, timeout=120, num_retries=0,
                           response_format={"type": "json_object"},
@@ -137,36 +136,43 @@ def revisit(data, model, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    manifest = parser.parse_args().manifest
-    source_id = json.loads(manifest.read_text())["source_run"]
-    source = run.OUTPUT / "step1_execution_traces" / source_id
-    records = run.load(source)
-    truth = json.loads((source / "ground_truth.json").read_text())
-    cases = {k: prepare(turns, truth[k]["turns"][-1]["expected_reply"]) for k, turns in records.items()}
-    for name, case in cases.items():
-        case["findings"] = []
-        for method, field in (("deterministic", "checks"), ("lm_judge", "judgments")):
-            record = json.loads((manifest.parent / method / f"{name}.json").read_text())
-            if record["execution_id"] != name:
-                raise ValueError("Mismatched detector record")
-            case["findings"].extend(dict(method=method, turn=t["turn_id"], **item)
-                                    for t in record["turns"] for item in t[field]
-                                    if item["status"] in ("fail", "unverifiable"))
+    manifest = parser.parse_args().manifest.resolve()
+    root = manifest.parent.parent
+    if manifest.parent.name != runs.DETECTION or not runs.read(manifest)["complete"]:
+        raise ValueError("Expected a complete Step 2 manifest")
+    records = run.load(root / runs.CAPTURE)
+    truth = runs.read(root / runs.CAPTURE / "ground_truth.json")
     model, key = judge.settings()
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ")
-    out = run.OUTPUT / "step3_fault_localization" / stamp
-    out.mkdir(parents=True)
+    out = root / runs.LOCALIZATION / runs.LLM
+    out.mkdir(parents=True, exist_ok=True)
     print(out, flush=True)
-    meta = dict(source_run=source_id, detector_run=manifest.parent.name, model=model, temperature=0, prompt=PROMPT,
-                executions=list(cases), complete=False)
-    run.save(out / "manifest.json", meta)
-    for name, data in cases.items():
-        failed = data["actual"] != data["expected"]
-        suspects = analyze(data, model, key) if failed else []
-        run.save(out / f"{name}.json", dict(**data, failed=failed, suspects=suspects))
+    meta = dict(source_run=root.name, detector_run=root.name, model=model, temperature=0, prompt=PROMPT,
+                executions=list(records), complete=False)
+    target = out / "manifest.json"
+    if target.exists() and runs.read(target) != meta:
+        raise ValueError("Refusing to replace completed or incompatible rankings")
+    runs.write(target, meta)
+    for name, turns in records.items():
+        path = out / f"{name}.json"
+        if path.exists():
+            continue
+        with metrics.measure(out, name, "localize"):
+            data = prepare(turns, truth[name]["turns"][-1]["expected_reply"])
+            data["findings"] = []
+            for method, field in (("deterministic", "checks"), ("lm_judge", "judgments")):
+                record = runs.read(manifest.parent / method / f"{name}.json")
+                if record["execution_id"] != name:
+                    raise ValueError("Mismatched detector record")
+                data["findings"].extend(dict(method=method, turn=t["turn_id"], **item)
+                                        for t in record["turns"] for item in t[field]
+                                        if item["status"] in ("fail", "unverifiable"))
+            failed = data["actual"] != data["expected"]
+            suspects = analyze(data, model, key) if failed else []
+        runs.write(path, dict(**data, failed=failed, suspects=suspects))
         print(name, [data["events"][s["location"]]["stage"] for s in suspects], flush=True)
     meta["complete"] = True
-    run.save(out / "manifest.json", meta)
+    runs.write(target, meta)
+    metrics.record(out, None)
 
 
 if __name__ == "__main__":

@@ -92,7 +92,7 @@ def validate(text, turns, data):
 
 
 def judge(turns, model, key, usage):
-    from litellm import completion
+    from ..metrics import completion, usage_data
 
     data = evidence(turns)
     messages = messages_for(PROMPT, data)
@@ -100,7 +100,7 @@ def judge(turns, model, key, usage):
         response = completion(model=model, api_key=key, temperature=0, messages=messages,
                               response_format={"type": "json_object"}, timeout=120,
                               num_retries=1)
-        usage.append(response.usage.model_dump())
+        usage.append(usage_data(response))
         try:
             return validate(response.choices[0].message.content or "", turns, data)
         except ValueError:

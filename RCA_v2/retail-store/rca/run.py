@@ -1,7 +1,6 @@
 """Run from retail-store with python -m rca.run."""
-import json
+import argparse
 from dataclasses import asdict
-from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,17 +9,11 @@ from tests.step2_smoke import send_turn
 from tests.step3_smoke import turn_spans
 from tests.step4_rca import SCENARIOS, capture_server, verify_turn
 
+from . import metrics, runs
+from .runs import write
 from .collector import collect
 from .schema import Execution
 from .evidence import EVALUATION_FIELDS, check_evidence
-
-ROOT = Path(__file__).resolve().parents[2] / "output" / "step1_execution_traces"
-
-
-def write(path, data):
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-    temp.replace(path)
 
 
 def append_trace(output, bundle, session, spans):
@@ -34,15 +27,28 @@ def append_trace(output, bundle, session, spans):
     return {"raw_trace": path, "turn_id": turn_id, "trace_id": trace_id}
 
 
-def capture(output):
-    (output / "executions").mkdir(parents=True)
-    (output / "traces").mkdir()
+def capture(output, *, resume=False):
+    (output / "executions").mkdir(parents=True, exist_ok=resume)
+    (output / "traces").mkdir(exist_ok=resume)
     truth = {}
     manifest = {"schema_version": 4, "mode": "local_fixture", "complete": False, "executions": []}
+    if resume:
+        manifest = runs.read(output / "manifest.json")
+        if manifest["complete"] or manifest["schema_version"] != 4:
+            raise ValueError("Expected an incomplete schema 4 capture")
+        if (output / "ground_truth.json").exists():
+            truth = runs.read(output / "ground_truth.json")
+    else:
+        write(output / "manifest.json", manifest)
     print(output, flush=True)
     for number, case in enumerate(SCENARIOS, 1):
         key = f"execution_{number:02}"
-        with TemporaryDirectory() as directory:
+        if resume and key in truth and len(truth[key]["fixture_checks"]) == len(case.turns):
+            if truth[key]["name"] != case.name:
+                raise ValueError("Scenario order changed during capture")
+            continue
+        manifest["executions"] = [e for e in manifest["executions"] if e["file"] != f"executions/{key}.json"]
+        with metrics.measure(output, key, "capture"), TemporaryDirectory() as directory:
             work = Path(directory)
             mode = work / "scenario"
             mode.write_text(case.name)
@@ -63,6 +69,7 @@ def capture(output):
                     entry["raw_trace"] = reference["raw_trace"]
                     observed = collect(turn.prompt, session, events, spans, reference)
                     check_evidence(asdict(observed))
+                    metrics.fixture(observed.resource_usage)
                     record.turns.append(observed)
                     write(output / entry["file"], asdict(record))
                     entry["turns"] += 1
@@ -88,4 +95,14 @@ def capture(output):
 
 
 if __name__ == "__main__":
-    capture(ROOT / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--resume", type=Path, help="Continue an incomplete capture in this run root")
+    mode.add_argument("--reuse", type=Path, help="Copy a completed Step 1 from a previous run root")
+    args = parser.parse_args()
+    if args.reuse:
+        print(runs.reuse(args.reuse.resolve()) / runs.CAPTURE)
+    elif args.resume:
+        capture(args.resume.resolve() / runs.CAPTURE, resume=True)
+    else:
+        capture(runs.create() / runs.CAPTURE)

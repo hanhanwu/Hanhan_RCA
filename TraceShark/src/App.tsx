@@ -322,7 +322,7 @@ function Analysis({
       )}
       {page === 3 && !c.suspects.length && (
         <div className="panel">
-          {c.prevention
+          {c.prevention || c.failures > 0
             ? "The draft was corrected during review."
             : "No faults detected."}
         </div>
@@ -401,7 +401,7 @@ function Analysis({
           ) : (
             <div className="control-result">
               <h2>
-                {c.prevention ? "Prevention check passed" : "Healthy control"}
+                {c.prevention ? "Prevention check passed" : c.failures ? "Recovered during review" : "Healthy control"}
               </h2>
               <p>{highlightCode(c.actual)}</p>
             </div>

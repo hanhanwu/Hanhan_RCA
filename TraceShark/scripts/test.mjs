@@ -88,7 +88,11 @@ try {
     await p.locator(".result-line").first().waitFor();
     assert.equal(await nextButton.count(), 0);
   }
-  assert.equal(await badges(), 9);
+  // The detector missed Follow-up. Recovery has no prevention trial in this run.
+  assert.equal(await badges(), 8);
+  await p.getByRole("button", { name: /Recovery/ }).first().click();
+  await p.getByText("Recovered during review", { exact: true }).waitFor();
+  assert.equal(await badges(), 8);
   for (const width of [1280, 390]) {
     await p.setViewportSize({ width, height: 800 });
     await click("footer button");

@@ -72,7 +72,7 @@ def observations(folder):
 
 
 def summarize(data, model, key):
-    from litellm import completion
+    from ..metrics import completion
 
     for attempt in range(3):
         result = completion(model=model, api_key=key, temperature=0, timeout=120, num_retries=1,

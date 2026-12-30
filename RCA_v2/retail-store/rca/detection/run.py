@@ -1,13 +1,14 @@
 """Generate independent detection artifacts from a complete Step 1 capture."""
+import argparse
 import json
 import re
-from datetime import datetime, timezone
 from pathlib import Path
+
+from .. import metrics, runs
+from ..runs import write as save
 
 from ..evidence import check_evidence
 from . import judge
-
-OUTPUT = Path(__file__).resolve().parents[3] / "output"
 
 
 def load(source):
@@ -29,33 +30,39 @@ def load(source):
     return records
 
 
-def save(path, obj):
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
-
-
 def main():
     from .checks import detect
 
-    source = max((OUTPUT / "step1_execution_traces").glob("*/manifest.json")).parent
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", nargs="?", type=Path)
+    root = parser.parse_args().root
+    source = root.resolve() / runs.CAPTURE if root else runs.latest(runs.CAPTURE)
     records = load(source)
     model, key = judge.settings()
-    run = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ")
-    out = OUTPUT / "step2_failure_detection" / run
+    run = source.parent.name
+    out = source.parent / runs.DETECTION
     print(out, flush=True)
     for method in ("deterministic", "lm_judge"):
-        (out / method).mkdir(parents=True)
-    meta = dict(source_run=source.name, run_id=run, model=model, temperature=0,
+        (out / method).mkdir(parents=True, exist_ok=True)
+    meta = dict(source_run=run, run_id=run, model=model, temperature=0,
                 prompt_version=judge.VERSION, usage={}, errors=[], complete=False)
     manifest = out / "manifest.json"
+    if manifest.exists():
+        previous = runs.read(manifest)
+        if previous["complete"] or previous["model"] != model or previous["prompt_version"] != judge.VERSION:
+            raise ValueError("Refusing to replace completed or incompatible detection")
+        meta["usage"] = previous["usage"]
     save(manifest, meta)
     for method in ("deterministic", "lm_judge"):
         for name, turns in records.items():
+            if (out / method / f"{name}.json").exists():
+                continue
             try:
-                if method == "deterministic":
-                    results = detect(turns)
-                else:
-                    meta["usage"][name] = []
-                    results = judge.judge(turns, model, key, meta["usage"][name])
+                with metrics.measure(out, name, method):
+                    if method == "deterministic":
+                        results = detect(turns)
+                    else:
+                        results = judge.judge(turns, model, key, meta["usage"].setdefault(name, []))
                 save(out / method / f"{name}.json", dict(execution_id=name, turns=results))
                 print(method, name, flush=True)
             except Exception as exc:

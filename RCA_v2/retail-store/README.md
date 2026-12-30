@@ -21,7 +21,8 @@ Keep Python files under tests unchanged during capture because Parlant watches t
 .venv/bin/python -m rca.run
 ```
 
-Each run creates a new UTC timestamp folder under `../output/step1_execution_traces/`.
+Each run creates `../output/<run_id>/` using a UTC timestamp. The command prints the path to its `step1_execution_traces/` folder.
+Use `.venv/bin/python -m rca.run --resume ROOT` to continue an interrupted capture with unchanged fixtures. Use `.venv/bin/python -m rca.run --reuse ROOT` to copy a complete capture into a new run. In both commands, ROOT is the existing run directory above the step folders.
 Open `manifest.json` and check that `complete` is true before comparing executions.
 This flag describes collection only. The command exits with an error if fixture verification fails.
 
@@ -54,11 +55,34 @@ Run `.venv/bin/python -m rca.detection.run` from this directory. The newest Step
 
 This command makes paid live calls using `LLM_MODEL` and `DEEPINFRA_API_KEY`. Use it only with records approved for DeepInfra. Each request includes one execution's tasks, replies and selected timeline evidence such as orders, tool messages, preferences, policies and reviews. The judge receives no deterministic results.
 
-Open the newest folder under `../output/step2_failure_detection/`. Check `manifest.json` for completion, errors, model settings and per-request token usage. Match the same filename in `deterministic/` and `lm_judge/`. Evidence paths use zero-based indexes in the source execution. The runner records detector errors in the manifest separately from failed checks.
+Open `../output/<run_id>/step2_failure_detection/`. Check `manifest.json` for completion, errors, model settings and per-request token usage. Match the same filename in `deterministic/` and `lm_judge/`. Evidence paths use zero-based indexes in the source execution. The runner records detector errors in the manifest separately from failed checks.
 
 The deterministic checks compare explicit order IDs, tool outcomes and payloads, delivery weekdays, acknowledged memory writes and later reads, draft reviews and final emission. A matching weekday establishes consistency with the tool result only. No evaluation labels or aggregate scores are generated.
 
-Run `.venv/bin/python -m rca.report` after detection to generate `report.html` in the newest Step 2 run. Pass a run directory to select an older run. This offline evaluation uses the linked Step 1 references. Red detector cells show actual failures. Counts include repeated checks. The recovery filter includes scenarios where either detector reported recovery.
+Run `.venv/bin/python -m rca.report` after detection to generate `report.html` in the newest Step 2 run. Pass the Step 2 directory to select an older run. This offline evaluation uses the linked Step 1 references. Red detector cells show actual failures. Counts include repeated checks. The recovery filter includes scenarios where either detector reported recovery.
+
+## Run one experiment across Steps 2–4
+
+Set `ROOT` to the parent of the Step 1 directory printed above. Detection, localization and correction can incur API charges. The following commands select a specific capture and use Model 1.
+
+```sh
+ROOT="../output/<run_id>"
+.venv/bin/python -m rca.detection.run "$ROOT"
+.venv/bin/python -m rca.report "$ROOT/step2_failure_detection"
+.venv/bin/python -m rca.localize "$ROOT/step2_failure_detection/manifest.json"
+.venv/bin/python -m rca.localization_report "$ROOT/step3_fault_localization/model1_llm"
+.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer model1_llm
+```
+
+Follow the [Step 4 commands](rca/experiments/__init__.py) using the printed model directory as RUN. Rerun interrupted detection or localization commands to skip saved results. Resume proposal generation with the existing Step 4 directory as the positional argument. Completed detection and localization runs are protected from overwrite.
+
+### Local measurements
+
+Each step writes `metrics.json` in its output directory. Steps 3 and 4 use a separate directory per model. Each execution lists operations, durations, usage and cost sources. Step 4 groups attempt operations separately from shared work such as the baseline and final assessment. The run-level `metrics.json` summarizes all steps and compares models on the same failed executions. Rates are fractions between 0 and 1.
+
+Latency sums active processing time, excluding gaps between commands. API costs use returned usage charges or estimates. For calls without either, set the environment variable `RCA_PRICES_USD_PER_MILLION` to a JSON object keyed by the full model name with numeric `input` and `output` rates in USD per million tokens. Simulated fixture calls cost zero. Unknown values are `null`. Only retries visible to the runner can be counted individually.
+
+Git includes the run manifest and HTML reports. Raw records, step manifests, metrics and logs stay local. A checkout with reports alone requires a fresh capture to run the pipeline.
 
 ## Original fixture verification
 

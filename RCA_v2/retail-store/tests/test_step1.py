@@ -23,6 +23,7 @@ def test_recovery_preserves_order_and_references():
 def test_unexpected_response_persisted_before_verification(tmp_path, monkeypatch):
     from contextlib import nullcontext
 
+    tmp_path = tmp_path / run.runs.CAPTURE
     spans = [{"context": {"span_id": "1", "trace_id": "abc"}, "name": "tool",
               "events": [{"name": "tool.error", "timestamp": "1",
                           "attributes": {"error_type": "TimeoutError"}}]}]

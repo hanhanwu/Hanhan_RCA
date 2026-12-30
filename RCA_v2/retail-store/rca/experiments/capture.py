@@ -8,8 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tests.step4_rca import SCENARIOS, capture_server, send_turn, turn_spans
+from .. import metrics, runs
 from ..run import append_trace, collect, write
-from ..detection.run import OUTPUT
 from ..detection import judge
 from ..localize import prepare
 from .agent import PROTOCOL, capabilities, compile_one, digest, validate
@@ -20,6 +20,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
+@metrics.experiment(lambda job: job[0])
 def capture(job):
     folder, number, correction, target = job
     if (folder / "workflow.json").exists():
@@ -48,6 +49,7 @@ def capture(job):
                 spans = turn_spans(log, session, prompt=turn.prompt)
                 ref = append_trace(folder, bundle, session, spans)
                 record["turns"].append(asdict(collect(turn.prompt, session, events, spans, ref)))
+                metrics.fixture(record["turns"][-1]["resource_usage"])
                 write(folder / "execution.json", record)
         observed = mode.with_suffix(".observations")
         actions = mode.with_suffix(".operations")
@@ -93,7 +95,7 @@ def jobs(out, regression=False, iteration=1):
     meta = read(out / "manifest.json")
     if meta.get("protocol") != PROTOCOL:
         raise ValueError("Start a new experiment with the current protocol")
-    src = OUTPUT / "step3_fault_localization" / meta["source_run"]
+    src = runs.rankings(out)
     for f in sorted(src.glob("execution_*.json")):
         n = int(f.stem[-2:])
         root = out / f.stem

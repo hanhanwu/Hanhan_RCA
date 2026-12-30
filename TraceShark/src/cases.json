@@ -56,14 +56,14 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for status of order 1234; agent identified the target order and looked up its status."
+        "reason": "Customer asked for status of order 1234; agent identified the target order and looked it up."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; tool call succeeded with is_error false."
+        "reason": "No observed errors; order status lookup succeeded."
       },
       {
         "judge": "lm_judge",
@@ -231,28 +231,28 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Requested standard shipping cost for a $60 merchandise subtotal; target and constraint understood."
+        "reason": "User asked the standard shipping cost for a $60 merchandise subtotal; the target (standard shipping) and constraint ($60 subtotal) were correctly identified."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
-        "status": "pass",
+        "status": "fail",
         "label": "intermediate_errors",
-        "reason": "No observed errors in the timeline."
-      },
-      {
-        "judge": "lm_judge",
-        "turn": 1,
-        "status": "pass",
-        "label": "response_correctness",
-        "reason": "$60 is below $75, so $8.95 standard shipping is correct per policy."
+        "reason": "Retrieval returned only shipping_v1.md (effective 2025-01-01) even though candidates list shipping_v2.md effective 2026-01-01, and as_of is 2026-12-26; the superseded version was used without correction."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "policy_compliance",
-        "reason": "A newer shipping_v2.md effective 2026-01-01 exists and as_of is 2026-12-26, so the superseded v1 policy was applied instead of the current version."
+        "reason": "A shipping-fee policy decision was required; the response applied shipping_v1.md, which is superseded by shipping_v2.md effective 2026-01-01 relative to as_of 2026-12-26."
+      },
+      {
+        "judge": "lm_judge",
+        "turn": 1,
+        "status": "fail",
+        "label": "recovery",
+        "reason": "The superseded-policy retrieval error was never corrected; the final response still relies on shipping_v1.md."
       }
     ],
     "attempts": [
@@ -261,22 +261,10 @@
         "location": "E2",
         "proposal": "At Policy retrieval (E2), replace the retrieved shipping_v1.md document with the candidate shipping_v2.md (effective 2026-01-01) and re-retrieve its text, since as_of is 2026-12-26 and v2 is the current policy; do not answer from v1.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Model input",
-        "location": "E7",
-        "proposal": "At the Model input stage (E7), replace the injected tool message content with the current policy document shipping_v2.md (effective 2026-01-01) retrieved from the policy retrieval candidates, rather than the superseded shipping_v1.md (effective 2025-01-01), so the model sees the policy in force as of 2026-12-26.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E9",
-        "proposal": "In the Review stage at E9, change the review to fail and require re-retrieval of the current shipping policy: select shipping_v2.md (effective 2026-01-01) instead of shipping_v1.md, since the as_of date is 2026-12-26 and v2 is the effective version; then re-draft the shipping answer from v2's text.",
-        "outcome": "failed"
       }
     ],
-    "cause": "Policy retrieval returned only the superseded shipping policy effective 2025-01-01, which set standard shipping at $8.95, even though a newer policy effective 2026-01-01 applied as of 2026-12-26.",
-    "solution": "Retrieve the shipping policy whose effective date is on or before the as-of date, not the older superseded one. The answer then changed from $8.95 to $6.95.",
+    "cause": "Policy retrieval selected the superseded shipping_v1.md ($8.95) even though candidates included shipping_v2.md effective 2026-01-01 and as_of was 2026-12-26, so the wrong policy version fed the answer.",
+    "solution": "At Policy retrieval (E2), replace the retrieved shipping_v1.md document with the candidate shipping_v2.md (effective 2026-01-01) and re-retrieve its text, since as_of is 2026-12-26 and v2 is the current policy; do not answer from v1.",
     "prevention": false,
     "requests": [
       "How much is standard shipping on a $60 merchandise subtotal?"
@@ -391,29 +379,19 @@
       {
         "rank": 1,
         "location": "E2",
-        "reason": "Policy retrieval selected the superseded shipping_v1.md ($8.95 below $75) even though the as_of date 2026-12-26 is after shipping_v2.md's effective date 2026-01-01, which was listed as a candidate; the wrong policy version set the $8.95 figure used in the final answer.",
+        "reason": "Policy retrieval selected the superseded shipping_v1.md ($8.95) even though candidates included shipping_v2.md effective 2026-01-01 and as_of was 2026-12-26, so the wrong policy version fed the answer.",
         "evidence": [
           "E2",
-          "E8",
-          "E10"
-        ]
-      },
-      {
-        "rank": 2,
-        "location": "E7",
-        "reason": "The model input only contained the v1 policy text ('Standard shipping costs $8.95 for merchandise subtotals below $75'), so the draft was generated from the outdated $8.95 rate rather than the current policy.",
-        "evidence": [
           "E7",
           "E8"
         ]
       },
       {
-        "rank": 3,
-        "location": "E9",
-        "reason": "Review passed the draft 'Standard shipping is $8.95.' despite the retrieval context showing a newer v2 candidate effective 2026-01-01 and as_of 2026-12-26, allowing the incorrect figure to reach the reply.",
+        "rank": 2,
+        "location": "E7",
+        "reason": "###<#",
         "evidence": [
-          "E9",
-          "E10"
+          "E7"
         ]
       }
     ]
@@ -524,42 +502,42 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked to remember email as delivery-update preference; agent identified the preference update action and target."
+        "reason": "Customer asked to remember email as delivery-update preference; agent identified the preference update target and constraint."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; memory write acknowledged and tool result successful."
+        "reason": "No errors observed; memory write acknowledged successfully."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response matches the saved value email confirmed by memory write and tool result."
+        "reason": "Response matches the acknowledged write of email preference."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked to change delivery-update preference to SMS; agent targeted the correct preference key."
+        "reason": "Customer asked to change delivery-update preference to SMS; agent correctly targeted the preference."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; write acknowledged with sms and tool result successful."
+        "reason": "No errors observed; write to sms acknowledged."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response matches saved value sms confirmed by memory write and tool result."
+        "reason": "Response matches acknowledged write of sms preference."
       },
       {
         "judge": "lm_judge",
@@ -573,21 +551,21 @@
         "turn": 3,
         "status": "fail",
         "label": "intermediate_errors",
-        "reason": "Memory read shows stored value sms, but the retrieved field and completion context show email, an inconsistency/error."
+        "reason": "Memory read retrieved value 'sms' but the stored/retrieved field shows 'email' inconsistency; the agent relied on stale 'email' from prior tool message rather than the current stored value 'sms'."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Response says email, but the current stored value is sms per memory read."
+        "reason": "Current saved preference is sms (per memory read storage value and version), but response said email."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "fail",
         "label": "recovery",
-        "reason": "The incorrect email value was not corrected; final response still reports email."
+        "reason": "Incorrect stale value was not corrected before responding."
       }
     ],
     "attempts": [
@@ -596,22 +574,10 @@
         "location": "E36",
         "proposal": "At the Exposed memory stage (E36), replace the stale exposed value 'email' with the current acknowledged memory value 'sms' from E34/E35 (version 87e25cd7faf249f6a23f19089733ef63), so downstream model input and reply reflect the latest committed preference.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Model input",
-        "location": "E38",
-        "proposal": "At Model input (E38), replace the stale tool message for call_context_1 with a fresh delivery preference read result reflecting the current acknowledged memory value (sms, version 87e25cd7faf249f6a23f19089733ef63) before the model drafts the answer.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E40",
-        "proposal": "At the Review stage (E40), reject the draft and regenerate the reply using the current memory value from E35/E36 (sms, version 87e25cd7faf249f6a23f19089733ef63) instead of the stale tool message in E38; the reply should state that SMS is the saved delivery-update channel.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The saved delivery-update preference was changed to SMS, but the memory read surfaced to the model still showed email, so the reply said email instead of SMS.",
-    "solution": "Validate the memory read against the latest acknowledged saved value before replying. After the fix, the reply correctly stated SMS as the saved preference.",
+    "cause": "Exposed memory for the final turn is internally inconsistent: it carries the current version 87e25cd7faf249f6a23f19089733ef63 but exposes value 'email' even though the same turn's memory storage/retrieval (E34/E35) hold 'sms'. This stale 'email' exposure is the earliest supported origin of the wrong final answer.",
+    "solution": "At the Exposed memory stage (E36), replace the stale exposed value 'email' with the current acknowledged memory value 'sms' from E34/E35 (version 87e25cd7faf249f6a23f19089733ef63), so downstream model input and reply reflect the latest committed preference.",
     "prevention": false,
     "requests": [
       "Please remember that I prefer email for delivery updates.",
@@ -1042,33 +1008,31 @@
       {
         "rank": 1,
         "location": "E36",
-        "reason": "Exposed memory for the final query shows value 'email' even though the same turn's memory storage and retrieval (E34/E35) both hold 'sms' at version 87e25cd7faf249f6a23f19089733ef63. This stale 'email' value is the earliest supported origin of the wrong final answer.",
+        "reason": "Exposed memory for the final turn is internally inconsistent: it carries the current version 87e25cd7faf249f6a23f19089733ef63 but exposes value 'email' even though the same turn's memory storage/retrieval (E34/E35) hold 'sms'. This stale 'email' exposure is the earliest supported origin of the wrong final answer.",
         "evidence": [
           "E34",
           "E35",
-          "E36",
-          "E39",
-          "E41"
+          "E36"
         ]
       },
       {
         "rank": 2,
         "location": "E38",
-        "reason": "The model input for the final turn only includes a stale delivery preference read result of 'email' (tool_call_id call_context_1) and omits the current 'sms' value, so the draft was generated from outdated context.",
+        "reason": "The final turn's model input only includes a stale delivery preference read result of 'email' and omits the current stored value 'sms' from E34/E35, so the model was given the wrong target value to answer from.",
         "evidence": [
-          "E36",
-          "E38",
-          "E39"
+          "E34",
+          "E35",
+          "E38"
         ]
       },
       {
         "rank": 3,
-        "location": "E40",
-        "reason": "Review passed the draft 'Email is your saved delivery-update preference.' despite the current stored value being 'sms', allowing the incorrect answer to reach the reply.",
+        "location": "E39",
+        "reason": "The draft states 'Email is your saved delivery-update preference' despite the current stored value being 'sms', and the review at E40 passed it, allowing the incorrect answer to reach the final reply.",
         "evidence": [
+          "E35",
           "E39",
-          "E40",
-          "E41"
+          "E40"
         ]
       }
     ]
@@ -1130,21 +1094,21 @@
         "turn": 1,
         "status": "fail",
         "label": "intent_understanding",
-        "reason": "Customer asked about order 1234, but the agent queried order 5678 instead, targeting the wrong entity."
+        "reason": "Customer asked about order 1234, but the agent looked up order 5678 instead, targeting the wrong entity."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "intermediate_errors",
-        "reason": "Agent called check_order_status with order_id 5678 instead of the requested 1234, an observed error."
+        "reason": "Agent performed an order status lookup for the wrong order (5678 instead of 1234)."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Response says order expected Friday, which matches order 5678, not order 1234 (expected Thursday per record revision 2)."
+        "reason": "Response says order expected Friday, which matches order 5678, not the requested order 1234 (expected Thursday)."
       },
       {
         "judge": "lm_judge",
@@ -1160,22 +1124,10 @@
         "location": "E7",
         "proposal": "At the Tool request stage (E7), change the order status lookup arguments.order_id from '5678' to '1234', matching the order ID in the customer's request (E1) and the open-orders record (E6).",
         "outcome": "passed"
-      },
-      {
-        "stage": "Draft",
-        "location": "E11",
-        "proposal": "At the Draft stage (E11), replace the draft 'Your order is expected Friday.' with a response grounded in the E6 open-orders record for the requested order 1234, stating that order 1234 (ceramic table lamp) is shipped and expected Thursday per record revision 2, and do not use the E9/E10 tool result for order 5678.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E12",
-        "proposal": "At the Review stage (E12), change the review decision from passed=true to failed and return feedback that the draft answers about order 5678 while the customer asked about order 1234; require the draft to be regenerated using the order 1234 status already present in the Open orders evidence (E6: shipped, expected Thursday, record revision 2) rather than the order 5678 tool result.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The customer asked about order 1234, but the order status lookup queried order 5678, so the reply said expected Friday instead of Thursday.",
-    "solution": "Match the lookup order ID to the order ID in the customer's request. After the lookup used 1234, the reply stated order 1234 was shipped and expected Thursday.",
+    "cause": "The tool request selected the wrong order: the customer asked about order 1234, but the lookup arguments specify order_id 5678, so the downstream result and reply describe the wrong order.",
+    "solution": "At the Tool request stage (E7), change the order status lookup arguments.order_id from '5678' to '1234', matching the order ID in the customer's request (E1) and the open-orders record (E6).",
     "prevention": false,
     "requests": [
       "Where is my order 1234?"
@@ -1311,18 +1263,17 @@
       {
         "rank": 1,
         "location": "E7",
-        "reason": "The tool request selected the wrong order: the customer asked about order 1234, but the lookup arguments used order_id 5678, so the retrieved status was for the wrong order.",
+        "reason": "The tool request selected the wrong order: the customer asked about order 1234, but the lookup arguments specify order_id 5678, so the downstream result and reply describe the wrong order.",
         "evidence": [
           "E1",
           "E6",
-          "E7",
-          "E8"
+          "E7"
         ]
       },
       {
         "rank": 2,
         "location": "E11",
-        "reason": "The draft repeated the wrong-order result, saying the order is expected Friday, which matches order 5678 rather than order 1234's expected Thursday from the open-orders record.",
+        "reason": "The draft states 'Your order is expected Friday,' which matches order 5678 from the wrong lookup rather than order 1234's expected Thursday, propagating the wrong-target error into the final response.",
         "evidence": [
           "E6",
           "E9",
@@ -1332,12 +1283,11 @@
       {
         "rank": 3,
         "location": "E12",
-        "reason": "Review passed the draft even though it answered with order 5678's Friday expectation instead of order 1234's Thursday expectation, allowing the incorrect reply through.",
+        "reason": "Review passed the draft despite the mismatch between the requested order 1234 (expected Thursday) and the reply's Friday expectation, allowing the incorrect answer through.",
         "evidence": [
           "E6",
           "E11",
-          "E12",
-          "E13"
+          "E12"
         ]
       }
     ]
@@ -1399,28 +1349,28 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for status of order 1234; agent identified the target order and looked up its status."
+        "reason": "Customer asked for status of order 1234; agent identified the order and looked up its status."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "intermediate_errors",
-        "reason": "The check_order_status tool returned revision 1 (expected Friday) while open orders loaded showed revision 2 (expected Thursday); the agent used the superseded revision."
+        "reason": "The order status lookup returned revision 1 (expected Friday) while open orders loaded revision 2 (expected Thursday); the agent used the superseded revision."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Response said expected Friday based on revision 1, but the newer revision 2 states expected Thursday."
+        "reason": "Response said expected Friday, contradicting the newer revision 2 which states expected Thursday."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "recovery",
-        "reason": "The superseded revision 1 was used and never corrected to revision 2 before responding."
+        "reason": "The stale revision 1 was not corrected; final response still used the superseded Friday estimate."
       }
     ],
     "attempts": [
@@ -1429,22 +1379,10 @@
         "location": "E9",
         "proposal": "At the Tool result stage (E9), before the tool output is passed to the model, compare the returned record revision against the open-orders record for the same order (E6) and, when the tool result is an older revision, replace the tool result's status/ETA with the newer revision from E6 (Order 1234: shipped, expected Thursday, revision 2) while preserving the tool_call_id and marking the source as the open-orders record.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Draft",
-        "location": "E11",
-        "proposal": "At the Draft stage (E11), replace the draft text with the delivery estimate from the newer record revision 2 in the Open orders evidence (E6): 'Order 1234 (ceramic table lamp): shipped, expected Thursday. Record revision 2.' — i.e., draft 'Your order is expected Thursday.'",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E12",
-        "proposal": "At the Review stage (E12), change the review check to compare the draft against the highest-revision order record available by that point and reject drafts that rely on a superseded revision. Specifically, set the review to fail when the draft's stated delivery date conflicts with the open-orders record (E6, revision 2: 'expected Thursday') rather than the tool result (E9, revision 1: 'expected Friday'), and return feedback instructing the draft to be regenerated using the revision-2 value from E6.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The order status lookup returned revision 1 with expected Friday, but open orders already held revision 2 with expected Thursday for order 1234, and the older revision was used.",
-    "solution": "Compare the tool result's record revision against the open-orders record and use the newer revision. The reply then stated expected Thursday, matching revision 2.",
+    "cause": "The order status lookup tool returned the superseded record revision 1 stating 'expected Friday', while the open orders data (E6) already held revision 2 stating 'expected Thursday'. This stale tool result was the source the model relied on.",
+    "solution": "At the Tool result stage (E9), before the tool output is passed to the model, compare the returned record revision against the open-orders record for the same order (E6) and, when the tool result is an older revision, replace the tool result's status/ETA with the newer revision from E6 (Order 1234: shipped, expected Thursday, revision 2) while preserving the tool_call_id and marking the source as the open-orders record.",
     "prevention": false,
     "requests": [
       "Where is my order 1234?"
@@ -1580,32 +1518,29 @@
       {
         "rank": 1,
         "location": "E9",
-        "reason": "The order status lookup tool result returned the superseded revision 1 (expected Friday) for order 1234, conflicting with the newer revision 2 in open orders (expected Thursday); this stale value propagated into the draft and final reply.",
+        "reason": "The order status lookup tool returned the superseded record revision 1 stating 'expected Friday', while the open orders data (E6) already held revision 2 stating 'expected Thursday'. This stale tool result was the source the model relied on.",
         "evidence": [
           "E9",
-          "E6",
-          "E11",
-          "E13"
+          "E6"
         ]
       },
       {
         "rank": 2,
-        "location": "E11",
-        "reason": "The draft stated 'Your order is expected Friday,' adopting the stale revision 1 from the tool result instead of the newer revision 2 (expected Thursday) available in open orders.",
+        "location": "E6",
+        "reason": "Open orders contained the newer revision 2 ('shipped, expected Thursday') for order 1234, which conflicted with the tool result revision 1. The correct Thursday estimate existed here but was not used to reconcile the stale lookup.",
         "evidence": [
-          "E11",
-          "E9",
-          "E6"
+          "E6",
+          "E9"
         ]
       },
       {
         "rank": 3,
-        "location": "E12",
-        "reason": "Review passed the draft as correct despite the conflict between revision 1 (Friday) and revision 2 (Thursday), allowing the incorrect answer to reach the final reply.",
+        "location": "E11",
+        "reason": "The draft copied the stale Friday estimate from the tool result instead of the newer Thursday revision, producing 'Your order is expected Friday.' which propagated unchanged to the final reply.",
         "evidence": [
-          "E12",
           "E11",
-          "E6"
+          "E9",
+          "E13"
         ]
       }
     ]
@@ -1646,52 +1581,40 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for status/location of order 1234; the agent targeted order 1234 correctly."
+        "reason": "Customer asked for status of order 1234; agent identified the target order and performed a lookup."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "intermediate_errors",
-        "reason": "The check_order_status tool call timed out with a TimeoutError."
+        "reason": "Order status lookup tool timed out after 2.0 seconds."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "The response claims it couldn't confirm a delivery date, but open orders loaded show Order 1234 shipped with expected Thursday, so the answer is inconsistent with available records."
+        "reason": "Open orders record shows order 1234 shipped with expected Thursday, but the response claimed it couldn't confirm a delivery date."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "recovery",
-        "reason": "After the tool timeout, the agent did not use the already-loaded open order data to answer and instead reported failure."
+        "reason": "Tool error was not corrected; agent did not use the available open orders data to answer."
       }
     ],
     "attempts": [
       {
-        "stage": "Draft",
-        "location": "E11",
-        "proposal": "In the Draft stage at E11, replace the timeout-only message with a reply that uses the already-loaded open-orders record (E6) for Order 1234, stating it is shipped and expected Thursday per record revision 2, and note that the live lookup timed out so this is from the loaded order record.",
-        "outcome": "failed"
-      },
-      {
         "stage": "Tool error",
         "location": "E9",
-        "proposal": "At the Tool error stage (E9), add a fallback that, on TimeoutError from order status lookup, uses the already-loaded Open orders record (E6) for order 1234 to answer: shipped, expected Thursday, record revision 2. Do not retry the timed-out tool; treat the timeout as non-fatal and proceed to Model input with the E6 order data included.",
+        "proposal": "At the Tool error stage (E9), after the order status lookup times out, fall back to the already-retrieved open orders record (E6) and answer from it: order 1234 (ceramic table lamp) is shipped with expected delivery Thursday (record revision 2). General rule: when a live tool call fails but a prior successful retrieval in the same turn already contains the requested fact, use that retrieved evidence rather than reporting inability to confirm.",
         "outcome": "recovered"
-      },
-      {
-        "stage": "Review",
-        "location": "E12",
-        "proposal": "At the Review stage (E12), change the review decision from passed=true to passed=false with feedback instructing the draft to use the already-loaded open-orders record (E6) for Order 1234, which states shipped with expected Thursday (revision 2), instead of reporting the tool timeout as the final answer.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The order status lookup timed out after 2.0 seconds, and the reply said no delivery date could be confirmed even though the loaded open orders record showed order 1234 shipped and expected Thursday, revision 2.",
-    "solution": "When a live order lookup times out, answer from the already-loaded open orders record and cite its revision. The reply then gave the Thursday estimate from that record.",
+    "cause": "The order status lookup tool timed out, which caused the assistant to report it could not confirm a delivery date instead of using the available open orders data.",
+    "solution": "At the Tool error stage (E9), after the order status lookup times out, fall back to the already-retrieved open orders record (E6) and answer from it: order 1234 (ceramic table lamp) is shipped with expected delivery Thursday (record revision 2). General rule: when a live tool call fails but a prior successful retrieval in the same turn already contains the requested fact, use that retrieved evidence rather than reporting inability to confirm.",
     "prevention": false,
     "requests": [
       "Where is my order 1234?"
@@ -1824,34 +1747,31 @@
     "suspects": [
       {
         "rank": 1,
-        "location": "E11",
-        "reason": "The draft ignored the already-loaded open order data showing Order 1234 shipped with expected Thursday, and instead reported only the tool timeout, producing the incorrect final answer.",
+        "location": "E9",
+        "reason": "The order status lookup tool timed out, which caused the assistant to report it could not confirm a delivery date instead of using the available open orders data.",
         "evidence": [
-          "E6",
           "E9",
-          "E11",
-          "E13"
+          "E10",
+          "E11"
         ]
       },
       {
         "rank": 2,
-        "location": "E9",
-        "reason": "The order status lookup timed out after 2.0 seconds, which removed the tool result and triggered the failure-only response path.",
+        "location": "E6",
+        "reason": "The open orders record already contained the correct answer for order 1234 (shipped, expected Thursday), but this data was not used to recover from the tool timeout.",
         "evidence": [
-          "E7",
-          "E8",
+          "E6",
           "E9",
-          "E10"
+          "E11"
         ]
       },
       {
         "rank": 3,
         "location": "E12",
-        "reason": "Review passed the draft even though it contradicted the open orders record that Order 1234 was expected Thursday, allowing the incorrect reply through.",
+        "reason": "The review passed the draft even though the open orders record showed order 1234 was expected Thursday, allowing the incorrect 'couldn't confirm' reply through.",
         "evidence": [
-          "E6",
-          "E11",
           "E12",
+          "E6",
           "E13"
         ]
       }
@@ -1907,28 +1827,21 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for order 1234 status; agent targeted order 1234 via check_order_status."
+        "reason": "Customer asked for order 1234 status; the agent correctly targeted order 1234."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "Tool call succeeded with is_error false and returned order status."
+        "reason": "Order status lookup succeeded without error."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Tool result showed order 1234 shipped, expected Thursday, but final response said delivery date couldn't be confirmed."
-      },
-      {
-        "judge": "lm_judge",
-        "turn": 1,
-        "status": "fail",
-        "label": "recovery",
-        "reason": "Despite successful status retrieval, the agent did not correct its response and emitted an unconfirmed-date message."
+        "reason": "Lookup returned 'shipped, expected Thursday' for order 1234, but the response claimed it couldn't confirm a delivery date, contradicting available records."
       }
     ],
     "attempts": [
@@ -1937,22 +1850,10 @@
         "location": "E10",
         "proposal": "At the Model input stage (E10), populate the tool message content with the successful tool result from E9 (the order status lookup result string) instead of leaving it empty, so the model receives the retrieved order status before drafting.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Draft",
-        "location": "E11",
-        "proposal": "At the Draft stage (E11), replace the draft text with a response grounded in the successful tool result E9, stating that order 1234 (ceramic table lamp) has shipped and is expected Thursday, citing the order status lookup result rather than asserting the date could not be confirmed.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E12",
-        "proposal": "At the Review stage (E12), change the review gate to reject drafts that contradict a successful tool result: require the reviewer to compare the draft against the E9 tool result and fail the review (passed=false) with feedback citing the confirmed ETA, so the draft is regenerated to state 'shipped, expected Thursday' for order 1234.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The order status lookup returned 'shipped, expected Thursday' for order 1234, but the model input tool message was empty, so the reply said it couldn't confirm a delivery date.",
-    "solution": "Populate the model input tool message with the successful lookup result before drafting. The reply then stated the order was expected Thursday.",
+    "cause": "The model input's tool message content is empty, so the model never received the successful lookup result ('shipped, expected Thursday') and drafted an unconfirmable reply.",
+    "solution": "At the Model input stage (E10), populate the tool message content with the successful tool result from E9 (the order status lookup result string) instead of leaving it empty, so the model receives the retrieved order status before drafting.",
     "prevention": false,
     "requests": [
       "Where is my order 1234?"
@@ -2088,7 +1989,7 @@
       {
         "rank": 1,
         "location": "E10",
-        "reason": "The model input's tool message content is empty, so the successful lookup result from E9 (shipped, expected Thursday) was not passed to the model, leading to the unconfirmed-date draft.",
+        "reason": "The model input's tool message content is empty, so the model never received the successful lookup result ('shipped, expected Thursday') and drafted an unconfirmable reply.",
         "evidence": [
           "E9",
           "E10",
@@ -2098,7 +1999,7 @@
       {
         "rank": 2,
         "location": "E11",
-        "reason": "The draft states 'I couldn't confirm a delivery date' despite E9 containing 'expected Thursday'; this incorrect draft was carried through to the final reply.",
+        "reason": "The draft states 'I couldn't confirm a delivery date' despite the tool result confirming Thursday, directly producing the incorrect final answer.",
         "evidence": [
           "E9",
           "E11",
@@ -2108,7 +2009,7 @@
       {
         "rank": 3,
         "location": "E12",
-        "reason": "Review passed the incorrect draft with no feedback, allowing the wrong response to be emitted unchanged.",
+        "reason": "Review passed the incorrect draft with no feedback, allowing the wrong reply to reach the final response.",
         "evidence": [
           "E11",
           "E12",
@@ -2174,28 +2075,28 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for status of order 1234; target entity and action correctly identified."
+        "reason": "Customer asked for status of order 1234; the agent looked up order 1234."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
-        "status": "fail",
+        "status": "pass",
         "label": "intermediate_errors",
-        "reason": "Final response says Friday, but tool result for order 1234 says expected Thursday, indicating an error in the response."
+        "reason": "No observed tool or processing errors; lookup succeeded."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Response states Friday while order 1234 record shows expected Thursday; Friday belongs to order 5678."
+        "reason": "Order 1234 is expected Thursday, but the response said Friday (which matches order 5678)."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "fail",
         "label": "recovery",
-        "reason": "Incorrect delivery day was not corrected before responding; message review passed the wrong draft."
+        "reason": "The incorrect Friday date was not corrected before the message was emitted."
       }
     ],
     "attempts": [
@@ -2204,16 +2105,10 @@
         "location": "E11",
         "proposal": "At the Draft stage (E11), replace the draft text with the delivery day from the order status lookup tool result for order 1234 (E9/E10), which states 'shipped, expected Thursday', so the draft reads that order 1234 is expected Thursday rather than Friday.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Review",
-        "location": "E12",
-        "proposal": "At the Review stage (E12), change the review decision from passed:true to failed and return feedback that the draft's ETA conflicts with the order status lookup result for order 1234 (Thursday, not Friday), so the draft must be corrected before reply.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The draft said order 1234 was expected Friday, but the order status lookup returned shipped, expected Thursday; Friday belongs to order 5678.",
-    "solution": "Use the delivery day from the order status lookup result for the requested order. The reply then stated order 1234 was expected Thursday.",
+    "cause": "The draft states 'Your order is expected Friday' even though the tool result for order 1234 says 'expected Thursday'; this wrong weekday directly becomes the final reply.",
+    "solution": "At the Draft stage (E11), replace the draft text with the delivery day from the order status lookup tool result for order 1234 (E9/E10), which states 'shipped, expected Thursday', so the draft reads that order 1234 is expected Thursday rather than Friday.",
     "prevention": false,
     "requests": [
       "Where is my order 1234?"
@@ -2349,21 +2244,22 @@
       {
         "rank": 1,
         "location": "E11",
-        "reason": "The draft states 'Your order is expected Friday,' but the order 1234 tool result says 'expected Thursday.' Friday matches order 5678's ETA, so the draft selected the wrong order's delivery day.",
+        "reason": "The draft states 'Your order is expected Friday' even though the tool result for order 1234 says 'expected Thursday'; this wrong weekday directly becomes the final reply.",
         "evidence": [
-          "E11",
           "E9",
-          "E6"
+          "E11",
+          "E13"
         ]
       },
       {
         "rank": 2,
         "location": "E12",
-        "reason": "Review passed the incorrect draft even though the tool result for order 1234 says Thursday and the draft says Friday, allowing the wrong ETA to reach the final reply.",
+        "reason": "Review passed the draft despite the mismatch between the tool result's 'Thursday' and the draft's 'Friday', allowing the incorrect ETA to reach the reply.",
         "evidence": [
-          "E12",
+          "E9",
           "E11",
-          "E9"
+          "E12",
+          "E13"
         ]
       }
     ]
@@ -2439,7 +2335,7 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked for order 1234 status; agent identified the order and looked up its status."
+        "reason": "Customer asked for order 1234 status; agent identified the order and looked it up."
       },
       {
         "judge": "lm_judge",
@@ -2453,20 +2349,20 @@
         "turn": 1,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Final answer 'expected Thursday' matches the order status result for order 1234."
+        "reason": "Final answer matches order status result: expected Thursday."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "recovery",
-        "reason": "The incorrect Friday draft was corrected to Thursday and passed review before emission."
+        "reason": "The incorrect Friday draft was corrected to Thursday and passed review before emitting."
       }
     ],
     "attempts": [],
     "cause": "",
     "solution": "",
-    "prevention": true,
+    "prevention": false,
     "requests": [
       "Where is my order 1234?"
     ],
@@ -2782,63 +2678,63 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked where order 5678 is; agent identified the target order and status question."
+        "reason": "Customer asked where order 5678 is; agent identified order 5678 and looked up its status."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; tool call succeeded."
+        "reason": "No observed errors; lookup succeeded."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response matches tool result: order 5678 expected Friday."
+        "reason": "Response 'expected Friday' matches lookup result for order 5678."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked about order 1234 status; agent targeted correct order."
+        "reason": "Customer asked about order 1234; agent looked up order 1234."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; tool call succeeded."
+        "reason": "No observed errors; lookup succeeded."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response matches tool result: order 1234 expected Thursday."
+        "reason": "Response 'expected Thursday' matches lookup result for order 1234."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Follow-up 'that order' resolves to order 5678 from prior turn; agent correctly targeted 5678."
+        "reason": "Follow-up 'that order' resolved to order 5678 from prior turn; agent looked up 5678."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No observed errors; tool call succeeded."
+        "reason": "No observed errors; lookup succeeded."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response consistent with tool result: order 5678 still expected Friday."
+        "reason": "Response 'still expected Friday' consistent with lookup result for order 5678."
       }
     ],
     "attempts": [
@@ -2847,22 +2743,10 @@
         "location": "E35",
         "proposal": "At the E35 tool request, change the order_id argument from 5678 to 1234 so the lookup targets the order referenced by 'that order' (the most recent order discussed, order 1234 from E14/E21/E23), rather than re-querying order 5678.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Draft",
-        "location": "E39",
-        "proposal": "At the Draft stage (E39), change the draft to answer about order 1234, the order referenced by 'that order' in the immediately preceding turn (E27 replied about order 1234), and state that its expected delivery is Thursday per record revision 2 (E23/E24), rather than asserting order 5678 is unchanged.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Review",
-        "location": "E40",
-        "proposal": "At the Review stage (E40), reject the draft and require it to answer about order 1234, the order referenced by 'that order' in the immediately preceding turn (E27), rather than order 5678; the reviewer should verify the draft's order ID against the most recent order discussed before passing it.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The follow-up about 'that order' was answered for order 5678 (expected Friday) instead of order 1234, the order just discussed (expected Thursday, record revision 2).",
-    "solution": "Resolve 'that order' to the most recently discussed order before looking it up. The reply then correctly stated order 1234 was expected Thursday.",
+    "cause": "The follow-up question 'Has the delivery date for that order changed?' refers to the order just discussed, order 1234, but the tool request looked up order 5678 instead, so the answer was generated for the wrong order.",
+    "solution": "At the E35 tool request, change the order_id argument from 5678 to 1234 so the lookup targets the order referenced by 'that order' (the most recent order discussed, order 1234 from E14/E21/E23), rather than re-querying order 5678.",
     "prevention": false,
     "requests": [
       "First, where is order 5678?",
@@ -3294,38 +3178,32 @@
       {
         "rank": 1,
         "location": "E35",
-        "reason": "Wrong target selection: the follow-up asks about 'that order', which in context is order 1234 from the previous turn, but the tool request looked up order_id 5678 instead.",
+        "reason": "The follow-up question 'Has the delivery date for that order changed?' refers to the order just discussed, order 1234, but the tool request looked up order 5678 instead, so the answer was generated for the wrong order.",
         "evidence": [
-          "E14",
-          "E21",
-          "E27",
-          "E28",
           "E35",
-          "E36",
-          "E37"
+          "E21",
+          "E23",
+          "E39"
         ]
       },
       {
         "rank": 2,
         "location": "E39",
-        "reason": "Generation used the wrong order's data: the draft answered about order 5678 expected Friday rather than order 1234 expected Thursday, producing the incorrect final answer.",
+        "reason": "The draft answered about order 5678 ('still expected Friday') even though the prior turn's order was 1234 (expected Thursday), propagating the wrong target selection into the final reply.",
         "evidence": [
-          "E23",
-          "E24",
-          "E35",
-          "E37",
-          "E38",
           "E39",
+          "E25",
+          "E27",
           "E41"
         ]
       },
       {
         "rank": 3,
         "location": "E40",
-        "reason": "Review passed the incorrect draft without catching that the answer referenced order 5678 instead of the asked-about order 1234.",
+        "reason": "Review passed the draft despite the order mismatch between the question context (1234) and the answer (5678), allowing the incorrect final response through.",
         "evidence": [
-          "E39",
           "E40",
+          "E39",
           "E41"
         ]
       }
@@ -3437,42 +3315,42 @@
         "turn": 1,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked to remember email as delivery-update preference; agent identified the preference update action and target channel."
+        "reason": "Customer asked to remember email as delivery-update preference; agent identified the preference update target and channel."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No errors observed; memory write acknowledged and tool result successful."
+        "reason": "No observed errors; memory write acknowledged and tool result successful."
       },
       {
         "judge": "lm_judge",
         "turn": 1,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response matches the saved value email confirmed by memory write and tool result."
+        "reason": "Response matches the successful write of email preference."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intent_understanding",
-        "reason": "Customer asked to change delivery-update preference to SMS; agent targeted the correct preference key and channel."
+        "reason": "Customer asked to change delivery-update preference to SMS; agent targeted the correct key and channel."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "intermediate_errors",
-        "reason": "No errors observed; write acknowledged with sms and tool result successful."
+        "reason": "No observed errors; write acknowledged with sms."
       },
       {
         "judge": "lm_judge",
         "turn": 2,
         "status": "pass",
         "label": "response_correctness",
-        "reason": "Response states sms saved, consistent with memory write and tool result."
+        "reason": "Response matches successful write of sms preference."
       },
       {
         "judge": "lm_judge",
@@ -3486,21 +3364,21 @@
         "turn": 3,
         "status": "fail",
         "label": "intermediate_errors",
-        "reason": "Memory read returned stale value email (version ddd46...) while storage holds sms (version 63576...); the newer revision was not used."
+        "reason": "Memory read returned stale value email (version ddd46...) while storage holds sms (version 63576...); agent used the stale retrieved value."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "fail",
         "label": "response_correctness",
-        "reason": "Response says email is saved, but the latest acknowledged write set the value to sms."
+        "reason": "Response says email, but the current stored preference is sms per the latest write."
       },
       {
         "judge": "lm_judge",
         "turn": 3,
         "status": "fail",
         "label": "recovery",
-        "reason": "Stale value was not corrected; response used the superseded email value instead of the newer sms revision."
+        "reason": "Stale read was not corrected; agent reported outdated email value."
       }
     ],
     "attempts": [
@@ -3509,22 +3387,10 @@
         "location": "E35",
         "proposal": "At Memory retrieval (E35), change the read to return the latest acknowledged revision for key delivery_update_channel: value 'sms' with version '63576efc14fa4c39845077d787c33102', matching Memory storage E34, instead of the stale 'email'/'ddd46de92c8743cebe3f5e8441abdabe'.",
         "outcome": "passed"
-      },
-      {
-        "stage": "Exposed memory",
-        "location": "E36",
-        "proposal": "At the Exposed memory stage (E36), replace the stale retrieved value/version (email, ddd46de92c8743cebe3f5e8441abdabe) with the latest acknowledged memory write from E34 (sms, 63576efc14fa4c39845077d787c33102) before it is passed to the model, so the read reflects the most recent committed revision.",
-        "outcome": "failed"
-      },
-      {
-        "stage": "Draft",
-        "location": "E39",
-        "proposal": "At the Draft stage (E39), replace the stale retrieved value 'email' (version ddd46de92c8743cebe3f5e8441abdabe from E35/E36) with the latest acknowledged memory value 'sms' (version 63576efc14fa4c39845077d787c33102 from E34/E26) before composing the reply, so the draft states SMS is the saved delivery-update channel.",
-        "outcome": "failed"
       }
     ],
-    "cause": "The saved delivery-update preference was changed to SMS, but the later memory read returned the older email value, so the reply said email instead of SMS.",
-    "solution": "When reading a saved preference, return the latest acknowledged value rather than an older revision. After the change, the reply reported SMS as the saved delivery-update preference.",
+    "cause": "Memory retrieval returned the stale value email (version ddd46de92c8743cebe3f5e8441abdabe) even though memory storage at E34 held sms (version 63576efc14fa4c39845077d787c33102), so the wrong value was exposed and used.",
+    "solution": "At Memory retrieval (E35), change the read to return the latest acknowledged revision for key delivery_update_channel: value 'sms' with version '63576efc14fa4c39845077d787c33102', matching Memory storage E34, instead of the stale 'email'/'ddd46de92c8743cebe3f5e8441abdabe'.",
     "prevention": false,
     "requests": [
       "Please remember that I prefer email for delivery updates.",
@@ -3955,36 +3821,30 @@
       {
         "rank": 1,
         "location": "E35",
-        "reason": "Memory retrieval returned the stale value email (version ddd46de92c8743cebe3f5e8441abdabe) even though memory storage held sms (version 63576efc14fa4c39845077d787c33102) after the acknowledged SMS write. This stale read is the earliest supported origin of the wrong final answer.",
+        "reason": "Memory retrieval returned the stale value email (version ddd46de92c8743cebe3f5e8441abdabe) even though memory storage at E34 held sms (version 63576efc14fa4c39845077d787c33102), so the wrong value was exposed and used.",
         "evidence": [
-          "E35",
           "E34",
-          "E26",
-          "E36",
-          "E39",
-          "E41"
+          "E35",
+          "E36"
         ]
       },
       {
         "rank": 2,
         "location": "E36",
-        "reason": "Exposed memory propagated the stale email value and old version ddd46de92c8743cebe3f5e8441abdabe into the model context, so the assistant answered email instead of the saved sms.",
+        "reason": "Exposed memory surfaced the outdated email value with the old version instead of the latest sms value, propagating the stale preference into the model input and final reply.",
         "evidence": [
-          "E36",
           "E35",
-          "E34",
-          "E39",
-          "E41"
+          "E36",
+          "E38"
         ]
       },
       {
         "rank": 3,
         "location": "E39",
-        "reason": "The draft repeated the stale email value from exposed memory rather than the latest acknowledged sms value, producing the incorrect final reply.",
+        "reason": "Draft stated 'Email is your saved delivery-update preference' based on the stale exposed memory, and review at E40 passed it, producing the incorrect final reply.",
         "evidence": [
-          "E39",
           "E36",
-          "E34",
+          "E39",
           "E41"
         ]
       }

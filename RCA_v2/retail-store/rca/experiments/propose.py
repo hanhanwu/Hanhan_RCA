@@ -1,8 +1,8 @@
 """Generate one independent proposal per Step 3 suspect with DeepInfra."""
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 
+from .. import metrics, runs
 from ..detection import judge, run
 from ..evidence import check_evidence
 from ..model_input import messages_for
@@ -30,8 +30,9 @@ def request_for(case, location, prior=None):
     return request
 
 
+@metrics.experiment(lambda item, *args: item[0].parent)
 def propose(item, model, key):
-    from litellm import completion
+    from ..metrics import completion, usage_data
     path, request = item
     messages = messages_for(PROMPT, request)
     for _ in range(3):
@@ -45,7 +46,7 @@ def propose(item, model, key):
                                                for k in ("action", "reason")):
             run.save(path, dict(stage=request["stage"], location=request["location"],
                                 proposal=proposal["action"], reason=proposal["reason"],
-                                usage=result.usage.model_dump()))
+                                usage=usage_data(result)))
             return
     raise ValueError(path)
 
@@ -55,7 +56,7 @@ def generate(out, iteration=1):
     meta = json.loads((out / "manifest.json").read_text())
     if meta.get("protocol") != PROTOCOL:
         raise ValueError("Start a new run to preserve legacy evidence")
-    src = run.OUTPUT / "step3_fault_localization" / meta["source_run"]
+    src = runs.rankings(out)
     jobs = []
     files = []
     for f in sorted(src.glob("execution_*.json")):
@@ -88,6 +89,8 @@ if __name__ == "__main__":
     from pathlib import Path
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", nargs="?", type=Path)
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--localizer", default=runs.LLM)
     parser.add_argument("--iteration", type=int, default=1)
     args = parser.parse_args()
     if args.iteration < 1 or (args.iteration > 1 and not args.out):
@@ -95,10 +98,15 @@ if __name__ == "__main__":
     if args.out:
         out = args.out
     else:
-        src = max((run.OUTPUT / "step3_fault_localization").glob("*/manifest.json")).parent
-        out = run.OUTPUT / "step4_iterative_experiments" / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ")
+        if not args.localizer.isidentifier():
+            parser.error("Invalid localizer folder")
+        step = Path(runs.LOCALIZATION) / args.localizer
+        src = args.root.resolve() / step if args.root else runs.latest(step)
+        if not runs.read(src / "manifest.json")["complete"]:
+            parser.error("Localization incomplete")
+        out = src.parents[1] / runs.EXPERIMENTS / src.name
         out.mkdir(parents=True)
-        run.save(out / "manifest.json", dict(source_run=src.name, model=judge.settings()[0],
+        run.save(out / "manifest.json", dict(source_run=src.parents[1].name, localizer=src.name, model=judge.settings()[0],
                                               iteration=1, protocol=PROTOCOL, complete=False))
     print(out, flush=True)
     generate(out, args.iteration)

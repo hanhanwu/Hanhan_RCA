@@ -4,6 +4,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .. import metrics
 from ..detection import judge
 from .agent import ask, digest
 from .capture import read, write
@@ -27,6 +28,7 @@ an exact draft was explicitly required. A review change must actually reject and
 Return only {"rating":"Faithful" or "Partial" or "No effect","reason":"one precise sentence"}."""
 
 
+@metrics.experiment(lambda folder, *args: folder)
 def assess(folder, model, key):
     check_replay(folder)
     fix = read(folder/"correction.json")

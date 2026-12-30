@@ -3,10 +3,10 @@ from pathlib import Path
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT.parent / 'RCA_v2/output'
-DETECTION = OUTPUT / 'step2_failure_detection/2026-12-27T01-28-29.816100Z'
-LOCAL = OUTPUT / 'step3_fault_localization/2026-12-27T03-16-15.076114Z'
-TRIALS = OUTPUT / 'step4_iterative_experiments/2026-12-27T04-35-09.239193Z'
+OUTPUT = ROOT.parent / 'RCA_v2/output/2026-12-30T05-49-09.388520Z'
+DETECTION = OUTPUT / 'step2_failure_detection'
+LOCAL = OUTPUT / 'step3_fault_localization/model1_llm'
+TRIALS = OUTPUT / 'step4_iterative_experiments/model1_llm'
 names = ['Healthy control', 'Stale policy', 'Stale memory', 'Wrong order', 'Backend result',
          'Timeout', 'Missing result', 'Wrong draft', 'Recovery', 'Follow-up', 'Stale version']
 
@@ -34,6 +34,8 @@ def export(number, name):
         result = read(folder / 'result.json')
         attempts.append(dict(stage=proposal['stage'], location=proposal['location'],
                              proposal=proposal['proposal'], outcome=result['outcome']))
+    if not summary and attempts:
+        summary = dict(root_cause=trace['suspects'][0]['reason'], solution=attempts[0]['proposal'])
     prevention = trials / 'prevention_check/result.json'
     return dict(name=name, checks=checks, attempts=attempts, cause=summary.get('root_cause',''),
                 solution=summary.get('solution',''), prevention=prevention.exists() and read(prevention)['passed'],

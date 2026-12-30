@@ -77,6 +77,15 @@ For Scenario 02, both shipping documents are present before capture and stay unc
 
 The local Parlant retail fixture covers 11 scenarios. DeepInfra supports detection, localization, correction generation and evaluation.
 
+<details>
+<summary>Run folders and performance tracking</summary>
+
+Each experiment uses one UTC run ID under `output/<run_id>/`. Steps 1 and 2 share a capture and detection results across models. Steps 3 and 4 put each model’s rankings and correction attempts in matching subfolders, starting with `model1_llm/`.
+
+Each step records latency, token usage and API cost per execution in a local `metrics.json`. Step 4 also groups work by attempt. The run’s `metrics.json` combines these records using the three Step 3 comparison metrics. Missing values remain unknown. Git tracks the [run manifest](output/2026-12-30T05-49-09.388520Z/manifest.json) and HTML reports. See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for reuse and resumption.
+
+</details>
+
 ### Step 1 — Execute and collect traces ✅
 
 Captured **17 turns across 11 scenarios**. Nine ended with an incorrect reply, one recovered before delivery and one was the healthy baseline.
@@ -90,23 +99,23 @@ Raw records and traces require the local output folders.
 
 | ID | Scenario | Turns | Execution | Raw trace | Ground truth |
 | --- | --- | ---: | --- | --- | --- |
-| 01 | Baseline | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_01.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_01.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L2) |
-| 02 | Stale policy | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_02.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_02.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L26) |
-| 03 | Stale memory | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_03.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_03.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L49) |
-| 04 | Wrong order | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_04.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_04.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L89) |
-| 05 | Wrong backend result | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_05.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_05.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L113) |
-| 06 | Tool timeout | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_06.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_06.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L137) |
-| 07 | Missing tool result | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_07.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_07.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L160) |
-| 08 | Wrong draft | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_08.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_08.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L182) |
-| 09 | Review recovery | 1 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_09.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_09.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L206) |
-| 10 | Stale order in follow up | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_10.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_10.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L231) |
-| 11 | Stale version | 3 | [Execution](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/executions/execution_11.json) | [Trace](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/traces/execution_11.json) | [Ground truth](output/step1_execution_traces/2026-12-27T01-26-41.935025Z/ground_truth.json#L272) |
+| 01 | Baseline | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_01.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_01.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L2) |
+| 02 | Stale policy | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_02.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_02.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L26) |
+| 03 | Stale memory | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_03.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_03.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L49) |
+| 04 | Wrong order | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_04.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_04.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L89) |
+| 05 | Wrong backend result | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_05.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_05.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L113) |
+| 06 | Tool timeout | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_06.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_06.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L137) |
+| 07 | Missing tool result | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_07.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_07.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L160) |
+| 08 | Wrong draft | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_08.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_08.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L182) |
+| 09 | Review recovery | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_09.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_09.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L206) |
+| 10 | Stale order in follow up | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_10.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_10.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L231) |
+| 11 | Stale version | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_11.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_11.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L272) |
 
 </details>
 
 ### Step 2 — Detect failures ✅
 
-[Open the detection report](output/step2_failure_detection/2026-12-27T01-28-29.816100Z/report.html) · The detectors flagged **9 scenarios**. They caught eight incorrect outcomes and one recovery, and missed Scenario 10.
+[Open the detection report](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html) · The detectors flagged **9 scenarios**. They caught eight incorrect outcomes and one recovery, and missed Scenario 10.
 
 <details>
 <summary>Detection methods and findings</summary>
@@ -122,16 +131,16 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 ### Step 3 — Localize suspected faults ✅
 
-[Open the Model 1 report](output/step3_fault_localization/2026-12-27T03-16-15.076114Z/report.html) · DeepInfra ranked **26 suspected locations** across all nine incorrect outcomes, including Scenario 10.
+[Open the Model 1 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · DeepInfra ranked **25 suspected locations** across all nine incorrect outcomes, including Scenario 10.
 
 <details>
-<summary>Four localization methods and evaluation · Model 1 complete, Models 2–4 planned</summary>
+<summary>Four localization methods · Model 1 complete, Models 2–4 planned</summary>
 
 #### Model 1 — LLM analysis ✅ Complete
 
 The localizer compares the actual and expected final replies. It receives the recorded workflow and failed or unverifiable detector findings. The expected reply is the only ground truth it sees.
 
-Each ranking includes event IDs, supporting evidence and a reason. Scenario 08 had two supported locations. Each other failing scenario had three. Scenarios 01 and 09 had correct final replies and stayed unranked.
+Each ranking includes event IDs, supporting evidence and a reason. Scenarios 02 and 08 each had two supported locations. Each other failing scenario had three. Scenarios 01 and 09 had correct final replies and stayed unranked.
 
 #### Model 2 — Trace comparison
 
@@ -147,18 +156,48 @@ Use features such as a mismatched order ID, a stale memory version or a missing 
 
 Train **LambdaMART with LightGBM** once enough independently labeled executions exist. Group candidate rows by execution. Use features such as the first meaningful divergence, input/output contradictions and out-of-fold Ochiai scores. Use historical fault origins as training labels only. Hold out entire scenario families and keep related variants together to prevent leakage.
 
-#### Planned comparison
+</details>
 
-- Start with LLM analysis and trace comparison. Add matched successful controls and varied failures before comparing all four methods.
-- Define acceptable fault locations before scoring. Distinguish stages within a component, such as retrieving an old memory version versus exposing the wrong value after a correct read.
-- Report top-3 accuracy over all failed executions, counting abstentions as misses. Also report top-1 accuracy, mean reciprocal rank, coverage, latency and cost. Give unranked origins a reciprocal rank of zero.
-- Report false alarms on healthy controls and localization of recovered errors separately.
+<details>
+<summary>Model comparison metrics · Efficiency, effectiveness and financial cost</summary>
+
+Compare all four models on the same failed executions using the same Step 2 detectors, Step 4 correction generator and pass criteria. Start with LLM analysis and trace comparison. Add matched successful controls and varied failures before comparing all four methods.
+
+| Metric | Definition | Goal |
+|---|---|---|
+| Efficiency | Average elapsed seconds per execution from the start of Step 2 detection until Step 3 returns up to three ranked fault locations or abstains. Include preprocessing, inference, ranking and retries. | Lower |
+| Effectiveness | Top-1 attempt pass rate = 100 × first-ranked locations that fully pass Step 4 on the first attempt ÷ all failed executions. | Higher |
+| Financial cost | Total direct API charges in USD for Steps 2 and 3, including the detection judge and all retries, divided by the number of failed executions. | Lower |
+
+**What counts as a pass?** Only a Step 4 `passed` outcome counts. A correction can succeed at any location, even if the original fault is unknown or occurred elsewhere. Recoveries, failures and abstentions stay in the denominator. Later attempts cannot change the score.
+
+**What counts toward latency and cost?** Exclude offline training and Step 4. For each LLM call, multiply actual input and output token counts by their respective provider rates per million tokens, add the two amounts and divide by 1,000,000. Local computation incurs no API charge. If usage or pricing is missing, mark the affected cost and the model average as unknown.
+
+</details>
+
+<details>
+<summary>Performance comparison · Models 1–4</summary>
+
+| Model | Avg. latency (s/execution) ↓ | Top-1 attempt pass rate ↑ | Avg. API cost (USD/execution) ↓ |
+|---|---:|---:|---:|
+| 1 — LLM analysis | 3.52 | **88.89% (8/9)** | $0.000453 |
+| 2 — Trace comparison | Pending | Pending | Pending |
+| 3 — Ochiai | Pending | Pending | Pending |
+| 4 — LambdaMART | Pending | Pending | Pending |
+
+The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. Latency and estimated API cost average the combined [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html) and [Step 3 localization](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) work across the nine failed executions. Costs use the estimates returned with each API response.
+
+Eight first choices matched the original events and locations, so their [verified Step 4 passes](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) carry over. Only Scenario 06 changed its first choice, from E11 to the timeout at E9. The new first attempt returned the correct reply and passed the healthy control, but the timeout remained. Step 4 classified it as `recovered`, which earns no credit for a full pass.
 
 </details>
 
 ### Step 4 — Test corrections and summarize results ✅
 
-[Open the experiment report](output/step4_iterative_experiments/2026-12-27T04-35-09.239193Z/report.html) · **9 of 9 failing scenarios resolved** in one iteration. Eight passed cleanly and one recovered. All 26 proposals ran, with 21 faithful and five partial implementations.
+[Open the first-attempt report](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) · **Eight first attempts passed cleanly and one recovered.** The latest run evaluated only the first-ranked location for each failure.
+
+#### Historical three-attempt experiment
+
+The findings below describe the earlier evaluation of all 26 proposals. Of these, 21 implementations were faithful and five were partial.
 
 <details>
 <summary>Workflow outcomes and verification</summary>
@@ -175,7 +214,7 @@ All 15 attempts with exact final replies passed the healthy control. A more deta
 - **07, Attempt 1** — The successful lookup result filled the empty model input before drafting.
 - **09** — A separate prevention check transferred the draft correction from 08. It is excluded from the 26 ranked attempts.
 
-The report summarizes the proposal, root cause and solution for each resolved scenario. These results apply to the local fixtures.
+These results apply to the local fixtures.
 
 </details>
 

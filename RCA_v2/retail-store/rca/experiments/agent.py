@@ -3,9 +3,9 @@ import argparse
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 from pathlib import Path
 
+from .. import metrics, runs
 from ..detection import judge, run
 from ..model_input import messages_for
 from ..report import read
@@ -94,7 +94,7 @@ def digest(value):
 
 
 def ask(prompt, payload, model, key):
-    from litellm import completion
+    from ..metrics import completion
     response = completion(model=model, api_key=key, temperature=0, timeout=120, num_retries=2,
                           response_format={"type":"json_object"}, messages=messages_for(prompt, payload))
     return response.choices[0].message.content or ""
@@ -146,6 +146,7 @@ def capabilities(events, location):
     return sorted(seen & ACCESS.get(stage, set()))
 
 
+@metrics.experiment(lambda path, *args: path.parent)
 def compile_one(path, model, key, *, retry=False):
     frozen = read(path)
     target = path.with_name("correction.json")
@@ -157,7 +158,7 @@ def compile_one(path, model, key, *, retry=False):
     stage = frozen["stage"]
     root = next(p for p in path.parents if (p/"manifest.json").exists())
     scenario = path.relative_to(root).parts[0]
-    events = read(run.OUTPUT/"step3_fault_localization"/read(root/"manifest.json")["source_run"]/
+    events = read(runs.rankings(root) /
                   (scenario+".json"))["events"]
     payload["allowed_sources"] = capabilities(events, frozen["location"])
     payload["allowed_guards"] = (["timeout"] if stage == "Tool error" else
@@ -224,8 +225,20 @@ def main():
     meta = read(old/"manifest.json")
     if meta["protocol"] != "independent-v4" or not meta["complete"]:
         raise ValueError("Expected a completed independent run")
-    out = old.parent / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S.%fZ")
-    out.mkdir()
+    method = meta.get("localizer", runs.LLM)
+    if not method.isidentifier():
+        raise ValueError("Invalid localizer")
+    if old.parent.name == runs.EXPERIMENTS and (old.parents[1] / "manifest.json").exists():
+        source = old.resolve().parents[1]
+    else:
+        matches = [p.parent for p in runs.OUTPUT.glob("*/manifest.json")
+                   if read(p).get("original_step_ids", {}).get(runs.LOCALIZATION) == meta["source_run"]]
+        if len(matches) != 1:
+            raise ValueError("Cannot identify the original localization run")
+        source = matches[0]
+    root = runs.reuse(source, method)
+    out = root / runs.EXPERIMENTS / method
+    out.mkdir(parents=True)
     print(out, flush=True)
     model, key = judge.settings()
     files = []
@@ -236,7 +249,7 @@ def main():
         files.append(t)
     if len(files) != meta["attempts"]:
         raise ValueError("Incomplete proposal set")
-    run.save(out/"manifest.json", dict(protocol=PROTOCOL, source_run=meta["source_run"], model=model,
+    run.save(out/"manifest.json", dict(protocol=PROTOCOL, source_run=root.name, localizer=method, model=model,
                                        previous_run=old.name, complete=False, iteration=1,
                                        frozen={str(f.relative_to(out)): digest(read(f)) for f in files}))
     with ThreadPoolExecutor(7) as pool:
