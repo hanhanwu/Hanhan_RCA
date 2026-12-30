@@ -80,7 +80,7 @@ The local Parlant retail fixture covers 11 scenarios. DeepInfra supports detecti
 <details>
 <summary>Run folders and performance tracking</summary>
 
-Each experiment uses one UTC run ID under `output/<run_id>/`. Steps 1 and 2 share a capture and detection results across models. Steps 3 and 4 put each model’s rankings and correction attempts in matching subfolders, starting with `model1_llm/`.
+Each experiment uses one UTC run ID under `output/<run_id>/`. Steps 1 and 2 share a capture and detection results across models. Steps 3 and 4 put each model’s rankings and correction attempts in matching subfolders, such as `model1_llm/` and `model2_trace_comparison/`.
 
 Each step records latency, token usage and API cost per execution in a local `metrics.json`. Step 4 also groups work by attempt. The run’s `metrics.json` combines these records using the three Step 3 comparison metrics. Missing values remain unknown. Git tracks the [run manifest](output/2026-12-30T05-49-09.388520Z/manifest.json) and HTML reports. See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for reuse and resumption.
 
@@ -131,10 +131,12 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 ### Step 3 — Localize suspected faults ✅
 
-[Open the Model 1 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · DeepInfra ranked **25 suspected locations** across all nine incorrect outcomes, including Scenario 10.
+[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html)
+
+Both models ranked the same first location on all nine failures, including Scenario 10. Model 1 suggested 25 locations and Model 2 suggested 23. Select Scenario 06 in both reports to see the difference. Model 2 identified only the recorded timeout at E9.
 
 <details>
-<summary>Four localization methods · Model 1 complete, Models 2–4 planned</summary>
+<summary>Four localization methods · Models 1 and 2 complete, Models 3 and 4 planned</summary>
 
 #### Model 1 — LLM analysis ✅ Complete
 
@@ -142,9 +144,13 @@ The localizer compares the actual and expected final replies. It receives the re
 
 Each ranking includes event IDs, supporting evidence and a reason. Scenarios 02 and 08 each had two supported locations. Each other failing scenario had three. Scenarios 01 and 09 had correct final replies and stayed unranked.
 
-#### Model 2 — Trace comparison
+#### Model 2 — Trace comparison ✅ Complete
 
-Match successful controls by task, target entity and relevant starting state. Align events by turn, operation and tool call. Ignore incidental differences such as timestamps and generated IDs. Rank the earliest meaningful divergence that explains the outcome above downstream copies of the same error. If no comparable successful trace exists, record the missing control and abstain.
+The deterministic [ranker](retail-store/rca/trace_compare.py) analyzes each execution independently. It checks order references across turns, policy and record freshness, memory writes and reads, tool errors, missing or changed tool payloads and draft estimates. A corrected draft supersedes the rejected version. Ranking runs before the evaluator loads expected replies and Step 2 findings. It makes no LLM calls.
+
+Optional historical evidence comes from existing, independently verified successful executions. Match the request sequence and recorded starting state, then align tool requests by turn, tool name and occurrence. A different argument or missing handoff can support a candidate. Without a match, use the current execution alone. This benchmark used no history and generated no controls.
+
+**Score = 0.40 × evidence strength + 0.35 × causal origin + 0.25 × downstream impact.** The first two factors use fixed heuristics. Direct contradictions outrank inherited draft and review errors. Impact is the fraction of later model input, draft, review and reply events in the turn linked to the anomaly. Keep the strongest score per event, break ties by event order and return up to three locations. Abstain when no check finds evidence. These rules can miss an internally consistent but incorrect workflow.
 
 #### Model 3 — Statistical fault localization
 
@@ -161,7 +167,7 @@ Train **LambdaMART with LightGBM** once enough independently labeled executions 
 <details>
 <summary>Model comparison metrics · Efficiency, effectiveness and financial cost</summary>
 
-Compare all four models on the same failed executions using the same Step 2 detectors, Step 4 correction generator and pass criteria. Start with LLM analysis and trace comparison. Add matched successful controls and varied failures before comparing all four methods.
+Compare all four models on the same failed executions using the same Step 2 detectors, Step 4 correction generator and pass criteria. Expand the historical reference and training sets before evaluating Models 3 and 4.
 
 | Metric | Definition | Goal |
 |---|---|---|
@@ -181,13 +187,15 @@ Compare all four models on the same failed executions using the same Step 2 dete
 | Model | Avg. latency (s/execution) ↓ | Top-1 attempt pass rate ↑ | Avg. API cost (USD/execution) ↓ |
 |---|---:|---:|---:|
 | 1 — LLM analysis | 3.52 | **88.89% (8/9)** | $0.000453 |
-| 2 — Trace comparison | Pending | Pending | Pending |
+| 2 — Trace comparison | 1.87 | **88.89% (8/9)** | $0.000249 |
 | 3 — Ochiai | Pending | Pending | Pending |
 | 4 — LambdaMART | Pending | Pending | Pending |
 
 The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. Latency and estimated API cost average the combined [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html) and [Step 3 localization](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) work across the nine failed executions. Costs use the estimates returned with each API response.
 
-Eight first choices matched the original events and locations, so their [verified Step 4 passes](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) carry over. Only Scenario 06 changed its first choice, from E11 to the timeout at E9. The new first attempt returned the correct reply and passed the healthy control, but the timeout remained. Step 4 classified it as `recovered`, which earns no credit for a full pass.
+Model 2 reused the same detection results. Its Step 3 API cost was zero. All nine first choices matched Model 1 on identical traces, so the score uses the same frozen Step 4 interventions. This measures the effect of selecting a location and does not estimate how often a newly generated correction would pass.
+
+For Model 1, eight first choices matched the original events and locations, so their [verified Step 4 passes](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) carry over. Only Scenario 06 changed its first choice, from E11 to the timeout at E9. The new first attempt returned the correct reply and passed the healthy control, but the timeout remained. Step 4 classified it as `recovered`, which earns no credit for a full pass.
 
 </details>
 

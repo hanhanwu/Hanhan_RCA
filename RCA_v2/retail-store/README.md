@@ -76,6 +76,20 @@ ROOT="../output/<run_id>"
 
 Follow the [Step 4 commands](rca/experiments/__init__.py) using the printed model directory as RUN. Rerun interrupted detection or localization commands to skip saved results. Resume proposal generation with the existing Step 4 directory as the positional argument. Completed detection and localization runs are protected from overwrite.
 
+### Model 2 trace comparison
+
+After Step 1, run the following command with the same run root. Include Step 2 results in the run for combined latency and cost measurements.
+
+```sh
+.venv/bin/python -m rca.trace_compare "$ROOT"
+```
+
+Open `$ROOT/step3_fault_localization/model2_trace_comparison/report.html`. The layout and event IDs match the Model 1 report. Use a fresh run for another measurement. The command protects existing output from overwrite.
+
+- By default, ranking uses only the observed execution. To supply history, repeat `--success /path/to/execution.json` for verified successful Step 1 executions from a compatible application version outside the benchmark run. No controls are generated.
+- To score identical first choices against existing Model 1 interventions, add `--reuse-first-attempts`. This only affects evaluation after ranking. The pass rate stays unknown if a required outcome is missing or a target or trace differs.
+- For independent Step 4 proposals use `.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer model2_trace_comparison`. This step uses the configured LLM and may incur charges.
+
 ### Local measurements
 
 Each step writes `metrics.json` in its output directory. Steps 3 and 4 use a separate directory per model. Each execution lists operations, durations, usage and cost sources. Step 4 groups attempt operations separately from shared work such as the baseline and final assessment. The run-level `metrics.json` summarizes all steps and compares models on the same failed executions. Rates are fractions between 0 and 1.

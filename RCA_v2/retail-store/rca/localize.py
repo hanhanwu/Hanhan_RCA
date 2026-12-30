@@ -51,7 +51,7 @@ def stages(name, data):
         yield STAGES.get(name, name.split(".")[-1].replace("_", " ").capitalize()), data
 
 
-def prepare(turns, expected):
+def observations(turns):
     events = {}
     for path, record in judge.evidence(turns).items():
         if ".timeline[" not in path:
@@ -60,7 +60,11 @@ def prepare(turns, expected):
         for stage, value in stages(name, data):
             events[f"E{len(events)+1}"] = dict(path=path, stage=stage, value=value)
     return dict(requests=[t["task"] for t in turns], events=events,
-                actual=" ".join(turns[-1]["final_response"]), expected=expected)
+                actual=" ".join(turns[-1]["final_response"]))
+
+
+def prepare(turns, expected):
+    return dict(**observations(turns), expected=expected)
 
 
 def validate(raw, events):

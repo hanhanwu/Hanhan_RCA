@@ -27,7 +27,7 @@ tr{scroll-margin-top:18vh}code{margin-top:8px;color:#536d62}
 </style>
 <header><small>Retail support · Step 03</small><small>{{total}} scenarios · {{failed}} final mismatches</small></header>
 <h1>Fault localization</h1>
-<aside>Model 1 · LLM analysis · {{model}}</aside>
+<aside>{{model}}</aside>
 <nav><button aria-pressed="true">All scenarios</button><button aria-pressed="false">Final mismatches</button>
 <select aria-label="Scenario"><option value="">Choose scenario</option></select></nav>
 <aside>Follow an evidence link to inspect the recorded event. Ranks indicate hypotheses awaiting verification.</aside>
@@ -91,6 +91,10 @@ def card(key, data, opened):
         if suspect:
             marker = f'<span class="pin">#{rank}</span>'
             reason = escape(suspect["reason"])
+            if "factors" in suspect:
+                factors = suspect["factors"]
+                reason += (f'<br><small>Score {suspect["score"]:.3f} · Evidence {factors["evidence"]:.2f}'
+                           f' · Origin {factors["origin"]:.2f} · Impact {factors["impact"]:.2f}</small>')
             links = "".join(f'<a href="#{key}-{ref}" title="{escape(events[ref]["path"])}">'
                             f'{ref} · {escape(events[ref]["stage"])}</a>' for ref in suspect["evidence"])
         value = event["value"]
@@ -114,7 +118,8 @@ def build(directory):
     cards = "".join(card(k, d, k == first) for k, d in cases.items())
     # Embed the Step 2 stylesheet so the exported report also works offline.
     css = Path(__file__).with_name("report.html").read_text().split("<style>")[1].split("</style>")[0]
-    return (TEMPLATE.replace("{{css}}", css).replace("{{model}}", escape(meta["model"]))
+    label = meta.get("label", "Model 1 · LLM analysis · " + meta["model"])
+    return (TEMPLATE.replace("{{css}}", css).replace("{{model}}", escape(label))
             .replace("{{total}}", str(len(cases))).replace("{{failed}}", str(sum(d["failed"] for d in cases.values())))
             .replace("{{cards}}", cards))
 

@@ -96,15 +96,28 @@ def compare(root, method):
         result["avg_" + field] = value / n if value is not None else None
     trials = root / runs.EXPERIMENTS / method
     hits = 0
+    reused = []
     for name, suspects in failed.items():
         if not suspects:
             continue
         attempt = trials / name / "attempt_1"
         if not (attempt / "result.json").exists():
-            return result
+            if not manifest.get("reuse_first_attempts") or trials.exists():
+                return result
+            attempt = root / runs.EXPERIMENTS / runs.LLM / name / "attempt_1"
+            baseline = root / runs.LOCALIZATION / runs.LLM / f"{name}.json"
+            if not baseline.exists() or not (attempt / "result.json").exists():
+                return result
+            other, current = runs.read(baseline), runs.read(src / f"{name}.json")
+            if (any(other[k] != current[k] for k in ("events", "requests", "actual", "expected"))
+                    or not other["suspects"] or other["suspects"][0]["location"] != suspects[0]["location"]):
+                return result
+            reused.append(name)
         if runs.read(attempt / "proposal.json")["location"] != suspects[0]["location"]:
             raise ValueError(f"First attempt changed location for {name}")
         hits += runs.read(attempt / "result.json")["outcome"] == "passed"
+    if reused:
+        result.update(reused_from=runs.LLM, reused_attempts=reused)
     result.update(top1_passes=hits, top1_pass_rate=hits / n)
     return result
 
