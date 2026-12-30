@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT.parent / 'RCV_v2/output'
+OUTPUT = ROOT.parent / 'RCA_v2/output'
 DETECTION = OUTPUT / 'step2_failure_detection/2026-12-27T01-28-29.816100Z'
 LOCAL = OUTPUT / 'step3_fault_localization/2026-12-27T03-16-15.076114Z'
 TRIALS = OUTPUT / 'step4_iterative_experiments/2026-12-27T04-35-09.239193Z'
