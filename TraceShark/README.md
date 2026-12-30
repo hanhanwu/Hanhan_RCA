@@ -9,6 +9,6 @@ npm run dev -- --host 127.0.0.1
 
 Kill any running processes:
 
-```
+```sh
 lsof -tiTCP:5173 -sTCP:LISTEN | xargs kill -9
 ```

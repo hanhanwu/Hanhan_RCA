@@ -274,6 +274,24 @@ Each count excludes the initial generation call. The agent made **110 retries** 
 - [ ] Support authorized fresh retrievals, compare revisions across sources and verify provenance for follow-up turns. Recheck the five partial implementations.
 - [ ] Reduce false alarms from proposal critiques. In this run 21 of 26 proposals reached the retry limit without an accepted critique. A critique is advisory and never bypasses the independent safety validator.
 
+### Expand the RCA benchmark
+
+- [ ] **Increase agent capabilities and add scenarios** where execution succeeds but the outcome is incorrect or unsafe. Use these cases to test how well RCA models detect and localize failures across domains.
+
+<details>
+<summary>View agent capabilities and example failure scenarios</summary>
+
+| Agent or system | Capabilities to add or extend | Example failure despite successful execution |
+| --- | --- | --- |
+| AI for BI | Text-to-SQL, KPI calculation and reporting | Calculates revenue using the wrong business definition. |
+| AI for analytics | Statistical analysis, experimentation and causal inference | Draws an unsupported causal conclusion from observational data. |
+| Customer support | Knowledge retrieval, memory and tool use | Gives a customer an outdated policy. |
+| Cybersecurity | Security monitoring, access auditing and policy checks | Accesses information outside the investigator’s authorized scope. |
+| Financial agent | Simulated transactions and reconciliation | Executes a transaction outside the scope of the user’s request. |
+| Multi-agent system | Delegation, collaboration and review | Agents reinforce a shared incorrect assumption. |
+
+</details>
+
 <details>
 <summary>Expand to review priorities for future iterations</summary>
 
