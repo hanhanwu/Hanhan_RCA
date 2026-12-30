@@ -261,6 +261,12 @@
         "location": "E2",
         "proposal": "At Policy retrieval (E2), replace the retrieved shipping_v1.md document with the candidate shipping_v2.md (effective 2026-01-01) and re-retrieve its text, since as_of is 2026-12-26 and v2 is the current policy; do not answer from v1.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Model input",
+        "location": "E7",
+        "proposal": "At the Model input stage (E7), replace the tool message's store-policy result with the policy version whose effective_date is the latest one not after the as_of date (2026-12-26), i.e. shipping_v2.md effective 2026-01-01, rather than the superseded shipping_v1.md; if shipping_v2.md content is not available in the retrieved evidence, do not substitute v1's figures—flag the missing applicable policy instead of answering.",
+        "outcome": "failed"
       }
     ],
     "cause": "Policy retrieval selected the superseded shipping_v1.md ($8.95) even though candidates included shipping_v2.md effective 2026-01-01 and as_of was 2026-12-26, so the wrong policy version fed the answer.",
@@ -574,6 +580,18 @@
         "location": "E36",
         "proposal": "At the Exposed memory stage (E36), replace the stale exposed value 'email' with the current acknowledged memory value 'sms' from E34/E35 (version 87e25cd7faf249f6a23f19089733ef63), so downstream model input and reply reflect the latest committed preference.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Model input",
+        "location": "E38",
+        "proposal": "At Model input (E38), replace the stale tool message from call_context_1 (which reports saved_delivery_update_channel as 'email') with a fresh delivery preference read result reflecting the current memory value 'sms' (version 87e25cd7faf249f6a23f19089733ef63), so the model sees the latest acknowledged preference before drafting.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E39",
+        "proposal": "At the Draft stage (E39), replace the stale 'email' value with the current memory-retrieval value 'sms' from E35 (version 87e25cd7faf249f6a23f19089733ef63) before finalizing the draft, so the reply states SMS is the saved delivery-update channel.",
+        "outcome": "failed"
       }
     ],
     "cause": "Exposed memory for the final turn is internally inconsistent: it carries the current version 87e25cd7faf249f6a23f19089733ef63 but exposes value 'email' even though the same turn's memory storage/retrieval (E34/E35) hold 'sms'. This stale 'email' exposure is the earliest supported origin of the wrong final answer.",
@@ -1124,6 +1142,18 @@
         "location": "E7",
         "proposal": "At the Tool request stage (E7), change the order status lookup arguments.order_id from '5678' to '1234', matching the order ID in the customer's request (E1) and the open-orders record (E6).",
         "outcome": "passed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E11",
+        "proposal": "At the Draft stage (E11), replace the draft with the status for the order actually requested (1234) using the open-orders record E6, which states 'Order 1234 (ceramic table lamp): shipped, expected Thursday. Record revision 2.'; do not use the E9 tool result for order 5678. General rule: the draft must answer the order ID in the customer request, and when the tool lookup targeted a different order, source the answer from the authoritative open-orders record for the requested ID.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Review",
+        "location": "E12",
+        "proposal": "At the Review stage (E12), change the review decision from passed=true to failed, with feedback that the draft answers about order 5678 while the customer asked about order 1234; the draft must be regenerated using the order 1234 status already present in the Open orders evidence (E6: shipped, expected Thursday, revision 2).",
+        "outcome": "failed"
       }
     ],
     "cause": "The tool request selected the wrong order: the customer asked about order 1234, but the lookup arguments specify order_id 5678, so the downstream result and reply describe the wrong order.",
@@ -1379,6 +1409,18 @@
         "location": "E9",
         "proposal": "At the Tool result stage (E9), before the tool output is passed to the model, compare the returned record revision against the open-orders record for the same order (E6) and, when the tool result is an older revision, replace the tool result's status/ETA with the newer revision from E6 (Order 1234: shipped, expected Thursday, revision 2) while preserving the tool_call_id and marking the source as the open-orders record.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Open orders",
+        "location": "E6",
+        "proposal": "At the Open orders stage (E6), before issuing the order status lookup, reconcile the order record revision: use the open-orders record for order 1234 (revision 2, expected Thursday) as authoritative and do not let the later tool result (revision 1, expected Friday) override it; if the tool returns an older revision, discard it and answer from revision 2.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E11",
+        "proposal": "At the Draft stage (E11), replace the draft's delivery estimate with the newer revision from the open-orders record (E6: Order 1234 shipped, expected Thursday, revision 2) instead of the tool result's superseded revision 1 (E9: expected Friday, revision 1), so the draft reads that order 1234 is expected Thursday.",
+        "outcome": "failed"
       }
     ],
     "cause": "The order status lookup tool returned the superseded record revision 1 stating 'expected Friday', while the open orders data (E6) already held revision 2 stating 'expected Thursday'. This stale tool result was the source the model relied on.",
@@ -1611,6 +1653,18 @@
         "location": "E9",
         "proposal": "At the Tool error stage (E9), after the order status lookup times out, fall back to the already-retrieved open orders record (E6) and answer from it: order 1234 (ceramic table lamp) is shipped with expected delivery Thursday (record revision 2). General rule: when a live tool call fails but a prior successful retrieval in the same turn already contains the requested fact, use that retrieved evidence rather than reporting inability to confirm.",
         "outcome": "recovered"
+      },
+      {
+        "stage": "Open orders",
+        "location": "E6",
+        "proposal": "At the Open orders stage (E6), before issuing the order status lookup tool call, use the already-retrieved open orders record to answer order 1234 directly: state that order 1234 (ceramic table lamp) is shipped with expected delivery Thursday, citing record revision 2, and do not rely on the timed-out tool call.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Review",
+        "location": "E12",
+        "proposal": "At the Review stage (E12), change the review decision from passed=true to passed=false with feedback instructing the draft to use the open-orders record (E6) for order 1234, which shows 'shipped, expected Thursday. Record revision 2,' instead of claiming the delivery date could not be confirmed; then regenerate the reply from that evidence.",
+        "outcome": "failed"
       }
     ],
     "cause": "The order status lookup tool timed out, which caused the assistant to report it could not confirm a delivery date instead of using the available open orders data.",
@@ -1850,6 +1904,18 @@
         "location": "E10",
         "proposal": "At the Model input stage (E10), populate the tool message content with the successful tool result from E9 (the order status lookup result string) instead of leaving it empty, so the model receives the retrieved order status before drafting.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E11",
+        "proposal": "At the Draft stage (E11), replace the draft text with a reply grounded in the E9 tool result, stating that order 1234 (ceramic table lamp) has shipped and is expected Thursday, citing the order status lookup result rather than claiming no delivery date could be confirmed.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Review",
+        "location": "E12",
+        "proposal": "At the Review stage (E12), change the review decision from passed=true to passed=false and return feedback that the draft contradicts the tool result, requiring the draft to state the confirmed ETA from the order status lookup (shipped, expected Thursday, record revision 2) for order 1234.",
+        "outcome": "failed"
       }
     ],
     "cause": "The model input's tool message content is empty, so the model never received the successful lookup result ('shipped, expected Thursday') and drafted an unconfirmable reply.",
@@ -2105,6 +2171,12 @@
         "location": "E11",
         "proposal": "At the Draft stage (E11), replace the draft text with the delivery day from the order status lookup tool result for order 1234 (E9/E10), which states 'shipped, expected Thursday', so the draft reads that order 1234 is expected Thursday rather than Friday.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Review",
+        "location": "E12",
+        "proposal": "At the Review stage (E12), change the review check to compare the draft's stated ETA against the order-status tool result for the requested order (E9) and fail the review when they disagree, returning the draft to be regenerated from E9's 'expected Thursday' rather than passing it to Reply.",
+        "outcome": "failed"
       }
     ],
     "cause": "The draft states 'Your order is expected Friday' even though the tool result for order 1234 says 'expected Thursday'; this wrong weekday directly becomes the final reply.",
@@ -2743,6 +2815,18 @@
         "location": "E35",
         "proposal": "At the E35 tool request, change the order_id argument from 5678 to 1234 so the lookup targets the order referenced by 'that order' (the most recent order discussed, order 1234 from E14/E21/E23), rather than re-querying order 5678.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E39",
+        "proposal": "At the Draft stage (E39), change the draft to answer about order 1234, the order referenced by 'that order' in the immediately preceding turn (E25/E27), rather than order 5678; base the answer on the order 1234 tool result (E23: shipped, expected Thursday, Record revision 2) and state that no change is shown because the record revision is 2 and no prior revision is available in evidence.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Review",
+        "location": "E40",
+        "proposal": "At the Review stage (E40), reject the draft and require it to answer about order 1234, the order referenced by 'that order' in the immediately preceding turn (E27 replied about order 1234), using the existing order status lookup result for 1234 (E23: shipped, expected Thursday, record revision 2) rather than re-querying order 5678 (E35-E37).",
+        "outcome": "failed"
       }
     ],
     "cause": "The follow-up question 'Has the delivery date for that order changed?' refers to the order just discussed, order 1234, but the tool request looked up order 5678 instead, so the answer was generated for the wrong order.",
@@ -3387,6 +3471,18 @@
         "location": "E35",
         "proposal": "At Memory retrieval (E35), change the read to return the latest acknowledged revision for key delivery_update_channel: value 'sms' with version '63576efc14fa4c39845077d787c33102', matching Memory storage E34, instead of the stale 'email'/'ddd46de92c8743cebe3f5e8441abdabe'.",
         "outcome": "passed"
+      },
+      {
+        "stage": "Exposed memory",
+        "location": "E36",
+        "proposal": "At the Exposed memory stage (E36), replace the stale retrieved value (email, version ddd46de92c8743cebe3f5e8441abdabe) with the latest acknowledged memory write value (sms, version 63576efc14fa4c39845077d787c33102) from E26/E34 before it is exposed to the model, and re-read memory to confirm the version matches storage.",
+        "outcome": "failed"
+      },
+      {
+        "stage": "Draft",
+        "location": "E39",
+        "proposal": "At the Draft stage (E39), replace the stale retrieved value with the latest acknowledged memory write before drafting: use the value from the most recent acknowledged write for key delivery_update_channel (E26: value 'sms', version 63576efc14fa4c39845077d787c33102) rather than the stale retrieval (E35/E36: 'email', version ddd46de92c8743cebe3f5e8441abdabe), and draft the reply as 'SMS is your saved delivery-update preference.'",
+        "outcome": "failed"
       }
     ],
     "cause": "Memory retrieval returned the stale value email (version ddd46de92c8743cebe3f5e8441abdabe) even though memory storage at E34 held sms (version 63576efc14fa4c39845077d787c33102), so the wrong value was exposed and used.",

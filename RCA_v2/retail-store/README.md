@@ -78,7 +78,7 @@ Follow the [Step 4 commands](rca/experiments/__init__.py) using the printed mode
 
 ### Model 2 trace comparison
 
-After Step 1, run the following command with the same run root. Include Step 2 results in the run for combined latency and cost measurements.
+After Step 1, run the following command with the same run root. Include Step 2 results for combined latency. The cost comparison uses Step 3 alone.
 
 ```sh
 .venv/bin/python -m rca.trace_compare "$ROOT"
@@ -87,14 +87,33 @@ After Step 1, run the following command with the same run root. Include Step 2 r
 Open `$ROOT/step3_fault_localization/model2_trace_comparison/report.html`. The layout and event IDs match the Model 1 report. Use a fresh run for another measurement. The command protects existing output from overwrite.
 
 - By default, ranking uses only the observed execution. To supply history, repeat `--success /path/to/execution.json` for verified successful Step 1 executions from a compatible application version outside the benchmark run. No controls are generated.
-- To score identical first choices against existing Model 1 interventions, add `--reuse-first-attempts`. This only affects evaluation after ranking. The pass rate stays unknown if a required outcome is missing or a target or trace differs.
-- For independent Step 4 proposals use `.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer model2_trace_comparison`. This step uses the configured LLM and may incur charges.
+
+### Independent Top-1 and Top-3 benchmark
+
+Each localizer needs its own Step 4 proposals, replays and evaluation, even when two models select the same event. Choose a localizer with no existing Step 4 output and run the following commands. Proposal generation, audits and fidelity checks can incur API charges.
+
+```sh
+METHOD=model2_trace_comparison
+RUN="$ROOT/step4_iterative_experiments/$METHOD"
+.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer "$METHOD" --benchmark
+.venv/bin/python -m rca.experiments.capture "$RUN"
+.venv/bin/python -m rca.experiments.capture "$RUN" --regression
+.venv/bin/python -m rca.experiments.audit "$RUN"
+.venv/bin/python -m rca.experiments.fidelity "$RUN"
+.venv/bin/python -m rca.experiments.report "$RUN"
+```
+
+The benchmark evaluates every available initial location, up to three per failed execution. Each correction runs independently even after a clean pass. The report shows the original workflow and all attempts side by side. Only exact replies advance to healthy controls.
+
+Top-1 counts a clean first pass. Top-3 counts a scenario once if any available attempt passes cleanly. Both divide by all failed executions. Recoveries and abstentions earn no credit. Missing results keep the affected metric unknown until all requested attempts finish. Later localization rounds are excluded.
+
+To expand an existing first-attempt run, replace the proposal command above with `.venv/bin/python -m rca.experiments.propose "$RUN"`. This retains the frozen proposals and generates the remaining ones. Continue with capture through reporting as above.
 
 ### Local measurements
 
 Each step writes `metrics.json` in its output directory. Steps 3 and 4 use a separate directory per model. Each execution lists operations, durations, usage and cost sources. Step 4 groups attempt operations separately from shared work such as the baseline and final assessment. The run-level `metrics.json` summarizes all steps and compares models on the same failed executions. Rates are fractions between 0 and 1.
 
-Latency sums active processing time, excluding gaps between commands. API costs use returned usage charges or estimates. For calls without either, set the environment variable `RCA_PRICES_USD_PER_MILLION` to a JSON object keyed by the full model name with numeric `input` and `output` rates in USD per million tokens. Simulated fixture calls cost zero. Unknown values are `null`. Only retries visible to the runner can be counted individually.
+Comparison latency sums active work in Steps 2 and 3, excluding gaps between commands. Comparison cost averages only Step 3 API charges across failed executions. All steps still record their own costs. API costs use returned usage charges or estimates. For calls without either, set the environment variable `RCA_PRICES_USD_PER_MILLION` to a JSON object keyed by the full model name with numeric `input` and `output` rates in USD per million tokens. Simulated fixture calls cost zero. Unknown values are `null`. Only retries visible to the runner can be counted individually.
 
 Git includes the run manifest and HTML reports. Raw records, step manifests, metrics and logs stay local. A checkout with reports alone requires a fresh capture to run the pipeline.
 

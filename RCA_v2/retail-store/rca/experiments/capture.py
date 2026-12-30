@@ -65,6 +65,8 @@ def capture(job):
 def replay(job):
     """Retry only a missing effect. Never expose scores or baseline answers to the compiler."""
     folder, number, correction, target = job
+    if (folder / "result.json").exists():
+        return
     capture(job)
     if not folder.name.startswith("attempt_"):
         return
@@ -101,6 +103,8 @@ def jobs(out, regression=False, iteration=1):
         root = out / f.stem
         data = iteration_source(root, read(f), iteration)
         if data is None:
+            continue
+        if meta.get("scope") == "benchmark" and (not data["failed"] or not data["suspects"]):
             continue
         if not regression and iteration == 1:
             yield out / f.stem / "original", n, None, 0

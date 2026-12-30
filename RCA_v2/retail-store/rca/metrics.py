@@ -84,41 +84,39 @@ def compare(root, method):
               if (data := runs.read(src / f"{k}.json"))["failed"]}
     if not failed:
         return None
-    rows = []
-    for folder in (root / runs.DETECTION, src):
+
+    def measurements(folder):
         path = folder / "metrics.json"
         data = runs.read(path)["executions"] if path.exists() else {}
-        rows.extend(data.get(k, {}) for k in failed)
+        return [data.get(k, {}) for k in failed]
+
+    localization = measurements(src)
+    latency = total(measurements(root / runs.DETECTION) + localization, "latency_seconds")
+    cost = total(localization, "cost_usd")
     n = len(failed)
-    result = dict(failed_executions=n, top1_pass_rate=None)
-    for field in ("latency_seconds", "cost_usd"):
-        value = total(rows, field)
-        result["avg_" + field] = value / n if value is not None else None
+    result = dict(failed_executions=n, top1_pass_rate=None, top3_pass_rate=None,
+                  avg_latency_seconds=latency / n if latency is not None else None,
+                  avg_cost_usd=cost / n if cost is not None else None)
     trials = root / runs.EXPERIMENTS / method
-    hits = 0
-    reused = []
+    # Only initial ranks count. Missing results are pending, unlike an abstention.
+    outcomes = []
     for name, suspects in failed.items():
-        if not suspects:
+        row = []
+        for rank, suspect in enumerate(suspects[:3], 1):
+            attempt = trials / name / f"attempt_{rank}"
+            if not (attempt / "result.json").exists():
+                row.append(None)
+                continue
+            if runs.read(attempt / "proposal.json")["location"] != suspect["location"]:
+                raise ValueError(f"Attempt {rank} changed location for {name}")
+            row.append(runs.read(attempt / "result.json")["outcome"] == "passed")
+        outcomes.append(row)
+    for limit in (1, 3):
+        if any(None in row[:limit] for row in outcomes):
             continue
-        attempt = trials / name / "attempt_1"
-        if not (attempt / "result.json").exists():
-            if not manifest.get("reuse_first_attempts") or trials.exists():
-                return result
-            attempt = root / runs.EXPERIMENTS / runs.LLM / name / "attempt_1"
-            baseline = root / runs.LOCALIZATION / runs.LLM / f"{name}.json"
-            if not baseline.exists() or not (attempt / "result.json").exists():
-                return result
-            other, current = runs.read(baseline), runs.read(src / f"{name}.json")
-            if (any(other[k] != current[k] for k in ("events", "requests", "actual", "expected"))
-                    or not other["suspects"] or other["suspects"][0]["location"] != suspects[0]["location"]):
-                return result
-            reused.append(name)
-        if runs.read(attempt / "proposal.json")["location"] != suspects[0]["location"]:
-            raise ValueError(f"First attempt changed location for {name}")
-        hits += runs.read(attempt / "result.json")["outcome"] == "passed"
-    if reused:
-        result.update(reused_from=runs.LLM, reused_attempts=reused)
-    result.update(top1_passes=hits, top1_pass_rate=hits / n)
+        hits = sum(any(row[:limit]) for row in outcomes)
+        result[f"top{limit}_passes"] = hits
+        result[f"top{limit}_pass_rate"] = hits / n
     return result
 
 

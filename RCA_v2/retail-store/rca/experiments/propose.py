@@ -56,6 +56,10 @@ def generate(out, iteration=1):
     meta = json.loads((out / "manifest.json").read_text())
     if meta.get("protocol") != PROTOCOL:
         raise ValueError("Start a new run to preserve legacy evidence")
+    if meta.get("scope") == "first_attempt_only":
+        meta.update(scope="benchmark", complete=False)
+    if meta.get("scope") == "benchmark" and iteration != 1:
+        raise ValueError("Benchmark runs only evaluate the initial rankings")
     src = runs.rankings(out)
     jobs = []
     files = []
@@ -65,6 +69,8 @@ def generate(out, iteration=1):
         if case is None:
             continue
         prior = history(root, json.loads(f.read_text()), iteration-1)[0] if iteration > 1 else None
+        if meta.get("scope") == "benchmark" and not case["failed"]:
+            continue
         for suspect in case["suspects"]:
             folder = directory(root, iteration) / f'attempt_{suspect["rank"]}'
             folder.mkdir(parents=True, exist_ok=True)
@@ -91,11 +97,14 @@ if __name__ == "__main__":
     parser.add_argument("out", nargs="?", type=Path)
     parser.add_argument("--root", type=Path)
     parser.add_argument("--localizer", default=runs.LLM)
+    parser.add_argument("--benchmark", action="store_true", help="Evaluate all initial ranks on failed executions")
     parser.add_argument("--iteration", type=int, default=1)
     args = parser.parse_args()
     if args.iteration < 1 or (args.iteration > 1 and not args.out):
         parser.error("Later iterations require the existing run directory")
     if args.out:
+        if args.benchmark or args.root:
+            parser.error("Resume with the existing directory only. The manifest sets the scope.")
         out = args.out
     else:
         if not args.localizer.isidentifier():
@@ -107,6 +116,7 @@ if __name__ == "__main__":
         out = src.parents[1] / runs.EXPERIMENTS / src.name
         out.mkdir(parents=True)
         run.save(out / "manifest.json", dict(source_run=src.parents[1].name, localizer=src.name, model=judge.settings()[0],
+                                              scope="benchmark" if args.benchmark else "all",
                                               iteration=1, protocol=PROTOCOL, complete=False))
     print(out, flush=True)
     generate(out, args.iteration)

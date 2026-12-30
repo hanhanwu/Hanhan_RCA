@@ -114,19 +114,22 @@ def test_benchmark_labels_do_not_change_rankings(tmp_path, monkeypatch):
     assert outputs[0]["suspects"] == outputs[1]["suspects"]
 
 
-def test_first_attempt_reuse_requires_same_trace_and_target(tmp_path):
+def test_first_attempt_requires_independent_results(tmp_path):
     root = runs.create(tmp_path)
     case = dict(lookup(), failed=True, expected="Tuesday", suspects=[dict(location="E5")])
     for method in (METHOD, runs.LLM):
         folder = root / runs.LOCALIZATION / method
         folder.mkdir(parents=True)
-        runs.write(folder / "manifest.json", dict(complete=True, executions=["x"], reuse_first_attempts=True))
+        runs.write(folder / "manifest.json", dict(complete=True, executions=["x"]))
         runs.write(folder / "x.json", case)
     attempt = root / runs.EXPERIMENTS / runs.LLM / "x" / "attempt_1"
     attempt.mkdir(parents=True)
     runs.write(attempt / "proposal.json", dict(location="E5"))
     runs.write(attempt / "result.json", dict(outcome="passed"))
-    assert metrics.compare(root, METHOD)["top1_pass_rate"] == 1
-    for change in (dict(events={}), dict(suspects=[dict(location="E2")])):
-        runs.write(folder / "x.json", dict(case, **change))
-        assert metrics.compare(root, METHOD)["top1_pass_rate"] is None
+    assert metrics.compare(root, METHOD)["top1_pass_rate"] is None
+    own = root / runs.EXPERIMENTS / METHOD / "x" / "attempt_1"
+    own.mkdir(parents=True)
+    runs.write(own / "proposal.json", dict(location="E5"))
+    runs.write(own / "result.json", dict(outcome="recovered"))
+    assert metrics.compare(root, METHOD)["top1_pass_rate"] == 0
+    assert metrics.compare(root, runs.LLM)["top1_pass_rate"] == 1

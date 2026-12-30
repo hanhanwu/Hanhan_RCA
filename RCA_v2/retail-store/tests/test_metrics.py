@@ -100,7 +100,7 @@ def test_run_comparison(tmp_path, monkeypatch):
             metrics.completion(model="m", price=50)
     result = runs.read(root / "metrics.json")["comparison"][runs.LLM]
     assert result == dict(failed_executions=3, top1_passes=1, top1_pass_rate=1/3,
-                          avg_cost_usd=3, avg_latency_seconds=3)
+                          top3_passes=1, top3_pass_rate=1/3, avg_cost_usd=2, avg_latency_seconds=3)
     assert "private" not in (root / "metrics.json").read_text()
     with pytest.raises(ValueError):
         localize.main()
@@ -137,3 +137,34 @@ def test_resume_capture_keeps_verified_scenarios(tmp_path, monkeypatch):
     assert [op["status"] for op in rows["execution_02"]["operations"]] == ["interrupted", "complete"]
     with pytest.raises(ValueError):
         capture.capture(step, resume=True)
+
+
+def test_initial_ranks_count_once_and_pending_results_stay_unknown(tmp_path):
+    root = runs.create(tmp_path)
+    src = root / runs.LOCALIZATION / runs.LLM
+    src.mkdir(parents=True)
+    outcomes = {"a": ["passed", "failed", "passed"], "b": ["failed", "passed"],
+                "c": ["recovered", "failed", "passed"], "d": ["failed"], "e": []}
+    runs.write(src / "manifest.json", dict(complete=True, executions=list(outcomes)))
+    trials = root / runs.EXPERIMENTS / runs.LLM
+    for name, row in outcomes.items():
+        suspects = [dict(location=f"E{i}", rank=i) for i in range(1, len(row)+1)]
+        runs.write(src / f"{name}.json", dict(failed=True, suspects=suspects))
+        for suspect, outcome in zip(suspects, row):
+            folder = trials / name / f"attempt_{suspect['rank']}"
+            folder.mkdir(parents=True)
+            runs.write(folder / "proposal.json", suspect)
+            if (name, suspect["rank"]) != ("c", 3):
+                runs.write(folder / "result.json", dict(outcome=outcome))
+    later = trials / "d" / "iteration_02" / "attempt_1"
+    later.mkdir(parents=True)
+    runs.write(later / "result.json", dict(outcome="passed"))
+    partial = metrics.compare(root, runs.LLM)
+    assert partial["top1_pass_rate"] == 1/5 and partial["top3_pass_rate"] is None
+    last = trials / "c" / "attempt_3"
+    runs.write(last / "result.json", dict(outcome="passed"))
+    final = metrics.compare(root, runs.LLM)
+    assert final["top1_pass_rate"] == 1/5 and final["top3_pass_rate"] == 3/5
+    runs.write(last / "proposal.json", dict(location="E1"))
+    with pytest.raises(ValueError, match="Attempt 3 changed location"):
+        metrics.compare(root, runs.LLM)

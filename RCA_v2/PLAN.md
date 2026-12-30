@@ -13,7 +13,7 @@
 - <details>
   <summary><strong>② Causal verification</strong> — Technical differentiator.</summary>
 
-  ✅ **What I’ve done** — Tested 26 proposed corrections against the failing scenarios and a healthy control. All nine failing scenarios reached the expected outcome, including one through a fallback.
+  ✅ **What I’ve done** — Evaluated 48 ranked corrections across two models. Model 1 passed eight of nine scenarios cleanly and Model 2 passed seven. Both recovered from the timeout.
 
   🎯 **What I can do next** — Change one suspected cause at a time, then reverse the change to see whether the failure returns. Use that evidence to distinguish a root cause fix from a workaround.
 
@@ -82,7 +82,7 @@ The local Parlant retail fixture covers 11 scenarios. DeepInfra supports detecti
 
 Each experiment uses one UTC run ID under `output/<run_id>/`. Steps 1 and 2 share a capture and detection results across models. Steps 3 and 4 put each model’s rankings and correction attempts in matching subfolders, such as `model1_llm/` and `model2_trace_comparison/`.
 
-Each step records latency, token usage and API cost per execution in a local `metrics.json`. Step 4 also groups work by attempt. The run’s `metrics.json` combines these records using the three Step 3 comparison metrics. Missing values remain unknown. Git tracks the [run manifest](output/2026-12-30T05-49-09.388520Z/manifest.json) and HTML reports. See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for reuse and resumption.
+Each step records latency, token usage and API cost per execution in a local `metrics.json`. Step 4 also groups work by attempt. The run’s `metrics.json` combines these records using the four comparison metrics. Missing values remain unknown. Git tracks the [run manifest](output/2026-12-30T05-49-09.388520Z/manifest.json) and HTML reports. See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for reuse and resumption.
 
 </details>
 
@@ -172,36 +172,42 @@ Compare all four models on the same failed executions using the same Step 2 dete
 | Metric | Definition | Goal |
 |---|---|---|
 | Efficiency | Average elapsed seconds per execution from the start of Step 2 detection until Step 3 returns up to three ranked fault locations or abstains. Include preprocessing, inference, ranking and retries. | Lower |
-| Effectiveness | Top-1 attempt pass rate = 100 × first-ranked locations that fully pass Step 4 on the first attempt ÷ all failed executions. | Higher |
-| Financial cost | Total direct API charges in USD for Steps 2 and 3, including the detection judge and all retries, divided by the number of failed executions. | Lower |
+| Top-1 pass rate | Percentage of failed executions where the first-ranked location passes Step 4 cleanly. | Higher |
+| Top-3 pass rate | Percentage of failed executions where at least one of the first three ranked locations passes Step 4 cleanly. Count each execution once. | Higher |
+| Financial cost | Step 3 localization API charges in USD, including retries, divided by the number of failed executions. | Lower |
 
-**What counts as a pass?** Only a Step 4 `passed` outcome counts. A correction can succeed at any location, even if the original fault is unknown or occurred elsewhere. Recoveries, failures and abstentions stay in the denominator. Later attempts cannot change the score.
+**What counts as a pass?** Only a Step 4 `passed` outcome counts. A correction can succeed at any location, even if the original fault is unknown or occurred elsewhere. Both rates include every failed execution in the denominator. Recoveries, failed corrections and abstentions earn no credit. Test each available location independently, even after a pass. When fewer than three are ranked, test only those available. Attempts 2 and 3 can improve Top-3 alone. Later localization rounds affect neither metric.
 
-**What counts toward latency and cost?** Exclude offline training and Step 4. For each LLM call, multiply actual input and output token counts by their respective provider rates per million tokens, add the two amounts and divide by 1,000,000. Local computation incurs no API charge. If usage or pricing is missing, mark the affected cost and the model average as unknown.
+**What counts toward latency and cost?** Latency includes detection and localization. Cost covers localization alone. Both exclude offline training and Step 4. For each LLM call, multiply actual input and output token counts by their respective provider rates per million tokens, add the two amounts and divide by 1,000,000. Local computation incurs no API charge. If usage or pricing is missing, mark the affected cost and the model average as unknown.
 
 </details>
 
 <details>
 <summary>Performance comparison · Models 1–4</summary>
 
-| Model | Avg. latency (s/execution) ↓ | Top-1 attempt pass rate ↑ | Avg. API cost (USD/execution) ↓ |
-|---|---:|---:|---:|
-| 1 — LLM analysis | 3.52 | **88.89% (8/9)** | $0.000453 |
-| 2 — Trace comparison | 1.87 | **88.89% (8/9)** | $0.000249 |
-| 3 — Ochiai | Pending | Pending | Pending |
-| 4 — LambdaMART | Pending | Pending | Pending |
+| Model | Avg. latency (s/execution) ↓ | Top-1 pass rate ↑ | Top-3 pass rate ↑ | Avg. Step 3 API cost (USD/execution) ↓ |
+|---|---:|---:|---:|---:|
+| 1 — LLM analysis | 3.52 | **88.89% (8/9)** | **88.89% (8/9)** | $0.000204 |
+| 2 — Trace comparison | 1.87 | **77.78% (7/9)** | **77.78% (7/9)** | $0.000000 |
+| 3 — Ochiai | Pending | Pending | Pending | Pending |
+| 4 — LambdaMART | Pending | Pending | Pending | Pending |
 
-The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. Latency and estimated API cost average the combined [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html) and [Step 3 localization](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) work across the nine failed executions. Costs use the estimates returned with each API response.
+The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. Both models share [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html). Only Step 3 API costs are compared. Model 1 uses provider estimates and Model 2 runs locally. The averages cover the same nine failed executions.
 
-Model 2 reused the same detection results. Its Step 3 API cost was zero. All nine first choices matched Model 1 on identical traces, so the score uses the same frozen Step 4 interventions. This measures the effect of selecting a location and does not estimate how often a newly generated correction would pass.
-
-For Model 1, eight first choices matched the original events and locations, so their [verified Step 4 passes](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) carry over. Only Scenario 06 changed its first choice, from E11 to the timeout at E9. The new first attempt returned the correct reply and passed the healthy control, but the timeout remained. Step 4 classified it as `recovered`, which earns no credit for a full pass.
+Both models ranked the same location first in each of the nine cases. The correction generator produced different interventions for those locations. In Scenario 08, Model 1’s first correction passed. Both Model 2 corrections included the correct delivery day with extra details, which failed the exact-reply check. The one-case difference in pass rates does not establish a ranking advantage.
 
 </details>
 
 ### Step 4 — Test corrections and summarize results ✅
 
-[Open the first-attempt report](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) · **Eight first attempts passed cleanly and one recovered.** The latest run evaluated only the first-ranked location for each failure.
+| Step 4 report | Attempts | Passed | Recovered | Failed |
+|---|---:|---:|---:|---:|
+| [Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) | 25 | 8 | 1 | 16 |
+| [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model2_trace_comparison/report.html) | 23 | 7 | 1 | 15 |
+
+Each report shows the original workflow beside all available attempts. The benchmark retained the 18 first attempts and ran 30 additional corrections. Each model used its own proposals and results. Model 1 retained eight first attempts from its earlier run with identical events and targets. Its Scenario 06 first attempt was rerun when its target changed.
+
+**Why Top-3 equals Top-1.** None of the 30 additional corrections passed cleanly. Nine returned the exact expected reply and passed the healthy control, but the earlier workflow error remained. In Scenarios 03 and 11, correcting the draft or review left inconsistent memory upstream. In Scenario 02, Model 2 corrected the model input while the outdated policy was still selected. Both models recovered from the timeout in Scenario 06 on their first attempt, which earns no credit for either rate.
 
 #### Historical three-attempt experiment
 

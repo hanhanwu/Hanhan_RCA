@@ -208,7 +208,7 @@ def rank(trace, history=()):
     return [dict(rank=i, **item) for i, item in enumerate(ranked[:3], 1)]
 
 
-def benchmark(root, successes=(), reuse_first_attempts=False):
+def benchmark(root, successes=()):
     source = root / runs.CAPTURE
     records = run.load(source)
     history = []
@@ -221,7 +221,7 @@ def benchmark(root, successes=(), reuse_first_attempts=False):
     label = "Model 2 · Trace comparison · " + (
         f"{len(history)} historical traces available" if history else "Current execution only")
     meta = dict(model=METHOD, label=label, source_run=root.name, executions=list(records),
-                reuse_first_attempts=reuse_first_attempts, complete=False)
+                complete=False)
     runs.write(out / "manifest.json", meta)
     cases = {}
     for name, turns in records.items():
@@ -255,7 +255,5 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--success", action="append", type=Path, default=[],
                         help="Independent verified successful execution JSON from a compatible version. Repeatable.")
-    parser.add_argument("--reuse-first-attempts", action="store_true",
-                        help="Score matching first choices with frozen Model 1 outcomes after ranking.")
     args = parser.parse_args()
-    print(benchmark(args.root.resolve(), args.success, args.reuse_first_attempts))
+    print(benchmark(args.root.resolve(), args.success))
