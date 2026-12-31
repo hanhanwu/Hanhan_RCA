@@ -90,10 +90,10 @@ Open `$ROOT/step3_fault_localization/model2_trace_comparison/report.html`. The l
 
 ### Independent Top-1 and Top-3 benchmark
 
-Each localizer needs its own Step 4 proposals, replays and evaluation, even when two models select the same event. Choose a localizer with no existing Step 4 output and run the following commands. Proposal generation, audits and fidelity checks can incur API charges.
+Each localizer needs its own Step 4 proposals, replays and evaluation, even when two models select the same event. Set `ROOT` to the shared run directory and choose a completed localizer with no existing Step 4 output. Set `METHOD` to `model1_llm`, `model2_trace_comparison`, `model3_statistical` or `model4_lambdamart`. Proposal generation, audits and fidelity checks can incur API charges.
 
 ```sh
-METHOD=model2_trace_comparison
+METHOD=model4_lambdamart
 RUN="$ROOT/step4_iterative_experiments/$METHOD"
 .venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer "$METHOD" --benchmark
 .venv/bin/python -m rca.experiments.capture "$RUN"
@@ -212,3 +212,10 @@ rankings, `statistics.json` for family validation and feature gain, and
 `model.txt` for the serialized LightGBM booster. The reference labels are
 fixture interventions. Each validation hit means at least one labeled event
 appears in the specified ranks. Step 4 separately tests actual corrections.
+
+
+After localization, run the [independent benchmark](#independent-top-1-and-top-3-benchmark)
+with `METHOD=model4_lambdamart`. The Step 4 report is in
+`$ROOT/step4_iterative_experiments/model4_lambdamart/report.html`.
+Compare the four models in the [benchmark summary](../PLAN.md)
+or inspect the `comparison` object in the run’s local `metrics.json`.
