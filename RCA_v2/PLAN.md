@@ -97,7 +97,7 @@ Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520
 | `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Evaluator-only answer keys and fixture checks |
 | `step2_failure_detection/{deterministic,lm_judge}/` | Per-execution detector results |
 | `step3_fault_localization/shared_anomalies/anomalies.jsonl` | Unranked evidence including rejected contradictions and empty executions |
-| `step3_fault_localization/{model1_llm,model2_trace_comparison,model3_statistical}/` | Ranked suspects, evidence and timing files |
+| `step3_fault_localization/{model1_llm,model2_trace_comparison,model3_statistical,model4_lambdamart}/` | Ranked suspects, evidence and timing files |
 | `step4_iterative_experiments/<model>/` | Per-execution proposals, replays and outcomes |
 
 From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild the anomaly file from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 JSONL records. Execution 09 retains a rejected draft and execution 11 records two features at E35.
@@ -149,7 +149,7 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 ### Step 3 — Localize suspected faults
 
-[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html) · [Model 3 · Ochiai](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html)
+[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html) · [Model 3 · Ochiai](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html) · [Model 4 · LambdaMART](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html)
 
 Models 1 and 2 ranked the same first location on all nine failures, including Scenario 10. Model 1 suggested 25 locations and Model 2 suggested 23. Select Scenario 06 in both reports to see the difference. Model 2 identified only the recorded timeout at E9.
 
@@ -196,7 +196,7 @@ For final-reply localization both recovery groups count as successes. Keep the d
 </details>
 
 <details>
-<summary>Four localization methods · Models 1–3 complete, Model 4 planned</summary>
+<summary>Four localization methods · All four Step 3 rankers implemented</summary>
 
 #### Model 1 — LLM analysis ✅ Complete
 
@@ -224,7 +224,18 @@ Model 3 found the same 23 locations as Model 2 on failures. It put review first 
 
 #### Model 4 — Learning-to-rank
 
-Train **LambdaMART with LightGBM** once enough independently labeled executions exist. Group candidate rows by execution. Use features such as the first meaningful divergence, input/output contradictions and out-of-fold Ochiai scores. Use historical fault origins as training labels only. Hold out entire scenario families and keep related variants together to prevent leakage.
+The [LightGBM ranker](retail-store/rca/lambdamart.py) combines observations at each event and learns from comparisons within each execution. The 300 reference executions produced 180 groups with both positive and negative candidates, containing 525 events and 195 labeled origins. The other 75 healthy cases and 45 single-candidate cases supplied no ranking pairs. Features include event order among candidates, draft contradictions, propagated errors, evidence strength, downstream impact and Ochiai. Ties follow event order. The raw score has meaning only relative to other candidates in the execution.
+
+Each validation fold holds out a whole family. Within the training partition each execution gets Ochiai scores computed without its family. Held-out candidates use statistics fitted on the training partition. The final benchmark uses all reference families for training and the frozen reference counts for inference.
+
+| Held-out origin check | LambdaMART | Earliest anomaly |
+| --- | ---: | ---: |
+| First candidate is a labeled origin | 210/225 | 225/225 |
+| First candidate is a labeled origin, multiple candidates only | 165/180 | 180/180 |
+
+All 15 misses came from the order argument family. All 225 labeled cases included an origin in the top three. The earliest anomaly is always a labeled origin in v1, so this dataset provides no evidence that learning improves on that rule. Future cases should include benign anomalies preceding a later fault. These figures measure agreement with fixture labels. Step 4 correction rates remain pending.
+
+The [Model 4 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html) matches Model 2’s ordering on all nine failed executions. Scenario 09 retains a rejected draft. Inspect the local `model.txt` and `statistics.json` beside the report for the trained trees, feature gain, per-family results and reference scores.
 
 </details>
 

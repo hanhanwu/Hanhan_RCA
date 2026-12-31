@@ -9,6 +9,10 @@ opentelemetry-instrumentation==0.66b3
 python-dotenv>=1.0.1
 networkx>=3.4,<4
 
+# Model 4
+lightgbm==4.6.0
+numpy>=1.26,<3
+
 # Tests
 pytest>=8.0.0
 pytest-asyncio>=0.24.0

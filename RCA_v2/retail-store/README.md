@@ -196,3 +196,19 @@ python -m rca.experiments.report "$out"
 To resume interrupted proposal generation, use `python -m rca.experiments.propose "$out"`.
 The benchmark tests all initial ranks independently and skips matched final replies.
 Only clean passes earn Top-1 or Top-3 credit. The Step 4 report is `$out/report.html`.
+
+### Model 4 · LambdaMART localization
+
+Install the updated requirements in the project environment. On macOS, the
+LightGBM wheel also needs OpenMP (`brew install libomp`). Choose a completed
+capture with Step 2 results and no existing Model 4 output.
+
+```sh
+python -m rca.lambdamart "../output/<run-id>" --reference ../reference_data/v1
+```
+
+In `step3_fault_localization/model4_lambdamart/`, open `report.html` for the
+rankings, `statistics.json` for family validation and feature gain, and
+`model.txt` for the serialized LightGBM booster. The reference labels are
+fixture interventions. Each validation hit means at least one labeled event
+appears in the specified ranks. Step 4 separately tests actual corrections.

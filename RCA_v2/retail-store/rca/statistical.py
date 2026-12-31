@@ -49,7 +49,7 @@ def rank(rows, statistics):
     return [dict(rank=i, **item) for i, item in enumerate(ordered[:3], 1)]
 
 
-def benchmark(root, reference):
+def populations(root, reference):
     records = run.load(root / runs.CAPTURE)
     meta = runs.read(reference / "manifest.json")
     if (not meta["complete"] or meta["extractor_version"] != anomalies.VERSION
@@ -73,6 +73,11 @@ def benchmark(root, reference):
     outcomes = {k: v["outcome"] for k, v in runs.read(reference / "outcomes.json").items()}
     if names != outcomes.keys() or len(names) != meta["executions"] or records.keys() & names:
         raise ValueError("Missing or overlapping reference executions")
+    return records, outcomes
+
+
+def benchmark(root, reference):
+    records, outcomes = populations(root, reference)
     stats = fit(jsonl.read(reference / "anomalies.jsonl"), outcomes)
     stats.update(reference=reference.name, extractor_version=anomalies.VERSION)
     label = f"Model 3 · Ochiai · {len(outcomes)} reference executions · {stats['F']} failures"

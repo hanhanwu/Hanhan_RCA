@@ -91,6 +91,12 @@ def card(key, data, opened):
         if suspect:
             marker = f'<span class="pin">#{rank}</span>'
             reason = escape(suspect["reason"])
+            if "lambdamart" in suspect:
+                features = suspect["lambdamart"]
+                reason += (f'<br><small>LambdaMART {suspect["score"]:.4f} · '
+                           f'Ochiai {features["ochiai"]:.4f} · '
+                           f'{"First anomaly" if features["first"] else "Later anomaly"}'
+                           f'{" · Score tie, ordered by event" if suspect["tied"] else ""}</small>')
             if "ochiai" in suspect:
                 stat = suspect["ochiai"]
                 reason += (f'<br><small>Ochiai {suspect["score"]:.4f} · {escape(stat["feature"])}'
