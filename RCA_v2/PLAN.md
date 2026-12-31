@@ -96,11 +96,11 @@ Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520
 | `step1_execution_traces/executions/` and `traces/` | Structured turns and raw spans, joined by execution ID |
 | `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Evaluator-only answer keys and fixture checks |
 | `step2_failure_detection/{deterministic,lm_judge}/` | Per-execution detector results |
-| `step3_fault_localization/shared_anomalies/` | Unranked evidence including rejected contradictions and empty executions |
+| `step3_fault_localization/shared_anomalies/anomalies.jsonl` | Unranked evidence including rejected contradictions and empty executions |
 | `step3_fault_localization/{model1_llm,model2_trace_comparison}/` | Ranked suspects, evidence and timing files |
 | `step4_iterative_experiments/<model>/` | Per-execution proposals, replays and outcomes |
 
-From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild missing anomaly files from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 files. Execution 09 retains a rejected draft and execution 11 records two features at E35.
+From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild the anomaly file from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 JSONL records. Execution 09 retains a rejected draft and execution 11 records two features at E35.
 
 </details>
 
@@ -161,13 +161,15 @@ Open `RCA_v2/reference_data/v1/` on the capture machine. Git stores the [case de
 | File or directory inside v1 | How to use it |
 | --- | --- |
 | `manifest.json` | Check completion, extractor version, counts and batch settings |
-| `executions/ref_01_16.json` | Inspect a conflicting order revision followed by a missing tool payload |
-| `traces/ref_01_16_1.json` | Inspect the raw spans for its first turn. Each turn has a separate file |
-| `anomalies/ref_01_16.json` | See every detected feature before ranking. Join event IDs to the execution via `localize.observations` |
+| `executions.jsonl` | Find `ref_01_16` to inspect a conflicting order revision followed by a missing tool payload |
+| `traces.jsonl` | Each line stores one turn with its spans. Match the execution’s `raw_trace` key (for example `traces/ref_01_16_1.json`) to the same field here |
+| `anomalies.jsonl` | Find `ref_01_16` to see every detected feature before ranking. Join event IDs to the execution via `localize.observations` |
 | `coverage.json` | Count executions with each feature by outcome. Omitted counts are zero |
 | `outcomes.json` | Use historical outcome classes for Ochiai. Keep expected replies outside feature extraction |
 | `fault_origins.json` | Fixture-derived event IDs checked against the recorded intervention. Reserve for supervised labels |
 | `groups.json` | Keep related fault variants together in validation folds, including both causes of the combined case |
+
+Each execution has one row in each of `executions.jsonl` and `anomalies.jsonl`. Join on `execution_id`. The generator keeps individual JSON checkpoints during capture and removes them after verifying all three JSONL files against their sources.
 
 From `RCA_v2/retail-store`, use `python -m rca.reference --version v1` to create or resume the dataset. A completed version is frozen. Choose another version for a new capture. Use `--workers 1` to limit concurrent local engines. The fixture uses deterministic model responses. A fresh capture generates new timestamps, session IDs and trace IDs. Preserve the entire local folder for exact replay of the recorded data.
 

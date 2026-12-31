@@ -36,3 +36,37 @@ def test_mismatched_reference_rejected(tmp_path):
     with pytest.raises(ValueError, match="mismatch"):
         reference.finalize(tmp_path)
     assert not (tmp_path / "manifest.json").exists()
+
+
+def test_pack_and_verify_checkpoints(tmp_path):
+    from rca import jsonl
+
+    for folder in ("executions", "anomalies", "traces"):
+        (tmp_path / folder).mkdir()
+    name = "ref_00_00"
+    turn = dict(raw_trace=f"traces/{name}_1.json", turn_id=1, trace_id="abc")
+    execution = dict(execution_id=name, turns=[turn])
+    runs.write(tmp_path / f"executions/{name}.json", execution)
+    runs.write(tmp_path / f"anomalies/{name}.json", dict(execution_id=name, anomalies=[]))
+    runs.write(tmp_path / turn["raw_trace"], ["first\nsecond", "☀"])
+    with pytest.raises(ValueError, match="count"):
+        reference.consolidate(tmp_path, [name], 2)
+    files = reference.consolidate(tmp_path, [name], 1)
+    assert list(jsonl.read(tmp_path / "executions.jsonl")) == [execution]
+    assert list(jsonl.read(tmp_path / "traces.jsonl")) == [
+        dict(**turn, execution_id=name, spans=runs.read(tmp_path / turn["raw_trace"]))]
+    assert all(path.exists() for path in files)
+    reference.cleanup(files)
+    assert len(list(tmp_path.iterdir())) == 3
+
+
+def test_failed_verification_preserves_destination(tmp_path):
+    from rca import jsonl
+
+    path = tmp_path / "data.jsonl"
+    path.write_text("{}\n")
+    source = iter([[{"id": 1}], [{"id": 2}]])
+    with pytest.raises(ValueError, match="verification"):
+        jsonl.write(path, lambda: next(source))
+    assert path.read_text() == "{}\n"
+    assert list(tmp_path.iterdir()) == [path]

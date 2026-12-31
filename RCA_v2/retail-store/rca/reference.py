@@ -11,7 +11,7 @@ import httpx
 
 from tests.reference_scenarios import cases, settings
 from tests.step4_rca import capture_server, send_turn, turn_spans
-from . import anomalies, localize, runs
+from . import anomalies, jsonl, localize, runs
 from .collector import collect
 from .evidence import check_evidence
 
@@ -111,6 +111,47 @@ def origins(case, trace, batch):
     return locations
 
 
+def consolidate(root, names, turn_count):
+    """Pack checkpoints without changing execution contents or trace lookup keys."""
+    files = []
+    traces = []
+    for name in names:
+        record = runs.read(root / "executions" / f"{name}.json")
+        for k, turn in enumerate(record["turns"], 1):
+            key = f"traces/{name}_{k}.json"
+            if turn["raw_trace"] != key or turn["turn_id"] != k:
+                raise ValueError(f"Unexpected trace key in {name}")
+            traces.append(dict(execution_id=name, turn_id=k, trace_id=turn["trace_id"], raw_trace=key))
+    if len(traces) != turn_count:
+        raise ValueError("Trace count mismatch")
+
+    def trace_rows():
+        for info in traces:
+            yield dict(**info, spans=runs.read(root / info["raw_trace"]))
+
+    def records(folder):
+        for name in names:
+            record = runs.read(root / folder / f"{name}.json")
+            if record["execution_id"] != name:
+                raise ValueError(f"Mismatched {folder} row for {name}")
+            yield record
+
+    for folder in ("executions", "anomalies"):
+        jsonl.write(root / f"{folder}.jsonl", lambda: records(folder))
+        files.extend(root / folder / f"{name}.json" for name in names)
+    jsonl.write(root / "traces.jsonl", trace_rows)
+    files.extend(root / info["raw_trace"] for info in traces)
+    return files
+
+
+def cleanup(files):
+    for path in files:
+        path.unlink()
+    for folder in {path.parent for path in files}:
+        if not any(folder.iterdir()):
+            folder.rmdir()
+
+
 def finalize(root):
     outcomes, labels, groups = {}, {}, {}
     mechanisms = Counter()
@@ -159,7 +200,9 @@ def finalize(root):
             # Both ingredients of a combined fault must stay in the same fold.
             groups[name] = ("revision_payload" if case.family in ("revision", "payload")
                             else "healthy_order" if case.family.startswith("healthy_") else case.family)
-            rows = anomalies.cache_in(root / "anomalies", name, trace)
+            entry = anomalies.record_for(name, trace)
+            runs.write(root / "anomalies" / f"{name}.json", entry)
+            rows = entry["anomalies"]
             observations += len(rows)
             for feature in {row["feature"] for row in rows}:
                 coverage[feature][outcome] += 1
@@ -169,10 +212,12 @@ def finalize(root):
     runs.write(root / "fault_origins.json", labels)
     runs.write(root / "groups.json", groups)
     runs.write(root / "coverage.json", dict(sorted(coverage.items())))
-    runs.write(root / "manifest.json", dict(complete=True, source="local_fixture",
+    files = consolidate(root, outcomes, len(seen))
+    runs.write(root / "manifest.json", dict(complete=True, source="local_fixture", storage="jsonl",
                extractor_version=anomalies.VERSION, executions=len(outcomes), turns=len(seen),
                observations=observations, outcomes=totals, recoveries=mechanisms,
                batches=[settings(i) for i in range(15)]))
+    cleanup(files)
 
 
 if __name__ == "__main__":

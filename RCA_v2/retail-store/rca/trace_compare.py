@@ -43,14 +43,13 @@ def benchmark(root, successes=()):
                 complete=False)
     runs.write(out / "manifest.json", meta)
     cases = {}
-    counts = {}
+    cache = anomalies.Cache(root)
     for name, turns in records.items():
         with metrics.measure(out, name, "localize"):
             trace = localize.observations(turns)
-            rows = anomalies.cached(root, name, trace)
-            counts[name] = len(rows)
+            rows = cache.get(name, trace)
             cases[name] = dict(**trace, suspects=rank(trace, history) if history else rank_rows(rows))
-    anomalies.summarize(root, counts)
+    cache.save()
     # Labels and detector findings are downstream inputs for reporting and correction only.
     truth = runs.read(source / "ground_truth.json")
     for name, data in cases.items():

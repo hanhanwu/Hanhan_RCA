@@ -140,12 +140,12 @@ Open [the chat](http://localhost:8800/chat). Guests need a signed customer token
 
 ### Review shared Step 3 anomalies
 
-The capture CLI saves one local JSON file per execution in
-`step3_fault_localization/shared_anomalies/`, including empty lists. To backfill
+The capture CLI saves one row per execution in
+`step3_fault_localization/shared_anomalies/anomalies.jsonl`, including empty lists. To backfill
 an existing run from its Step 1 records, run `python -m rca.anomalies <run-root>`.
 Model 2 also fills this cache when needed. Bump `VERSION` in `rca/anomalies.py`
 when extraction rules change. A changed version or changed request/event content
-regenerates the affected file in place.
+recomputes affected rows and atomically replaces the file.
 
 The manifest counts observations before ranking. Multiple features may point to
 one event. Count each feature once per execution for statistical analysis.
@@ -153,3 +153,22 @@ A rejected draft can retain a contradiction even after recovery. Model 2 skips
 these rejected rows and uses the stored factors to score other candidates.
 Comparisons against optional historical peers are computed separately by Model 2.
 The files contain trace evidence and follow the existing local-only output rules.
+
+### Read a reference run
+
+Run `python -m rca.reference --version v1` to create or resume a local reference run.
+Individual checkpoints remain until the complete run passes verification.
+Use the following from `retail-store` to read an execution and its first turn’s spans.
+The original `raw_trace` string serves as a lookup key inside the consolidated file.
+
+```python
+from pathlib import Path
+from rca.jsonl import read
+
+root = Path("../reference_data/v1")
+execution = next(r for r in read(root / "executions.jsonl") if r["execution_id"] == "ref_00_06")
+key = execution["turns"][0]["raw_trace"]
+spans = next(r["spans"] for r in read(root / "traces.jsonl") if r["raw_trace"] == key)
+features = next(r["anomalies"] for r in read(root / "anomalies.jsonl")
+                if r["execution_id"] == execution["execution_id"])
+```

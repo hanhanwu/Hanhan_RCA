@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from . import localize, runs
+from . import jsonl, localize, runs
 from .detection import run
 from .detection.checks import DAY
 
@@ -224,37 +224,51 @@ def extract(trace, history=()):
     return sorted(rows, key=lambda row: int(row["event_id"][1:]))
 
 
-def cached(root, name, trace):
-    """Only persist observable trace features. Matched peers are specific to Model 2."""
-    return cache_in(root / runs.LOCALIZATION / FOLDER, name, trace)
-
-
-def cache_in(out, name, trace):
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / f"{name}.json"
+def record_for(name, trace, previous=None):
     source = json.dumps([trace["requests"], trace["events"]]).encode()
     key = dict(execution_id=name, extractor_version=VERSION,
                source_sha256=hashlib.sha256(source).hexdigest())
-    record = runs.read(path) if path.exists() else {}
-    if not all(record.get(k) == v for k, v in key.items()):
-        record = dict(**key, anomalies=extract(trace))
-        runs.write(path, record)
-    return record["anomalies"]
+    if previous and all(previous.get(k) == v for k, v in key.items()):
+        return previous
+    return dict(**key, anomalies=extract(trace))
 
 
-def summarize(root, counts):
-    out = root / runs.LOCALIZATION / FOLDER
-    manifest = dict(extractor_version=VERSION, executions=counts, total=sum(counts.values()))
-    path = out / "manifest.json"
-    if not path.exists() or runs.read(path) != manifest:
-        runs.write(path, manifest)
-    return out
+class Cache:
+    """Keep one run in memory and commit changed records together."""
+    def __init__(self, root):
+        self.out = root / runs.LOCALIZATION / FOLDER
+        self.path = self.out / "anomalies.jsonl"
+        self.previous = {}
+        self.records = {}
+        if self.path.exists():
+            for record in jsonl.read(self.path):
+                name = record["execution_id"]
+                if name in self.previous:
+                    raise ValueError(f"Duplicate anomaly record {name}")
+                self.previous[name] = record
+
+    def get(self, name, trace):
+        record = record_for(name, trace, self.previous.get(name))
+        self.records[name] = record
+        return record["anomalies"]
+
+    def save(self):
+        self.out.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists() or self.previous != self.records:
+            jsonl.write(self.path, self.records.values)
+        counts = {name: len(r["anomalies"]) for name, r in self.records.items()}
+        manifest = dict(extractor_version=VERSION, executions=counts, total=sum(counts.values()))
+        path = self.out / "manifest.json"
+        if not path.exists() or runs.read(path) != manifest:
+            runs.write(path, manifest)
+        return self.out
 
 
 def build(root):
-    records = run.load(root / runs.CAPTURE)
-    return summarize(root, {name: len(cached(root, name, localize.observations(turns)))
-                            for name, turns in records.items()})
+    cache = Cache(root)
+    for name, turns in run.load(root / runs.CAPTURE).items():
+        cache.get(name, localize.observations(turns))
+    return cache.save()
 
 
 if __name__ == "__main__":

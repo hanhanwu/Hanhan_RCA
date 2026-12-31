@@ -1,4 +1,4 @@
-from rca import anomalies, runs
+from rca import anomalies, jsonl
 from rca.trace_compare import rank_rows
 from tests.test_trace_compare import lookup
 
@@ -18,16 +18,22 @@ def test_before_deduplication_and_top_three():
 def test_cache_including_empty_and_changed_inputs(tmp_path, monkeypatch):
     name = "execution_01"
     case = lookup()
-    assert anomalies.cached(tmp_path, name, case) == []
-    path = tmp_path / runs.LOCALIZATION / anomalies.FOLDER / f"{name}.json"
-    assert runs.read(path)["anomalies"] == []
+    def load():
+        cache = anomalies.Cache(tmp_path)
+        rows = cache.get(name, case)
+        cache.save()
+        return rows
+
+    assert load() == []
+    path = anomalies.Cache(tmp_path).path
+    assert next(jsonl.read(path))["anomalies"] == []
     case["events"]["E6"]["value"]["passed"] = False
     case["events"]["E5"]["value"] = "Friday"
-    rows = anomalies.cached(tmp_path, name, case)
+    rows = load()
     assert rows[0]["feature"] == "draft_contradiction" and rows[0]["rejected"]
     assert not rank_rows(rows)
     monkeypatch.setattr(anomalies, "VERSION", "new")
-    assert anomalies.cached(tmp_path, name, case) == rows
-    assert runs.read(path)["extractor_version"] == "new"
+    assert load() == rows
+    assert next(jsonl.read(path))["extractor_version"] == "new"
     monkeypatch.setattr(anomalies, "extract", lambda _: 1 / 0)
-    assert anomalies.cached(tmp_path, name, case) == rows
+    assert load() == rows
