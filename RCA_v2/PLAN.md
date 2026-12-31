@@ -8,43 +8,7 @@
 - Explain what went wrong, what worked, and what remains uncertain, with evidence people can review.
 - Determine which RCA approaches resolve failures most reliably with the least time, cost, and human intervention.
 
-### The Value of TraceShark
-
-- <details>
-  <summary><strong>② Causal verification</strong> — Technical differentiator.</summary>
-
-  ✅ **What I’ve done** — Evaluated 94 ranked corrections across four models. Within three attempts, Models 1 and 4 passed eight of nine scenarios cleanly and Models 2 and 3 each passed seven. All four recovered from the timeout.
-
-  🎯 **What I can do next** — Change one suspected cause at a time, then reverse the change to see whether the failure returns. Use that evidence to distinguish a root cause fix from a workaround.
-
-  </details>
-
-- <details>
-  <summary><strong>④ Visualization and control</strong> — User experience differentiator.</summary>
-
-  ✅ **What I’ve done** — Built reports for comparing traces and experiment outcomes, and designed TraceShark screens that show where a fault may have started and which correction attempts succeeded.
-
-  🎯 **What I can do next** — Let users inspect the evidence behind each suspected cause, choose a different step to retry, and compare the original and revised traces side by side.
-
-  </details>
-
-- <details>
-  <summary><strong>⑤ Continuous investigation</strong> — Recurring business value.</summary>
-
-  ✅ **What I’ve done** — Automated trace collection, failure detection, fault localization, and correction trials for the retail support benchmark.
-
-  🎯 **What I can do next** — Monitor incoming production traces, replay failures in an isolated environment, and alert engineers when an investigation needs their judgment.
-
-  </details>
-
-- <details>
-  <summary><strong>⑥ Accumulated intelligence</strong> — Long-term competitive moat.</summary>
-
-  ✅ **What I’ve done** — Saved execution traces, suspected fault locations, and results from both successful and failed correction attempts.
-
-  🎯 **What I can do next** — Retrieve similar past incidents to prioritize what to test first. Measure whether that history reduces investigation time and improves accuracy on unseen failures.
-
-  </details>
+**Current benchmark.** TraceShark evaluated 94 corrections across four localization methods on nine failed retail workflows. Models 1 and 4 each passed eight cases cleanly. Models 2 and 3 each passed seven within three attempts. All four recovered from the timeout. [Jump to the implementations](#how-the-four-localizers-work) or [compare results](#benchmark-results).
 
 ## Scenarios
 
@@ -77,14 +41,7 @@ For Scenario 02, both shipping documents are present before capture and stay unc
 
 The local Parlant retail fixture covers 11 scenarios. DeepInfra supports detection, localization, correction generation and evaluation.
 
-<details>
-<summary>Run folders and performance tracking</summary>
-
-Each experiment uses one UTC run ID under `output/<run_id>/`. Steps 1 and 2 share a capture and detection results across models. Steps 3 and 4 put each model’s rankings and correction attempts in matching subfolders, such as `model1_llm/` and `model2_trace_comparison/`.
-
-Each step records latency, token usage and API cost per execution in a local `metrics.json`. Step 4 also groups work by attempt. The run’s `metrics.json` combines these records using the four comparison metrics. Missing values remain unknown. Git tracks the [run manifest](output/2026-12-30T05-49-09.388520Z/manifest.json) and HTML reports. See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for reuse and resumption.
-
-</details>
+See the [run instructions](retail-store/README.md#run-one-experiment-across-steps-24) for capture reuse and resumption. Each run’s local `metrics.json` combines per-execution measurements across steps and models.
 
 <details>
 <summary>Local data guide · benchmark traces, labels, rankings and experiments</summary>
@@ -94,7 +51,7 @@ Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520
 | Local path under the run | Contents |
 | --- | --- |
 | `step1_execution_traces/executions/` and `traces/` | Structured turns and raw spans, joined by execution ID |
-| `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Evaluator-only answer keys and fixture checks |
+| `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Answer keys and fixture checks. Model 1 receives the expected final reply during localization |
 | `step2_failure_detection/{deterministic,lm_judge}/` | Per-execution detector results |
 | `step3_fault_localization/shared_anomalies/anomalies.jsonl` | Unranked evidence including rejected contradictions and empty executions |
 | `step3_fault_localization/{model1_llm,model2_trace_comparison,model3_statistical,model4_lambdamart}/` | Ranked suspects, evidence and timing files |
@@ -108,28 +65,7 @@ From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capt
 
 Captured **17 turns across 11 scenarios**. Nine ended with an incorrect reply, one recovered before delivery and one was the healthy baseline.
 
-<details>
-<summary>Execution records, raw traces and ground truth</summary>
-
-Each scenario starts with isolated storage. Its turns retain session history and acknowledged writes. The execution records capture customer requests, tool calls, drafts, reviews and replies. Ground truth is stored separately.
-
-Raw records and traces require the local output folders.
-
-| ID | Scenario | Turns | Execution | Raw trace | Ground truth |
-| --- | --- | ---: | --- | --- | --- |
-| 01 | Baseline | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_01.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_01.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L2) |
-| 02 | Stale policy | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_02.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_02.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L26) |
-| 03 | Stale memory | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_03.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_03.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L49) |
-| 04 | Wrong order | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_04.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_04.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L89) |
-| 05 | Wrong backend result | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_05.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_05.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L113) |
-| 06 | Tool timeout | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_06.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_06.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L137) |
-| 07 | Missing tool result | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_07.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_07.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L160) |
-| 08 | Wrong draft | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_08.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_08.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L182) |
-| 09 | Review recovery | 1 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_09.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_09.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L206) |
-| 10 | Stale order in follow up | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_10.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_10.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L231) |
-| 11 | Stale version | 3 | [Execution](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/executions/execution_11.json) | [Trace](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/traces/execution_11.json) | [Ground truth](output/2026-12-30T05-49-09.388520Z/step1_execution_traces/ground_truth.json#L272) |
-
-</details>
+The [capture runner](retail-store/rca/run.py) starts each scenario with isolated storage. Follow the same execution ID across the structured turns and raw traces listed in the local data guide. The [schema guide](retail-store/README.md#reading-schema-version-4) explains the recorded fields.
 
 ### Step 2 — Detect failures ✅
 
@@ -149,9 +85,69 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 ### Step 3 — Localize suspected faults ✅
 
-[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html) · [Model 3 · Ochiai](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html) · [Model 4 · LambdaMART](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html)
+#### How the four localizers work
 
-Models 1, 2 and 4 ranked the same location first in all nine failures. Models 2 and 4 also matched on the remaining ranks. Model 3 found the same candidates as Model 2 but placed review first in seven cases. Compare Scenario 04 across reports to see how the order changed.
+Each model returns up to three distinct event IDs with a reason and supporting evidence. [`observations()`](retail-store/rca/localize.py#L54) converts the recorded turns into a common event timeline. Event IDs are local to one execution.
+
+| Model | How it chooses locations | Implementation | Tests | Step 3 report |
+|---|---|---|---|---|
+| 1 · LLM analysis | Prompt the LLM with the workflow and expected reply | [`localize.py`](retail-store/rca/localize.py) | [Tests](retail-store/tests/test_localize.py) | [Report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) |
+| 2 · Trace comparison | Apply fixed weights to observable inconsistencies | [`trace_compare.py`](retail-store/rca/trace_compare.py) | [Tests](retail-store/tests/test_trace_compare.py) | [Report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html) |
+| 3 · Ochiai | Score anomalies by association with historical failures | [`statistical.py`](retail-store/rca/statistical.py) | [Tests](retail-store/tests/test_statistical.py) | [Report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html) |
+| 4 · LambdaMART | Learn which events to prioritize from labeled fault origins | [`lambdamart.py`](retail-store/rca/lambdamart.py) | [Tests](retail-store/tests/test_lambdamart.py) | [Report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html) |
+
+**Shared code for Models 2–4.** [`extract()`](retail-store/rca/anomalies.py#L66) records inconsistencies and their evidence before scoring. Multiple observations can point to one event. [`run_local()`](retail-store/rca/trace_compare.py#L44) ranks the events before loading benchmark answer keys or Step 2 findings. It then attaches those fields for reporting and evaluation. The [shared extractor tests](retail-store/tests/test_anomalies.py) cover caching and preservation of observations.
+
+<details>
+<summary>Model 1 · LLM prompt and response validation</summary>
+
+[`main()`](retail-store/rca/localize.py#L140) skips executions whose final reply matches the expected text. For a mismatch it supplies the requests, workflow events, actual and expected replies, and failed or unverifiable Step 2 findings. The expected reply is the only answer-key field in the prompt. This gives Model 1 information the local rankers do not use.
+
+[`PROMPT` and `analyze()`](retail-store/rca/localize.py) ask for the earliest supported origin and allow abstention. The measured run used DeepSeek V4.1 Flash via DeepInfra at temperature zero. [`validate()`](retail-store/rca/localize.py#L70) preserves the returned order, limits the list to three suspects and rejects duplicate locations or unknown event references.
+
+</details>
+
+<details>
+<summary>Model 2 · Deterministic trace checks and weighted ranking</summary>
+
+The extractor checks order references across turns, policy dates, record revisions, memory writes and reads, tool errors, missing or changed payloads and draft estimates. [`rank_rows()`](retail-store/rca/trace_compare.py#L15) skips rejected drafts and scores each remaining observation.
+
+**Score = 0.40 × evidence strength + 0.35 × causal origin + 0.25 × downstream impact.** The first two factors use fixed heuristics that favor direct contradictions over inherited errors. Impact is the fraction of later model input, draft, review and reply events in the turn linked to the anomaly. The highest score per event wins. Event order breaks ties. Without a detected inconsistency the ranker abstains.
+
+The measured run used only the current execution. Optional [history matching](retail-store/rca/anomalies.py#L24) compares independently verified successes with matching requests and starting state. It aligns calls by turn, tool name and occurrence to detect changed arguments or missing handoffs.
+
+</details>
+
+<details>
+<summary>Model 3 · Ochiai counts and event scores</summary>
+
+[`fit()`](retail-store/rca/statistical.py#L14) counts each anomaly type once per reference execution. For each type, `F` counts all failed executions, `f` counts failures exhibiting it and `p` counts successes exhibiting it. Recoveries count as successes. The score is `f / sqrt(F × (f + p))` when the denominator is positive, otherwise zero. Only historical outcome classes enter the counts.
+
+[`rank()`](retail-store/rca/statistical.py#L37) keeps each event’s highest positive score, breaks ties by event order and abstains without positive support. It includes rejected contradictions such as the corrected draft in Scenario 09. The local `statistics.json` beside the report contains all 11 feature scores.
+
+In Scenario 04, review E12 scored 0.7628 (120 failures and 45 successes), ahead of draft E11 (0.7000) and the wrong order request E7 (0.3651). Review errors occur downstream of many defects. Ochiai ranked review first in seven of the nine failures.
+
+</details>
+
+<details>
+<summary>Model 4 · LambdaMART features, labels and validation</summary>
+
+[`candidates()`](retail-store/rca/lambdamart.py#L20) merges observations by event. The seven inputs are whether the event is first among candidates, the number of earlier candidates, draft contradiction, propagation of an upstream error, evidence strength, downstream impact and the highest Ochiai score.
+
+**Ochiai supplies one feature. Fault origins supply the training labels.** [`train()`](retail-store/rca/lambdamart.py#L43) assigns label 1 to an event listed in `fault_origins.json` for that execution and 0 to other candidates. LightGBM’s `lambdarank` objective compares candidates within the same execution. Of 300 reference executions, 180 supplied both positive and negative candidates (525 events, 195 positives). The 75 healthy and 45 single-candidate executions supplied no ranking pairs.
+
+[`validate()`](retail-store/rca/lambdamart.py#L78) holds out one defect family at a time. Inside each training partition, the Ochiai feature for each row excludes its entire family. Held-out events use counts from the training partition only. The final benchmark fits on all reference families. [`rank()`](retail-store/rca/lambdamart.py#L66) sorts predictions within an execution and breaks ties by event order. Scores express relative preference within one execution.
+
+| Held-out origin check | LambdaMART | Earliest anomaly |
+| --- | ---: | ---: |
+| First candidate is a labeled origin | 210/225 | 225/225 |
+| First candidate is a labeled origin, multiple candidates only | 165/180 | 180/180 |
+
+All 15 misses came from the order argument family. All 225 labeled cases included an origin in the top three. The earliest anomaly is always a labeled origin in v1, so this dataset provides no evidence that learning improves on that rule. These figures measure agreement with fixture labels. The Step 4 comparison below measures whether a correction at a ranked location passed the workflow checks.
+
+The [Model 4 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html) matches Model 2’s ordering on all nine failed executions. Scenario 09 retains a rejected draft. Inspect the local `model.txt` and `statistics.json` beside the report for the trained trees, feature gain, per-family results and reference scores.
+
+</details>
 
 <details>
 <summary>Local data guide · Model 3 and Model 4 reference dataset</summary>
@@ -195,49 +191,7 @@ For final-reply localization both recovery groups count as successes. Keep the d
 
 </details>
 
-<details>
-<summary>Four localization methods · All four Step 3 rankers implemented</summary>
-
-#### Model 1 — LLM analysis ✅ Complete
-
-The localizer compares the actual and expected final replies. It receives the recorded workflow and failed or unverifiable detector findings. The expected reply is the only ground truth it sees.
-
-Each ranking includes event IDs, supporting evidence and a reason. Scenarios 02 and 08 each had two supported locations. Each other failing scenario had three. Scenarios 01 and 09 had correct final replies and stayed unranked.
-
-#### Model 2 — Trace comparison ✅ Complete
-
-The deterministic [ranker](retail-store/rca/trace_compare.py) analyzes each execution independently. It checks order references across turns, policy and record freshness, memory writes and reads, tool errors, missing or changed tool payloads and draft estimates. A corrected draft supersedes the rejected version. Ranking runs before the evaluator loads expected replies and Step 2 findings. It makes no LLM calls.
-
-Optional historical evidence comes from existing, independently verified successful executions. Match the request sequence and recorded starting state, then align tool requests by turn, tool name and occurrence. A different argument or missing handoff can support a candidate. Without a match, use the current execution alone. This benchmark used no history and generated no controls.
-
-**Score = 0.40 × evidence strength + 0.35 × causal origin + 0.25 × downstream impact.** The first two factors use fixed heuristics. Direct contradictions outrank inherited draft and review errors. Impact is the fraction of later model input, draft, review and reply events in the turn linked to the anomaly. Keep the strongest score per event, break ties by event order and return up to three locations. Abstain when no check finds evidence. These rules can miss an internally consistent but incorrect workflow.
-
-#### Model 3 — Statistical fault localization ✅ Complete
-
-The [local ranker](retail-store/rca/statistical.py) fits **Ochiai** on the frozen v1 reference data. For each observable anomaly, let `F` be the total number of failed executions, `f` the failed executions exhibiting it and `p` the successful executions exhibiting it. Score the anomaly as `f / sqrt(F × (f + p))` when the denominator is positive. Count each execution once per anomaly.
-
-Rank each event by its strongest positive feature score. Break ties by event order, keep up to three distinct locations and abstain without positive support. Historical recoveries count as successes. Model 3 scores all observed anomalies, including the rejected draft in Scenario 09. The Step 4 benchmark only evaluates the nine incorrect final replies.
-
-The [Step 3 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html) shows the winning feature and counts for each event. The local file `step3_fault_localization/model3_statistical/statistics.json` stores all 11 feature scores. No benchmark answer keys, detector findings or fault-origin labels enter scoring.
-
-Model 3 found the same 23 locations as Model 2 on failures. It put review first in seven cases. For example, in Scenario 04, an accepted contradiction at E12 scored 0.7628 (120 failures, 45 successes), ahead of the draft at E11 (0.7000) and the wrong order request at E7 (0.3651). This measures association with final failure. A downstream symptom can occur across many different defects.
-
-#### Model 4 — Learning-to-rank ✅ Complete
-
-The [LightGBM ranker](retail-store/rca/lambdamart.py) combines observations at each event and learns from comparisons within each execution. The 300 reference executions produced 180 groups with both positive and negative candidates, containing 525 events and 195 labeled origins. The other 75 healthy cases and 45 single-candidate cases supplied no ranking pairs. Features include event order among candidates, draft contradictions, propagated errors, evidence strength, downstream impact and Ochiai. Ties follow event order. The raw score has meaning only relative to other candidates in the execution.
-
-Each validation fold holds out a whole family. Within the training partition each execution gets Ochiai scores computed without its family. Held-out candidates use statistics fitted on the training partition. The final benchmark uses all reference families for training and the frozen reference counts for inference.
-
-| Held-out origin check | LambdaMART | Earliest anomaly |
-| --- | ---: | ---: |
-| First candidate is a labeled origin | 210/225 | 225/225 |
-| First candidate is a labeled origin, multiple candidates only | 165/180 | 180/180 |
-
-All 15 misses came from the order argument family. All 225 labeled cases included an origin in the top three. The earliest anomaly is always a labeled origin in v1, so this dataset provides no evidence that learning improves on that rule. Future cases should include benign anomalies preceding a later fault. These figures measure agreement with fixture labels. The Step 4 comparison below measures whether a correction at a ranked location passed the workflow checks.
-
-The [Model 4 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model4_lambdamart/report.html) matches Model 2’s ordering on all nine failed executions. Scenario 09 retains a rejected draft. Inspect the local `model.txt` and `statistics.json` beside the report for the trained trees, feature gain, per-family results and reference scores.
-
-</details>
+#### Benchmark results
 
 <details>
 <summary>Model comparison metrics · Efficiency, effectiveness and financial cost</summary>
@@ -327,123 +281,23 @@ The compiler made 129 attempts to implement the proposals. Its final critique or
 
 </details>
 
-#### Historical three-attempt experiment
-
-The findings below describe the earlier evaluation of all 26 proposals. Of these, 21 implementations were faithful and five were partial.
-
 <details>
-<summary>Workflow outcomes and verification</summary>
+<summary>How the benchmark runs and verifies corrections</summary>
 
-| Outcome | Attempts | Criteria |
-|---|---:|---|
-| ✅ Passed | 8 | Clean workflow, exact final reply and passing healthy control |
-| 🔵 Recovered | 1 | Verified fallback after a timeout, exact final reply and passing healthy control |
-| ❌ Failed | 17 | Unresolved error, incorrect reply or incomplete verification |
-
-All 15 attempts with exact final replies passed the healthy control. A more detailed reply can satisfy a proposal while failing the exact wording check.
-
-- **06, Attempt 2** — The timeout remained visible at E9. The fallback at E10 matched the loaded record at E6, including order, status, delivery date and revision. The judge confirmed intent, correctness and recovery.
-- **07, Attempt 1** — The successful lookup result filled the empty model input before drafting.
-- **09** — A separate prevention check transferred the draft correction from 08. It is excluded from the 26 ranked attempts.
-
-These results apply to the local fixtures.
-
-</details>
-
-<details>
-<summary>How proposals are executed and evaluated</summary>
-
-1. Generate one proposal per ranked location from observations, evidence IDs and detector findings. Exclude expected replies and ranking explanations. Freeze the proposal and target before implementation.
-2. Compile the proposal into a restricted query. A second model call critiques it. Allow up to five retries. Only validated queries run, and unresolved critiques remain visible.
-3. Replay from a fresh baseline with the original injection active. Record the source, target and before-and-after values. Assess fidelity separately from workflow success.
-4. Stop after a clean pass or verified recovery. If all three attempts fail, Step 3 uses the original workflow and all previous attempts to rank three locations. The next round starts explicitly using the [experiment commands](retail-store/rca/experiments/__init__.py).
-
-The interpreter runs inside the fixture process with language-level isolation. The audit corrected three model ratings after checking evidence sources and comparisons.
-
-</details>
-
-<details>
-<summary>Anti-cheating safeguards for agentic execution</summary>
-
-| Restriction | Enforcement |
-| --- | --- |
-| Ground-truth access | Never included in execution-agent inputs |
-| Scenario names and injected faults | Hidden from the agent |
-| Existing application code | Inaccessible |
-| Predefined correction functions | Inaccessible |
-| Original uncorrupted data | Inaccessible |
-| Reversing fault injections | Injection remains outside the sandbox |
-| Hardcoding expected answers | Require runtime evidence for replacement values |
-| Accessing future workflow events | Restrict runtime data to the target stage |
-| Modifying unrelated workflow stages | Stage-specific write permissions |
-| Manipulating evaluation | Independent evaluator outside the sandbox |
-| Filesystem, network and credentials | Denied |
-| Replacing the original proposal | Immutable proposal and independent fidelity checks |
-
-</details>
-
-<details>
-<summary>Iteration 1 · Execution fidelity, rule-based comparison and retries</summary>
-
-#### 1. Execution fidelity results
-
-Fidelity measures how closely each recorded change followed the original proposal. Workflow success is evaluated separately. Scenario 08 had only two ranked locations.
-
-| Scenario | Attempt 1 | Attempt 2 | Attempt 3 |
-|---|---|---|---|
-| 02 | 🟠 Partial | ✅ Faithful | 🟠 Partial |
-| 03 | ✅ Faithful | 🟠 Partial | ✅ Faithful |
-| 04 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
-| 05 | ✅ Faithful | ✅ Faithful | 🟠 Partial |
-| 06 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
-| 07 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
-| 08 | ✅ Faithful | ✅ Faithful | — |
-| 10 | ✅ Faithful | 🟠 Partial | ✅ Faithful |
-| 11 | ✅ Faithful | ✅ Faithful | ✅ Faithful |
-
-#### 2. Comparison with the rule-based implementation
-
-| Metric | Rule-based | Agentic |
-|---|---:|---:|
-| Faithful | 9 | **21** |
-| Partial | 9 | **5** |
-| No effect | 2 | **0** |
-| Unsupported | 6 | **0** |
-| Execution coverage | 76.9% | **100%** |
-| Faithful execution rate | 34.6% | **80.8%** |
-| Clean passes by scenario | 7/9 | **8/9** |
-| 🔵 Recovered | Not rescored | **1/9** |
-| Resolved including recoveries | Not rescored | **9/9** |
-
-Both runs used the same 26 proposals. Each implementation received a separate manual audit.
-
-#### 3. Implementation retries by attempt
-
-Each count excludes the initial generation call. The agent made **110 retries** across 26 proposals, for **136 generation calls** in total. A zero means the first generation needed no retry. A dash means there was no proposal.
-
-| Scenario | Attempt 1 | Attempt 2 | Attempt 3 | Total retries |
-|---|---:|---:|---:|---:|
-| 02 | 0 | 5 | 5 | 10 |
-| 03 | 4 | 5 | 5 | 14 |
-| 04 | 0 | 5 | 5 | 10 |
-| 05 | 5 | 5 | 5 | 15 |
-| 06 | 5 | 5 | 5 | 15 |
-| 07 | 1 | 5 | 5 | 11 |
-| 08 | 5 | 5 | — | 10 |
-| 10 | 0 | 5 | 5 | 10 |
-| 11 | 5 | 5 | 5 | 15 |
-| **Total** | **25** | **45** | **40** | **110** |
+1. [Propose](retail-store/rca/experiments/propose.py) one correction per ranked location using observed events, evidence IDs and detector findings. Exclude expected replies and ranking explanations. Freeze the proposal and target.
+2. [Compile](retail-store/rca/experiments/agent.py) the proposal into a restricted query. Allow up to five retries after the initial attempt. A critique is advisory. The validator limits runtime sources and writes to the target stage.
+3. [Replay](retail-store/rca/experiments/capture.py) each initial rank independently with the original fault enabled, even after a pass. Record the actual effects and run a healthy control for exact replies.
+4. Evaluate [implementation fidelity](retail-store/rca/experiments/fidelity.py) separately from [workflow outcomes](retail-store/rca/experiments/evaluate.py). The [benchmark](retail-store/README.md#independent-top-1-and-top-3-benchmark) excludes later localization rounds.
 
 </details>
 
 ## Next Iterations
 
-### Top priority — Close the remaining execution fidelity gaps
+### Priorities from this benchmark
 
-- [x] Replay the 26 frozen proposals and verify that each changed the target.
-- [x] Compare the private translator with bounded agent-generated queries. Preserve implementation attempts, runtime evidence and separate workflow evaluations.
-- [ ] Support authorized fresh retrievals, compare revisions across sources and verify provenance for follow-up turns. Recheck the five partial implementations.
-- [ ] Reduce false alarms from proposal critiques. In this run 21 of 26 proposals reached the retry limit without an accepted critique. A critique is advisory and never bypasses the independent safety validator.
+- Add benign anomalies before true faults so the earliest candidate is sometimes wrong. Compare LambdaMART with and without Ochiai and event-order features on the same held-out families.
+- Reuse a fixed correction per candidate in a separate comparison to isolate ranking quality from variation in generated interventions.
+- Review partial implementations and unresolved critiques against recorded effects. Test fresh retrieval, revision comparisons and evidence provenance across turns.
 
 ### Expand the RCA benchmark
 
@@ -494,10 +348,10 @@ Revisit these questions whenever the RCA workflow changes. The infrastructure st
 
 ### Which approaches resolve failures most effectively?
 
-- Start with rules and a single-pass LLM as baselines. Compare fault localization, correction generation, and experiment selection separately while holding the other decisions fixed.
+- Compare fault localization, correction generation, and experiment selection separately while holding the other decisions fixed.
 - Compare methods on the same held-out incidents, with the same budget and independent evaluator. Measure **the share of confirmed failures correctly diagnosed and fixed within budget without regressions**. Count unresolved incidents in the denominator.
 - Track missed failures, false alarms, false claims of resolution, attempts, time, cost, and human intervention. Repeat trials to measure variability.
-- As evidence accumulates, test whether retrieving past fixes, learning to rank causes, or using bandits or reinforcement learning to select experiments improves on simpler methods.
+- As evidence accumulates, test whether retrieving past fixes or using bandits or reinforcement learning to select experiments improves on simpler methods.
 
 ### When should automation stop?
 
