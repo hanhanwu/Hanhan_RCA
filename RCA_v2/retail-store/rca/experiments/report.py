@@ -404,7 +404,8 @@ def build(out):
                              f'{counts["recovered"]} recovered', f'{counts["failed"]} failed'])
     matrix = fidelity_table(out, meta)
     totals += f' · {meta["fidelity"].get("Faithful", 0)} faithful · {meta["fidelity"].get("Partial", 0)} partial'
-    label = {"model1_llm": "Model 1 · LLM analysis", "model2_trace_comparison": "Model 2 · Trace comparison"}
+    label = {"model1_llm": "Model 1 · LLM analysis", "model2_trace_comparison": "Model 2 · Trace comparison",
+             "model3_statistical": "Model 3 · Ochiai"}
     template = TEMPLATE.replace("{{localizer}}", escape(label.get(out.name, out.name)))
     html = template.replace("{{matrix}}", matrix).replace("{{iteration}}", title).replace("{{totals}}", totals).replace("{{cards}}", "".join(cards))
     (out / "report.html").write_text(html)

@@ -91,6 +91,10 @@ def card(key, data, opened):
         if suspect:
             marker = f'<span class="pin">#{rank}</span>'
             reason = escape(suspect["reason"])
+            if "ochiai" in suspect:
+                stat = suspect["ochiai"]
+                reason += (f'<br><small>Ochiai {suspect["score"]:.4f} · {escape(stat["feature"])}'
+                           f' · {stat["f"]}/{stat["F"]} failures · {stat["p"]} successes</small>')
             if "factors" in suspect:
                 factors = suspect["factors"]
                 reason += (f'<br><small>Score {suspect["score"]:.3f} · Evidence {factors["evidence"]:.2f}'

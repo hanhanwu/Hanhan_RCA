@@ -35,11 +35,20 @@ def benchmark(root, successes=()):
         if path.resolve().is_relative_to(root.resolve()):
             raise ValueError("Use only independent historical successes outside the benchmark run")
         history.append(localize.observations(runs.read(path)["turns"]))
-    out = root / runs.LOCALIZATION / METHOD
-    out.mkdir(parents=True)
     label = "Model 2 · Trace comparison · " + (
         f"{len(history)} historical traces available" if history else "Current execution only")
-    meta = dict(model=METHOD, label=label, source_run=root.name, executions=list(records),
+    return run_local(root, records, METHOD, label,
+                     lambda trace, rows: rank(trace, history) if history else rank_rows(rows))
+
+
+def run_local(root, records, method_name, label, ranker, statistics=None):
+    """Share the timing, evidence and reporting boundary across local rankers."""
+    source = root / runs.CAPTURE
+    out = root / runs.LOCALIZATION / method_name
+    out.mkdir(parents=True)
+    if statistics is not None:
+        runs.write(out / "statistics.json", statistics)
+    meta = dict(model=method_name, label=label, source_run=root.name, executions=list(records),
                 complete=False)
     runs.write(out / "manifest.json", meta)
     cases = {}
@@ -48,7 +57,7 @@ def benchmark(root, successes=()):
         with metrics.measure(out, name, "localize"):
             trace = localize.observations(turns)
             rows = cache.get(name, trace)
-            cases[name] = dict(**trace, suspects=rank(trace, history) if history else rank_rows(rows))
+            cases[name] = dict(**trace, suspects=ranker(trace, rows))
     cache.save()
     # Labels and detector findings are downstream inputs for reporting and correction only.
     truth = runs.read(source / "ground_truth.json")

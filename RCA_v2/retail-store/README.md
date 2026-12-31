@@ -172,3 +172,27 @@ spans = next(r["spans"] for r in read(root / "traces.jsonl") if r["raw_trace"] =
 features = next(r["anomalies"] for r in read(root / "anomalies.jsonl")
                 if r["execution_id"] == execution["execution_id"])
 ```
+
+### Model 3 · Ochiai benchmark
+
+From `retail-store`, select a run with a completed Step 2 and the frozen local
+reference folder. Use a fresh run for a new experiment. The first command fits
+the 11 feature scores locally, checks the two populations for overlap and writes
+`statistics.json`, per-execution rankings and `report.html`. The remaining
+commands use the configured Step 4 provider and local replay servers.
+
+```sh
+root="../output/<run-id>"
+python -m rca.statistical "$root" --reference ../reference_data/v1
+python -m rca.experiments.propose --root "$root" --benchmark --localizer model3_statistical
+out="$root/step4_iterative_experiments/model3_statistical"
+python -m rca.experiments.capture "$out"
+python -m rca.experiments.capture "$out" --regression
+python -m rca.experiments.audit "$out"
+python -m rca.experiments.fidelity "$out"
+python -m rca.experiments.report "$out"
+```
+
+To resume interrupted proposal generation, use `python -m rca.experiments.propose "$out"`.
+The benchmark tests all initial ranks independently and skips matched final replies.
+Only clean passes earn Top-1 or Top-3 credit. The Step 4 report is `$out/report.html`.

@@ -13,7 +13,7 @@
 - <details>
   <summary><strong>② Causal verification</strong> — Technical differentiator.</summary>
 
-  ✅ **What I’ve done** — Evaluated 48 ranked corrections across two models. Model 1 passed eight of nine scenarios cleanly and Model 2 passed seven. Both recovered from the timeout.
+  ✅ **What I’ve done** — Evaluated 71 ranked corrections across three models. Within three attempts, Model 1 passed eight of nine scenarios cleanly and Models 2 and 3 each passed seven. All three recovered from the timeout.
 
   🎯 **What I can do next** — Change one suspected cause at a time, then reverse the change to see whether the failure returns. Use that evidence to distinguish a root cause fix from a workaround.
 
@@ -97,7 +97,7 @@ Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520
 | `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Evaluator-only answer keys and fixture checks |
 | `step2_failure_detection/{deterministic,lm_judge}/` | Per-execution detector results |
 | `step3_fault_localization/shared_anomalies/anomalies.jsonl` | Unranked evidence including rejected contradictions and empty executions |
-| `step3_fault_localization/{model1_llm,model2_trace_comparison}/` | Ranked suspects, evidence and timing files |
+| `step3_fault_localization/{model1_llm,model2_trace_comparison,model3_statistical}/` | Ranked suspects, evidence and timing files |
 | `step4_iterative_experiments/<model>/` | Per-execution proposals, replays and outcomes |
 
 From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild the anomaly file from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 JSONL records. Execution 09 retains a rejected draft and execution 11 records two features at E35.
@@ -149,9 +149,9 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 ### Step 3 — Localize suspected faults
 
-[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html)
+[Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html) · [Model 3 · Ochiai](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html)
 
-Both models ranked the same first location on all nine failures, including Scenario 10. Model 1 suggested 25 locations and Model 2 suggested 23. Select Scenario 06 in both reports to see the difference. Model 2 identified only the recorded timeout at E9.
+Models 1 and 2 ranked the same first location on all nine failures, including Scenario 10. Model 1 suggested 25 locations and Model 2 suggested 23. Select Scenario 06 in both reports to see the difference. Model 2 identified only the recorded timeout at E9.
 
 <details>
 <summary>Local data guide · Model 3 and Model 4 reference dataset</summary>
@@ -196,7 +196,7 @@ For final-reply localization both recovery groups count as successes. Keep the d
 </details>
 
 <details>
-<summary>Four localization methods · Models 1 and 2 complete, Models 3 and 4 planned</summary>
+<summary>Four localization methods · Models 1–3 complete, Model 4 planned</summary>
 
 #### Model 1 — LLM analysis ✅ Complete
 
@@ -212,11 +212,15 @@ Optional historical evidence comes from existing, independently verified success
 
 **Score = 0.40 × evidence strength + 0.35 × causal origin + 0.25 × downstream impact.** The first two factors use fixed heuristics. Direct contradictions outrank inherited draft and review errors. Impact is the fraction of later model input, draft, review and reply events in the turn linked to the anomaly. Keep the strongest score per event, break ties by event order and return up to three locations. Abstain when no check finds evidence. These rules can miss an internally consistent but incorrect workflow.
 
-#### Model 3 — Statistical fault localization
+#### Model 3 — Statistical fault localization ✅ Complete
 
-Start with **Ochiai**. For each observable anomaly, let `F` be the total number of failed executions, `f` the failed executions exhibiting it and `p` the successful executions exhibiting it. Score the anomaly as `f / sqrt(F × (f + p))` when the denominator is positive. Count each execution once per anomaly.
+The [local ranker](retail-store/rca/statistical.py) fits **Ochiai** on the frozen v1 reference data. For each observable anomaly, let `F` be the total number of failed executions, `f` the failed executions exhibiting it and `p` the successful executions exhibiting it. Score the anomaly as `f / sqrt(F × (f + p))` when the denominator is positive. Count each execution once per anomaly.
 
-Use features such as a mismatched order ID, a stale memory version or a missing tool payload. Estimate scores on a separate reference set and rank candidate events by the highest score among their observed anomalies. Treat results as exploratory until there are enough varied successes and failures.
+Rank each event by its strongest positive feature score. Break ties by event order, keep up to three distinct locations and abstain without positive support. Historical recoveries count as successes. Model 3 scores all observed anomalies, including the rejected draft in Scenario 09. The Step 4 benchmark only evaluates the nine incorrect final replies.
+
+The [Step 3 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model3_statistical/report.html) shows the winning feature and counts for each event. The local file `step3_fault_localization/model3_statistical/statistics.json` stores all 11 feature scores. No benchmark answer keys, detector findings or fault-origin labels enter scoring.
+
+Model 3 found the same 23 locations as Model 2 on failures. It put review first in seven cases. For example, in Scenario 04, an accepted contradiction at E12 scored 0.7628 (120 failures, 45 successes), ahead of the draft at E11 (0.7000) and the wrong order request at E7 (0.3651). This measures association with final failure. A downstream symptom can occur across many different defects.
 
 #### Model 4 — Learning-to-rank
 
@@ -249,12 +253,12 @@ Compare all four models on the same failed executions using the same Step 2 dete
 |---|---:|---:|---:|---:|
 | 1 — LLM analysis | 3.52 | **88.89% (8/9)** | **88.89% (8/9)** | $0.000204 |
 | 2 — Trace comparison | 1.87 | **77.78% (7/9)** | **77.78% (7/9)** | $0.000000 |
-| 3 — Ochiai | Pending | Pending | Pending | Pending |
+| 3 — Ochiai | 1.87 | 11.11% (1/9) | **77.78% (7/9)** | $0.000000 |
 | 4 — LambdaMART | Pending | Pending | Pending | Pending |
 
-The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. Both models share [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html). Only Step 3 API costs are compared. Model 1 uses provider estimates and Model 2 runs locally. The averages cover the same nine failed executions.
+The [measured run](output/2026-12-30T05-49-09.388520Z/manifest.json) reused the original traces. All three models share [Step 2 detection](output/2026-12-30T05-49-09.388520Z/step2_failure_detection/report.html). Only Step 3 API costs are compared. Model 1 uses provider estimates and Models 2 and 3 run locally. The averages cover the same nine failed executions.
 
-Both models ranked the same location first in each of the nine cases. The correction generator produced different interventions for those locations. In Scenario 08, Model 1’s first correction passed. Both Model 2 corrections included the correct delivery day with extra details, which failed the exact-reply check. The one-case difference in pass rates does not establish a ranking advantage.
+Models 1 and 2 ranked the same location first in each of the nine cases. The correction generator produced different interventions for those locations. In Scenario 08, Model 1’s first correction passed. Both Model 2 corrections included the correct delivery day with extra details, which failed the exact-reply check. The one-case difference in pass rates does not establish a ranking advantage.
 
 </details>
 
@@ -264,10 +268,22 @@ Both models ranked the same location first in each of the nine cases. The correc
 |---|---:|---:|---:|---:|
 | [Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model1_llm/report.html) | 25 | 8 | 1 | 16 |
 | [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model2_trace_comparison/report.html) | 23 | 7 | 1 | 15 |
+| [Model 3 · Ochiai](output/2026-12-30T05-49-09.388520Z/step4_iterative_experiments/model3_statistical/report.html) | 23 | 7 | 1 | 15 |
 
-Each report shows the original workflow beside all available attempts. The benchmark retained the 18 first attempts and ran 30 additional corrections. Each model used its own proposals and results. Model 1 retained eight first attempts from its earlier run with identical events and targets. Its Scenario 06 first attempt was rerun when its target changed.
+Each report shows the original workflow beside all available attempts. For Models 1 and 2 the benchmark retained the 18 first attempts and ran 30 additional corrections. Each model used its own proposals and results. Model 1 retained eight first attempts from its earlier run with identical events and targets. Its Scenario 06 first attempt was rerun when its target changed.
 
-**Why Top-3 equals Top-1.** None of the 30 additional corrections passed cleanly. Nine returned the exact expected reply and passed the healthy control, but the earlier workflow error remained. In Scenarios 03 and 11, correcting the draft or review left inconsistent memory upstream. In Scenario 02, Model 2 corrected the model input while the outdated policy was still selected. Both models recovered from the timeout in Scenario 06 on their first attempt, which earns no credit for either rate.
+**Why Top-3 equals Top-1 for Models 1 and 2.** None of the 30 additional corrections passed cleanly. Nine returned the exact expected reply and passed the healthy control, but the earlier workflow error remained. In Scenarios 03 and 11, correcting the draft or review left inconsistent memory upstream. In Scenario 02, Model 2 corrected the model input while the outdated policy was still selected. Both models recovered from the timeout in Scenario 06 on their first attempt, which earns no credit for either rate.
+
+**Why Model 3 improved at rank 3.** Scenario 02 passed at rank 1. In Scenarios 03, 04, 05, 07, 10 and 11, review and draft corrections failed. Each third-ranked correction addressed an earlier event and passed. Scenario 06 recovered and Scenario 08 failed both attempts. The three models generated their own corrections, so the measured differences include correction quality as well as ranking.
+
+<details>
+<summary>Model 3 replay and implementation checks</summary>
+
+The benchmark ran 23 independent interventions and nine baseline replays. Thirteen interventions returned the exact expected reply and passed the healthy control. Seven passed all checks, one recovered and five retained workflow errors. The fidelity review classified 20 implementations as faithful, two as partial and one as unsupported. The compiler still recorded an unresolved review or validation issue on its last try for 21 attempts. The protocol permits replay of a validated candidate with an unresolved critique. Inspect the recorded effects in the report before interpreting the pass rates.
+
+See the [benchmark commands](retail-store/README.md#model-3--ochiai-benchmark). The reported 1.87 seconds includes shared Step 2 detection and cached Step 3 ranking. Reference fitting and Step 4 provider calls are excluded.
+
+</details>
 
 #### Historical three-attempt experiment
 
