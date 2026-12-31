@@ -226,7 +226,10 @@ def extract(trace, history=()):
 
 def cached(root, name, trace):
     """Only persist observable trace features. Matched peers are specific to Model 2."""
-    out = root / runs.LOCALIZATION / FOLDER
+    return cache_in(root / runs.LOCALIZATION / FOLDER, name, trace)
+
+
+def cache_in(out, name, trace):
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{name}.json"
     source = json.dumps([trace["requests"], trace["events"]]).encode()

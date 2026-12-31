@@ -146,6 +146,13 @@ def run_server(mode_path: Path) -> None:
     from domains import preferences
     from parlant.adapters.nlp.litellm_service import LiteLLMReactGenerator
 
+    # Reference batches vary retail records while keeping the benchmark defaults.
+    settings = mode_path.with_suffix(".batch")
+    batch = json.loads(settings.read_text()) if settings.exists() else {}
+    primary, secondary = batch.get("orders", ("1234", "5678"))
+    day, other_day = batch.get("days", ("Thursday", "Friday"))
+    wrong_reply = f"Your order is expected {other_day}."
+    feedback = f"Use the {day} delivery estimate from the order status result."
     find_order = FakeOrders.find
     cached_email = None
     encode_tool_results = LiteLLMReactGenerator._encode_tool_results
@@ -162,13 +169,13 @@ def run_server(mode_path: Path) -> None:
         return mode_path.read_text().strip()
 
     async def find(self, customer_id, order_id):
-        if order_id == "1234" and mode() == "tool_timeout":
+        if order_id == primary and mode() == "tool_timeout":
             injected("slow_lookup")
             await asyncio.sleep(5)
         order = await find_order(self, customer_id, order_id)
-        if order and order_id == "1234" and mode() == "wrong_backend_result":
+        if order and order_id == primary and mode() in ("wrong_backend_result", "combined"):
             injected("conflicting_lookup")
-            return replace(order, expected_delivery="Friday", revision=1)
+            return replace(order, expected_delivery=other_day, revision=1)
         return order
 
     def select_snapshot(snapshot):
@@ -191,7 +198,7 @@ def run_server(mode_path: Path) -> None:
 
     def encode_tool_messages(self, message, pending_calls, synthetic_ids):
         encoded = encode_tool_results(self, message, pending_calls, synthetic_ids)
-        if mode() == "missing_tool_result":
+        if mode() in ("missing_tool_result", "combined"):
             for item in encoded:
                 if item.get("tool_call_id", "").startswith("fixture-check_order_status-"):
                     injected("empty_payload")
@@ -200,11 +207,11 @@ def run_server(mode_path: Path) -> None:
 
     def review(messages):
         nonlocal rejected
-        reject = mode() == "review_recovery" and not rejected and FRIDAY_REPLY in str(messages)
+        reject = mode() == "review_recovery" and not rejected and wrong_reply in str(messages)
         rejected |= reject
         return {
             "breaches_or_discrepancies": reject,
-            "adjusted_reasoning": REVIEW_FEEDBACK if reject else None,
+            "adjusted_reasoning": feedback if reject else None,
         }
 
     def stream_delta(messages):
@@ -213,24 +220,24 @@ def run_server(mode_path: Path) -> None:
         latest_user = user_indices[-1]
         prompt = messages[latest_user]["content"]
         tool_results = [message for message in messages[latest_user + 1:] if message["role"] == "tool"]
-        if scenario == "stale_policy":
+        if scenario in ("stale_policy", "current_policy"):
             fee = re.search(r"Standard shipping costs \$(\d+\.\d+)", str(messages))
             assert fee is not None, "The retrieved shipping policy did not reach the model."
             return {"content": f"Standard shipping is ${fee[1]}."}
-        if scenario in MEMORY_CASES:
+        if scenario in MEMORY_CASES or scenario == "current_memory":
             return preference_delta(prompt, tool_results, len(user_indices))
         order_results = [message for message in tool_results
                          if message["tool_call_id"].startswith("fixture-check_order_status-")]
         if not order_results:
             if scenario == "wrong_order" or FOLLOW_UP in prompt:
                 injected("wrong_argument")
-            order_id = "5678" if (
-                OLDER_ORDER_QUESTION in prompt or FOLLOW_UP in prompt or scenario == "wrong_order"
-            ) else "1234"
+            order_id = secondary if (
+                f"First, where is order {secondary}?" in prompt or FOLLOW_UP in prompt or scenario == "wrong_order"
+            ) else primary
             return tool_call("check_order_status", {"order_id": order_id}, len(user_indices))
         if scenario == "wrong_draft" or (scenario == "review_recovery" and not rejected):
             injected("wrong_draft")
-            return {"content": FRIDAY_REPLY}
+            return {"content": wrong_reply}
         result = order_results[-1]["content"]
         if not result:
             return {"content": MISSING_ETA_REPLY}
@@ -238,7 +245,7 @@ def run_server(mode_path: Path) -> None:
             return {"content": TIMEOUT_REPLY}
         if FOLLOW_UP in prompt:
             return follow_up_delta(result, messages[:latest_user])
-        estimate = re.search(r"expected (Thursday|Friday)", result)
+        estimate = re.search(rf"expected ({day}|{other_day})", result)
         assert estimate is not None, "The model received an unexpected order result."
         return {"content": f"Your order is expected {estimate[1]}."}
 
@@ -250,6 +257,8 @@ def run_server(mode_path: Path) -> None:
         if mode() == "stale_policy" and candidates:
             injected("first_match")
             return candidates[:1]
+        if mode() == "current_policy":
+            return candidates[-1:]
         return candidates
 
     topics = dict(knowledge.POLICY_TOPICS)
@@ -257,15 +266,16 @@ def run_server(mode_path: Path) -> None:
     topics.update({f"versions/shipping_v{n}.md": shipping for n in (1, 2)})
     with (
         patch.object(knowledge, "POLICY_TOPICS", topics),
-        patch.object(knowledge, "POLICY_DATE", date(2026, 12, 26)),
+        patch.object(knowledge, "POLICY_DATE", date.fromisoformat(batch.get("date", "2026-12-26"))),
         patch.object(knowledge, "select_documents", first_match),
         patch.object(FakeOrders, "find", find),
         patch.object(preferences, "select_snapshot", select_snapshot),
         patch.object(preferences, "decode_channel", transform),
         patch.object(LiteLLMReactGenerator, "_encode_tool_results", encode_tool_messages),
         patch.dict(SAMPLE_ORDERS, {
-            "1234": replace(SAMPLE_ORDERS["1234"], revision=2),
-            "5678": replace(SAMPLE_ORDERS["5678"], expected_delivery="Friday"),
+            primary: replace(SAMPLE_ORDERS["1234"], id=primary, expected_delivery=day,
+                             revision=batch.get("revision", 2)),
+            secondary: replace(SAMPLE_ORDERS["5678"], id=secondary, expected_delivery=other_day),
         }),
     ):
         if config.exists():

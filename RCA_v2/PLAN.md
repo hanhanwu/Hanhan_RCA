@@ -147,11 +147,51 @@ Deterministic checks flagged 7 failures and the DeepInfra judge flagged 23 acros
 
 </details>
 
-### Step 3 — Localize suspected faults ✅
+### Step 3 — Localize suspected faults
 
 [Model 1 · LLM analysis](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model1_llm/report.html) · [Model 2 · Trace comparison](output/2026-12-30T05-49-09.388520Z/step3_fault_localization/model2_trace_comparison/report.html)
 
 Both models ranked the same first location on all nine failures, including Scenario 10. Model 1 suggested 25 locations and Model 2 suggested 23. Select Scenario 06 in both reports to see the difference. Model 2 identified only the recorded timeout at E9.
+
+<details>
+<summary>Local data guide · Model 3 and Model 4 reference dataset</summary>
+
+Open `RCA_v2/reference_data/v1/` on the capture machine. Git stores the [case definitions](retail-store/tests/reference_scenarios.py), [generator](retail-store/rca/reference.py) and [ignore rules](reference_data/.gitignore). The data stays local. The benchmark in `output/` remains separate.
+
+| File or directory inside v1 | How to use it |
+| --- | --- |
+| `manifest.json` | Check completion, extractor version, counts and batch settings |
+| `executions/ref_01_16.json` | Inspect a conflicting order revision followed by a missing tool payload |
+| `traces/ref_01_16_1.json` | Inspect the raw spans for its first turn. Each turn has a separate file |
+| `anomalies/ref_01_16.json` | See every detected feature before ranking. Join event IDs to the execution via `localize.observations` |
+| `coverage.json` | Count executions with each feature by outcome. Omitted counts are zero |
+| `outcomes.json` | Use historical outcome classes for Ochiai. Keep expected replies outside feature extraction |
+| `fault_origins.json` | Fixture-derived event IDs checked against the recorded intervention. Reserve for supervised labels |
+| `groups.json` | Keep related fault variants together in validation folds, including both causes of the combined case |
+
+From `RCA_v2/retail-store`, use `python -m rca.reference --version v1` to create or resume the dataset. A completed version is frozen. Choose another version for a new capture. Use `--workers 1` to limit concurrent local engines. The fixture uses deterministic model responses. A fresh capture generates new timestamps, session IDs and trace IDs. Preserve the entire local folder for exact replay of the recorded data.
+
+</details>
+
+<details>
+<summary>Reference coverage and interpretation</summary>
+
+The 15 batches contain 300 local fixture executions across 578 turns. Each batch varies order IDs, delivery dates, record revisions and the policy lookup date. The cases use the demo customer and include single-turn, multi-turn and cross-session histories.
+
+| Final outcome | Executions | Interpretation |
+| --- | ---: | --- |
+| Healthy | 75 | Correct answer without an injected fault |
+| Recovered during review | 15 | Review rejected the incorrect draft before delivery |
+| Recovered on follow-up | 60 | A fresh request succeeded after the customer saw an incorrect or incomplete reply |
+| Failed | 150 | The final reply remained incorrect |
+
+The extractor saved 585 observations across 11 features. Three features have only 15 examples each, all failures. These are outdated policy selection, outdated policy input and memory version mismatch. Review acceptance of a contradiction occurs in 120 failures and 45 recoveries. A frequent downstream symptom may therefore outrank the initiating error under Ochiai.
+
+The 578 reference trace IDs are distinct from all 17 benchmark trace IDs. The 240 fixture origin labels include both interventions in each of 15 combined cases. These are controlled injection labels, without independent human adjudication.
+
+For final-reply localization both recovery groups count as successes. Keep the distinction for workflow analysis. A correct last reply can conceal an earlier problem. These cases share defect types with the benchmark and repeat controlled templates. Treat comparisons as exploratory. Exclude filenames, case indices, groups and answer keys from model features.
+
+</details>
 
 <details>
 <summary>Four localization methods · Models 1 and 2 complete, Models 3 and 4 planned</summary>
