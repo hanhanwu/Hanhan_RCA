@@ -137,3 +137,19 @@ RETAIL_TRACE=1 .venv/bin/python main.py
 ```
 
 Open [the chat](http://localhost:8800/chat). Guests need a signed customer token to access orders. For an authenticated order lookup, run `.venv/bin/python -m tests.step2_smoke` in another terminal from this directory. Live requests use the configured model and may incur charges.
+
+### Review shared Step 3 anomalies
+
+The capture CLI saves one local JSON file per execution in
+`step3_fault_localization/shared_anomalies/`, including empty lists. To backfill
+an existing run from its Step 1 records, run `python -m rca.anomalies <run-root>`.
+Model 2 also fills this cache when needed. Bump `VERSION` in `rca/anomalies.py`
+when extraction rules change. A changed version or changed request/event content
+regenerates the affected file in place.
+
+The manifest counts observations before ranking. Multiple features may point to
+one event. Count each feature once per execution for statistical analysis.
+A rejected draft can retain a contradiction even after recovery. Model 2 skips
+these rejected rows and uses the stored factors to score other candidates.
+Comparisons against optional historical peers are computed separately by Model 2.
+The files contain trace evidence and follow the existing local-only output rules.

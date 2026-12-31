@@ -86,6 +86,24 @@ Each step records latency, token usage and API cost per execution in a local `me
 
 </details>
 
+<details>
+<summary>Local data guide · benchmark traces, labels, rankings and experiments</summary>
+
+Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520Z/manifest.json) for the measured benchmark. Git includes the run manifest and HTML reports. The following files live on the machine that ran the benchmark. A fresh clone needs a local copy to reproduce the exact run.
+
+| Local path under the run | Contents |
+| --- | --- |
+| `step1_execution_traces/executions/` and `traces/` | Structured turns and raw spans, joined by execution ID |
+| `step1_execution_traces/ground_truth.json` and `step2_*_ground_truth.json` | Evaluator-only answer keys and fixture checks |
+| `step2_failure_detection/{deterministic,lm_judge}/` | Per-execution detector results |
+| `step3_fault_localization/shared_anomalies/` | Unranked evidence including rejected contradictions and empty executions |
+| `step3_fault_localization/{model1_llm,model2_trace_comparison}/` | Ranked suspects, evidence and timing files |
+| `step4_iterative_experiments/<model>/` | Per-execution proposals, replays and outcomes |
+
+From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild missing anomaly files from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 files. Execution 09 retains a rejected draft and execution 11 records two features at E35.
+
+</details>
+
 ### Step 1 — Execute and collect traces ✅
 
 Captured **17 turns across 11 scenarios**. Nine ended with an incorrect reply, one recovered before delivery and one was the healthy baseline.

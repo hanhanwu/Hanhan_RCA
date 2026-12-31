@@ -9,7 +9,7 @@ from tests.step2_smoke import send_turn
 from tests.step3_smoke import turn_spans
 from tests.step4_rca import SCENARIOS, capture_server, verify_turn
 
-from . import metrics, runs
+from . import anomalies, metrics, runs
 from .runs import write
 from .collector import collect
 from .schema import Execution
@@ -101,8 +101,9 @@ if __name__ == "__main__":
     mode.add_argument("--reuse", type=Path, help="Copy a completed Step 1 from a previous run root")
     args = parser.parse_args()
     if args.reuse:
-        print(runs.reuse(args.reuse.resolve()) / runs.CAPTURE)
-    elif args.resume:
-        capture(args.resume.resolve() / runs.CAPTURE, resume=True)
+        root = runs.reuse(args.reuse.resolve())
+        print(root / runs.CAPTURE)
     else:
-        capture(runs.create() / runs.CAPTURE)
+        root = args.resume.resolve() if args.resume else runs.create()
+        capture(root / runs.CAPTURE, resume=bool(args.resume))
+    anomalies.build(root)
