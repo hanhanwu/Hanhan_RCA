@@ -225,4 +225,6 @@ __marimo__/
 # macOS metadata
 *.DS_Store*
 
-/TraceShark/UI_design/
+/KnowWhy/UI_design/*
+!/KnowWhy/UI_design/KnowWhy_logo*.png
+!/KnowWhy/UI_design/*.svg

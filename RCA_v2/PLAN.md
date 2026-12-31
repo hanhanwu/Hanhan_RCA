@@ -8,7 +8,7 @@
 - Explain what went wrong, what worked, and what remains uncertain, with evidence people can review.
 - Determine which RCA approaches resolve failures most reliably with the least time, cost, and human intervention.
 
-**Current benchmark.** TraceShark evaluated 94 corrections across four localization methods on nine failed retail workflows. Models 1 and 4 each passed eight cases cleanly. Models 2 and 3 each passed seven within three attempts. All four recovered from the timeout. [Jump to the implementations](#how-the-four-localizers-work) or [compare results](#benchmark-results).
+**Current benchmark.** KnowWhy evaluated 94 corrections across four localization methods on nine failed retail workflows. Models 1 and 4 each passed eight cases cleanly. Models 2 and 3 each passed seven within three attempts. All four recovered from the timeout. [Jump to the implementations](#how-the-four-localizers-work) or [compare results](#benchmark-results).
 
 ## Scenarios
 

@@ -100,9 +100,12 @@ main {
     10rem/20rem 20rem;
 }
 .home img {
-  width: 320rem;
-  margin: 18rem auto -24rem;
   mix-blend-mode: screen;
+  width: 320rem;
+  aspect-ratio: 1;
+  object-fit: contain;
+  padding: 24rem;
+  margin: 18rem auto -24rem;
 }
 h1,
 h2 {
@@ -132,6 +135,31 @@ dialog {
 }
 .home .bag {
   width: 84rem;
+}
+@media (min-width: 801px) {
+  .home {
+    display: grid;
+    grid-template-columns: 1fr min(672rem, 52vw) 1fr;
+    padding-bottom: min(170rem, 20vh);
+    place-content: center;
+    text-align: left;
+  }
+  .home img {
+    grid-row: 1 / 3;
+    width: min(372rem, 100%);
+    justify-self: end;
+    padding: 12rem;
+    align-self: center;
+    margin: 0;
+  }
+  .home h1 {
+    grid-column: 2;
+    align-self: end;
+  }
+  .home button {
+    grid-column: 2;
+    margin: 0;
+  }
 }
 em,
 nav b {

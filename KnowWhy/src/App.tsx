@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { cases, flagged, failures, workflow, type Case } from "./data";
-import logo from "../UI_design/trace_shark_logo.png";
+import logo from "../UI_design/KnowWhy_logo.png";
 import "./style.css";
 
 function highlightCode(text: string) {
@@ -499,8 +499,8 @@ function App() {
     <>
       <header>
         <button onClick={() => go(0)}>
-          <img src={logo} />
-          TraceShark
+          <img src={logo} alt="" />
+          KnowWhy
         </button>
         {page > 0 && (
           <button
@@ -533,7 +533,7 @@ function App() {
       </header>
       {page === 0 ? (
         <main className="home">
-          <img src={logo} />
+          <img src={logo} alt="KnowWhy" />
           <h1>Choose an agent</h1>
           <button onClick={() => go(1)}>
             <Bag />

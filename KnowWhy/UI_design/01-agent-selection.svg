@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024" font-family="Arial, sans-serif"><title>Choose an agent</title><defs><linearGradient id="sun" x2="30%" y2="100%"><stop stop-color="#ffea52"/><stop offset="1" stop-color="#ffab20"/></linearGradient>
+<filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#30291e"/></pattern><image id="logo" width="100" height="100" xlink:href="KnowWhy_logo.png"/></defs>
+<rect x="0" y="0" width="1536" height="1024" fill="#0b0907" rx="0" stroke="none"/>
+<rect x="0" y="0" width="1536" height="80" fill="#000000" rx="0" stroke="none"/>
+<use xlink:href="#logo" transform="translate(34 0) scale(.8)"/>
+<text x="124" y="49" text-anchor="start" font-size="26" fill="white" font-weight="700">KnowWhy</text>
+<rect x="0" y="80" width="1536" height="944" fill="url(#dots)" rx="0" stroke="none"/>
+<circle cx="768" cy="272" r="93" fill="#0b0907"/><image width="100" height="100" xlink:href="KnowWhy_logo_transparent.png" transform="translate(632 122) scale(2.72)"/>
+<text x="768" y="435" text-anchor="middle" font-size="44" fill="#ffffff" font-weight="700">Choose an agent</text>
+<g transform="translate(0 -55)">
+<rect x="432" y="542" width="672" height="164" fill="#191714" rx="18" stroke="#ff9c29"/>
+<g transform="translate(464 581)" aria-label="Retail support">
+<rect width="84" height="84" rx="20" fill="url(#sun)"/>
+<path d="M31 33V26a11 11 0 0 1 22 0v7" fill="none" stroke="#241608" stroke-width="5"/>
+<path d="M21 29H63L66 60Q66 68 58 68H26Q18 68 18 60Z" fill="#241608"/>
+<path d="M31 48Q42 62 53 48" fill="none" stroke="#ffda42" stroke-width="4" stroke-linecap="round"/></g>
+<text x="576" y="633" text-anchor="start" font-size="26" fill="#ffffff" font-weight="700">Retail Support Agent</text>
+
+<rect filter="url(#glow)" x="1016" y="596" width="54" height="54" fill="#ffa42b" rx="27" stroke="none"/>
+<text x="1043" y="631" text-anchor="middle" font-size="27" fill="#0b0907" font-weight="400">→</text>
+</g></svg>

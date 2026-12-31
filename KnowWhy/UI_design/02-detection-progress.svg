@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1080" viewBox="0 0 1536 1080" font-family="Arial, sans-serif"><title>Detecting Failures</title><defs><linearGradient id="nextGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffda68"/><stop offset="55%" stop-color="#dfa948"/><stop offset="100%" stop-color="#b17a3c"/></linearGradient><linearGradient id="sun" x2="30%" y2="100%"><stop stop-color="#ffea52"/><stop offset="1" stop-color="#ffab20"/></linearGradient>
+<filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#30291e"/></pattern><image id="logo" width="100" height="100" xlink:href="KnowWhy_logo.png"/></defs>
+<rect x="0" y="0" width="1536" height="1080" fill="#0b0907" rx="0" stroke="none"/>
+<rect x="0" y="0" width="1536" height="80" fill="#000000" rx="0" stroke="none"/>
+<use xlink:href="#logo" transform="translate(34 0) scale(.8)"/>
+<text x="124" y="49" text-anchor="start" font-size="26" fill="white" font-weight="700">KnowWhy</text>
+<rect x="1210" y="17" width="286" height="46" fill="#27221a" rx="10" stroke="none"/>
+<g transform="translate(1221 25) scale(.36)" aria-label="Retail support">
+<rect width="84" height="84" rx="20" fill="url(#sun)"/>
+<path d="M31 33V26a11 11 0 0 1 22 0v7" fill="none" stroke="#241608" stroke-width="5"/>
+<path d="M21 29H63L66 60Q66 68 58 68H26Q18 68 18 60Z" fill="#241608"/>
+<path d="M31 48Q42 62 53 48" fill="none" stroke="#ffda42" stroke-width="4" stroke-linecap="round"/></g><text x="1264" y="46" text-anchor="start" font-size="17" fill="white" font-weight="600">Retail Support Agent</text>
+<text x="1460" y="45" text-anchor="start" font-size="21" fill="white" font-weight="400">⌄</text>
+<rect x="308" y="253" width="920" height="535" fill="#191714" rx="22" stroke="#40392e"/>
+<text x="368" y="537" text-anchor="start" font-size="17" fill="#d9d0c0" font-weight="400">Scenarios checked</text>
+<text x="638" y="537" text-anchor="start" font-size="17" fill="#d9d0c0" font-weight="400">Scenarios flagged</text>
+<text x="908" y="537" text-anchor="start" font-size="17" fill="#d9d0c0" font-weight="400">Failed checks</text>
+<rect x="368" y="585" width="800" height="1" fill="#40392e" rx="12" stroke="none"/>
+<text x="368" y="646" text-anchor="start" font-size="19" fill="#ffffff" font-weight="600">Deterministic checks</text>
+<text x="368" y="708" text-anchor="start" font-size="19" fill="#ffffff" font-weight="600">LLM judge</text>
+<rect x="368" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="368" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="368" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="441" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="441" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="441" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="514" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;visible;visible;visible;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="514" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="514" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="587" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;visible;visible;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="587" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="587" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="660" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;visible;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="660" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="660" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="733" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;visible;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="733" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="733" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="806" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="806" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="806" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="879" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="879" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="879" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="952" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="952" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="952" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="1025" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="1025" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="1025" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<rect x="1098" y="394" width="68" height="12" rx="6" fill="#40392e"/>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="1098" y="394" width="68" height="12" rx="6" fill="url(#sun)"/></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<rect x="1098" y="394" width="68" height="12" rx="6" fill="#ffa42b" filter="url(#glow)"><animate attributeName="width" values="4;68" dur="1.5s" repeatCount="indefinite"/></rect></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">0 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">0</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">0</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">1 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">0</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">0</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">2 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">1</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">1</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">3 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">2</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">5</text>
+</g>
+<g visibility="visible"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">4 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">3</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">10</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">5 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">4</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">13</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">6 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">5</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">17</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">7 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">6</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">20</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">8 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">7</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">24</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">9 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">8</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">26</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;hidden;hidden" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detecting Failures</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">10 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">8</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">26</text>
+</g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<text x="340" y="313" font-size="36" fill="#ffffff" font-weight="700">Detection Complete</text>
+<text x="368" y="502" font-size="34" fill="#ffffff" font-weight="700">11 / 11</text>
+<text x="638" y="502" font-size="34" fill="#ff7586" font-weight="700">9</text>
+<text x="908" y="502" font-size="34" fill="#ff7586" font-weight="700">30</text>
+</g>
+<g visibility="visible"><animate attributeName="display" calcMode="discrete" values="inline;inline;inline;inline;inline;inline;inline;inline;inline;inline;inline;none;none" dur="19.5s" repeatCount="indefinite"/>
+<g visibility="hidden"><animate attributeName="visibility" values="visible;hidden" keyTimes="0;0.3" calcMode="discrete" dur="1.5s" repeatCount="indefinite"/>
+<rect x="1024" y="625" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Checking…</text>
+<rect x="1024" y="687" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Pending</text>
+</g><g><animate attributeName="visibility" values="hidden;visible" keyTimes="0;0.3" calcMode="discrete" dur="1.5s" repeatCount="indefinite"/>
+<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
+<rect x="1024" y="687" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Evaluating…</text>
+</g></g>
+<g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible" dur="19.5s" repeatCount="indefinite"/>
+<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
+<rect x="1024" y="687" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
+</g><style>.nav:hover rect {stroke:white;stroke-width:2} .nav:hover text {fill:#fff} .nav.forward:hover text {fill:#151413}</style>
+<a class="nav " href="01-agent-selection.svg">
+<rect x="40" y="1012" width="134" height="44" rx="12" fill="#191714" stroke="#736959"/><text x="107" y="1040" font-weight="600" font-size="17" text-anchor="middle" fill="white">←  Previous</text>
+</a>
+<a class="nav forward" href="03-failure-analysis.svg">
+<rect x="1362" y="1012" width="134" height="44" rx="12" fill="url(#nextGold)" stroke="#d5ae69"/><text x="1429" y="1040" font-weight="600" font-size="17" text-anchor="middle" fill="#151413">Next  →</text>
+</a>
+</svg>
