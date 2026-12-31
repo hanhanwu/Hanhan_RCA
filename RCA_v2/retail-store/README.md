@@ -88,56 +88,6 @@ Open `$ROOT/step3_fault_localization/model2_trace_comparison/report.html`. The l
 
 - By default, ranking uses only the observed execution. To supply history, repeat `--success /path/to/execution.json` for verified successful Step 1 executions from a compatible application version outside the benchmark run. No controls are generated.
 
-### Independent Top-1 and Top-3 benchmark
-
-Each localizer needs its own Step 4 proposals, replays and evaluation, even when two models select the same event. Set `ROOT` to the shared run directory and choose a completed localizer with no existing Step 4 output. Set `METHOD` to `model1_llm`, `model2_trace_comparison`, `model3_statistical` or `model4_lambdamart`. Proposal generation, audits and fidelity checks can incur API charges.
-
-```sh
-METHOD=model4_lambdamart
-RUN="$ROOT/step4_iterative_experiments/$METHOD"
-.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer "$METHOD" --benchmark
-.venv/bin/python -m rca.experiments.capture "$RUN"
-.venv/bin/python -m rca.experiments.capture "$RUN" --regression
-.venv/bin/python -m rca.experiments.audit "$RUN"
-.venv/bin/python -m rca.experiments.fidelity "$RUN"
-.venv/bin/python -m rca.experiments.report "$RUN"
-```
-
-The benchmark evaluates every available initial location, up to three per failed execution. Each correction runs independently even after a clean pass. The report shows the original workflow and all attempts side by side. Only exact replies advance to healthy controls.
-
-Top-1 counts a clean first pass. Top-3 counts a scenario once if any available attempt passes cleanly. Both divide by all failed executions. Recoveries and abstentions earn no credit. Missing results keep the affected metric unknown until all requested attempts finish. Later localization rounds are excluded.
-
-To expand an existing first-attempt run, replace the proposal command above with `.venv/bin/python -m rca.experiments.propose "$RUN"`. This retains the frozen proposals and generates the remaining ones. Continue with capture through reporting as above.
-
-### Local measurements
-
-Each step writes `metrics.json` in its output directory. Steps 3 and 4 use a separate directory per model. Each execution lists operations, durations, usage and cost sources. Step 4 groups attempt operations separately from shared work such as the baseline and final assessment. The run-level `metrics.json` summarizes all steps and compares models on the same failed executions. Rates are fractions between 0 and 1.
-
-Comparison latency sums active work in Steps 2 and 3, excluding gaps between commands. Comparison cost averages only Step 3 API charges across failed executions. All steps still record their own costs. API costs use returned usage charges or estimates. For calls without either, set the environment variable `RCA_PRICES_USD_PER_MILLION` to a JSON object keyed by the full model name with numeric `input` and `output` rates in USD per million tokens. Simulated fixture calls cost zero. Unknown values are `null`. Only retries visible to the runner can be counted individually.
-
-Git includes the run manifest and HTML reports. Raw records, step manifests, metrics and logs stay local. A checkout with reports alone requires a fresh capture to run the pipeline.
-
-## Original fixture verification
-
-```sh
-.venv/bin/python -m pytest -q
-.venv/bin/python -m tests.step4_rca --output parlant-data/run-001
-```
-
-Choose a new output directory for each run. The 11 original scenarios use the real Parlant engine with controlled model responses and test credentials. The runner checks that the intended behavior occurred, including deliberately wrong responses. Passing these checks means the scenarios reproduced successfully.
-
-The output includes raw traces under `traces/`, a server log, and `scenarios.json`. Keep these files local. The scenario metadata includes expected causes and answers, so keep it separate from inputs to the RCA agent.
-
-## Run a live conversation
-
-Set `DEEPINFRA_API_KEY` (or `deepinfra_api_key`) and `LLM_MODEL` in the repository root `.env`. For a fresh checkout, use [.env.example](.env.example) to create a local `.env` here with development settings and three independent random authentication secrets. Leave model overrides unset to use the root settings.
-
-```sh
-RETAIL_TRACE=1 .venv/bin/python main.py
-```
-
-Open [the chat](http://localhost:8800/chat). Guests need a signed customer token to access orders. For an authenticated order lookup, run `.venv/bin/python -m tests.step2_smoke` in another terminal from this directory. Live requests use the configured model and may incur charges.
-
 ### Review shared Step 3 anomalies
 
 The capture CLI saves one row per execution in
@@ -175,27 +125,15 @@ features = next(r["anomalies"] for r in read(root / "anomalies.jsonl")
 
 ### Model 3 · Ochiai benchmark
 
-From `retail-store`, select a run with a completed Step 2 and the frozen local
-reference folder. Use a fresh run for a new experiment. The first command fits
-the 11 feature scores locally, checks the two populations for overlap and writes
-`statistics.json`, per-execution rankings and `report.html`. The remaining
-commands use the configured Step 4 provider and local replay servers.
+With Step 2 complete and the frozen reference data available, fit the feature scores and check for overlap between the reference and benchmark executions.
 
 ```sh
-root="../output/<run-id>"
-python -m rca.statistical "$root" --reference ../reference_data/v1
-python -m rca.experiments.propose --root "$root" --benchmark --localizer model3_statistical
-out="$root/step4_iterative_experiments/model3_statistical"
-python -m rca.experiments.capture "$out"
-python -m rca.experiments.capture "$out" --regression
-python -m rca.experiments.audit "$out"
-python -m rca.experiments.fidelity "$out"
-python -m rca.experiments.report "$out"
+.venv/bin/python -m rca.statistical "$ROOT" --reference ../reference_data/v1
 ```
 
-To resume interrupted proposal generation, use `python -m rca.experiments.propose "$out"`.
-The benchmark tests all initial ranks independently and skips matched final replies.
-Only clean passes earn Top-1 or Top-3 credit. The Step 4 report is `$out/report.html`.
+Open `statistics.json`, the per-execution rankings and `report.html` in
+`$ROOT/step3_fault_localization/model3_statistical/`. For Step 4, follow the
+[independent benchmark](#independent-top-1-and-top-3-benchmark) with `METHOD=model3_statistical`.
 
 ### Model 4 · LambdaMART localization
 
@@ -204,7 +142,7 @@ LightGBM wheel also needs OpenMP (`brew install libomp`). Choose a completed
 capture with Step 2 results and no existing Model 4 output.
 
 ```sh
-python -m rca.lambdamart "../output/<run-id>" --reference ../reference_data/v1
+.venv/bin/python -m rca.lambdamart "$ROOT" --reference ../reference_data/v1
 ```
 
 In `step3_fault_localization/model4_lambdamart/`, open `report.html` for the
@@ -213,9 +151,57 @@ rankings, `statistics.json` for family validation and feature gain, and
 fixture interventions. Each validation hit means at least one labeled event
 appears in the specified ranks. Step 4 separately tests actual corrections.
 
-
 After localization, run the [independent benchmark](#independent-top-1-and-top-3-benchmark)
 with `METHOD=model4_lambdamart`. The Step 4 report is in
 `$ROOT/step4_iterative_experiments/model4_lambdamart/report.html`.
 Compare the four models in the [benchmark summary](../PLAN.md)
 or inspect the `comparison` object in the run’s local `metrics.json`.
+
+### Independent Top-1 and Top-3 benchmark
+
+Each localizer needs its own Step 4 proposals, replays and evaluation, even when two models select the same event. Set `ROOT` to the shared run directory and choose a completed localizer with no existing Step 4 output. Set `METHOD` to `model1_llm`, `model2_trace_comparison`, `model3_statistical` or `model4_lambdamart`. Proposal generation, audits and fidelity checks can incur API charges.
+
+```sh
+METHOD=model4_lambdamart
+RUN="$ROOT/step4_iterative_experiments/$METHOD"
+.venv/bin/python -m rca.experiments.propose --root "$ROOT" --localizer "$METHOD" --benchmark
+.venv/bin/python -m rca.experiments.capture "$RUN"
+.venv/bin/python -m rca.experiments.capture "$RUN" --regression
+.venv/bin/python -m rca.experiments.audit "$RUN"
+.venv/bin/python -m rca.experiments.fidelity "$RUN"
+.venv/bin/python -m rca.experiments.report "$RUN"
+```
+
+The benchmark evaluates every available initial location, up to three per failed execution. Each correction runs independently even after a clean pass. The report shows the original workflow and all attempts side by side. Only exact replies advance to healthy controls.
+
+Top-1 counts a clean first pass. Top-3 counts a scenario once if any available attempt passes cleanly. Both divide by all failed executions. Recoveries and abstentions earn no credit. Missing results keep the affected metric unknown until all requested attempts finish. Later localization rounds are excluded.
+
+To expand an existing first-attempt run, replace the proposal command above with `.venv/bin/python -m rca.experiments.propose "$RUN"`. This retains the frozen proposals and generates the remaining ones. Continue with capture through reporting as above.
+
+### Local measurements
+
+Each step writes `metrics.json` in its output directory. Steps 3 and 4 use a separate directory per model. Each execution lists operations, durations, usage and cost sources. Step 4 groups attempt operations separately from shared work such as the baseline and final assessment. The run-level `metrics.json` summarizes all steps and compares models on the same failed executions. Rates are fractions between 0 and 1.
+
+Comparison latency sums active work in Steps 2 and 3, excluding gaps between commands. Comparison cost averages only Step 3 API charges across failed executions. All steps still record their own costs. API costs use returned usage charges or estimates. For calls without either, set the environment variable `RCA_PRICES_USD_PER_MILLION` to a JSON object keyed by the full model name with numeric `input` and `output` rates in USD per million tokens. Simulated fixture calls cost zero. Unknown values are `null`. Only retries visible to the runner can be counted individually.
+
+Git includes the run manifest and HTML reports. Raw records, step manifests, metrics and logs stay local. A checkout with reports alone requires a fresh capture to run the pipeline.
+
+## Original fixture verification
+
+```sh
+.venv/bin/python -m tests.step4_rca --output parlant-data/run-001
+```
+
+Choose a new output directory for each run. The 11 original scenarios use the real Parlant engine with controlled model responses and test credentials. The runner checks that the intended behavior occurred, including deliberately wrong responses. Passing these checks means the scenarios reproduced successfully.
+
+The output includes raw traces under `traces/`, a server log, and `scenarios.json`. Keep these files local. The scenario metadata includes expected causes and answers, so keep it separate from inputs to the RCA agent.
+
+## Run a live conversation
+
+Set `DEEPINFRA_API_KEY` (or `deepinfra_api_key`) and `LLM_MODEL` in the repository root `.env`. For a fresh checkout, use [.env.example](.env.example) to create a local `.env` here with development settings and three independent random authentication secrets. Leave model overrides unset to use the root settings.
+
+```sh
+RETAIL_TRACE=1 .venv/bin/python main.py
+```
+
+Open [the chat](http://localhost:8800/chat). Guests need a signed customer token to access orders. For an authenticated order lookup, run `.venv/bin/python -m tests.step2_smoke` in another terminal from this directory. Live requests use the configured model and may incur charges.

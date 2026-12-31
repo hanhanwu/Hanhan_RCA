@@ -8,7 +8,7 @@
 - Explain what went wrong, what worked, and what remains uncertain, with evidence people can review.
 - Determine which RCA approaches resolve failures most reliably with the least time, cost, and human intervention.
 
-**Current benchmark.** KnowWhy evaluated 94 corrections across four localization methods on nine failed retail workflows. Models 1 and 4 each passed eight cases cleanly. Models 2 and 3 each passed seven within three attempts. All four recovered from the timeout. [Jump to the implementations](#how-the-four-localizers-work) or [compare results](#benchmark-results).
+**Current benchmark.** The RCA benchmark evaluated 94 corrections across four localization methods on nine failed retail workflows. Models 1 and 4 each passed eight cases cleanly. Models 2 and 3 each passed seven within three attempts. All four recovered from the timeout. [KnowWhy](../KnowWhy/README.md) shows the Model 1 results for all 11 workflows. [Jump to the implementations](#how-the-four-localizers-work) or [compare results](#benchmark-results).
 
 ## Scenarios
 
@@ -132,11 +132,11 @@ In Scenario 04, review E12 scored 0.7628 (120 failures and 45 successes), ahead 
 <details>
 <summary>Model 4 · LambdaMART features, labels and validation</summary>
 
-[`candidates()`](retail-store/rca/lambdamart.py#L20) merges observations by event. The seven inputs are whether the event is first among candidates, the number of earlier candidates, draft contradiction, propagation of an upstream error, evidence strength, downstream impact and the highest Ochiai score.
+[`candidates()`](retail-store/rca/lambdamart.py#L18) merges observations by event. The seven inputs are whether the event is first among candidates, the number of earlier candidates, draft contradiction, propagation of an upstream error, evidence strength, downstream impact and the highest Ochiai score.
 
-**Ochiai supplies one feature. Fault origins supply the training labels.** [`train()`](retail-store/rca/lambdamart.py#L43) assigns label 1 to an event listed in `fault_origins.json` for that execution and 0 to other candidates. LightGBM’s `lambdarank` objective compares candidates within the same execution. Of 300 reference executions, 180 supplied both positive and negative candidates (525 events, 195 positives). The 75 healthy and 45 single-candidate executions supplied no ranking pairs.
+**Ochiai supplies one feature. Fault origins supply the training labels.** [`train()`](retail-store/rca/lambdamart.py#L41) assigns label 1 to an event listed in `fault_origins.json` for that execution and 0 to other candidates. LightGBM’s `lambdarank` objective compares candidates within the same execution. Of 300 reference executions, 180 supplied both positive and negative candidates (525 events, 195 positives). The 75 healthy and 45 single-candidate executions supplied no ranking pairs.
 
-[`validate()`](retail-store/rca/lambdamart.py#L78) holds out one defect family at a time. Inside each training partition, the Ochiai feature for each row excludes its entire family. Held-out events use counts from the training partition only. The final benchmark fits on all reference families. [`rank()`](retail-store/rca/lambdamart.py#L66) sorts predictions within an execution and breaks ties by event order. Scores express relative preference within one execution.
+[`validate()`](retail-store/rca/lambdamart.py#L76) holds out one defect family at a time. Inside each training partition, the Ochiai feature for each row excludes its entire family. Held-out events use counts from the training partition only. The final benchmark fits on all reference families. [`rank()`](retail-store/rca/lambdamart.py#L64) sorts predictions within an execution and breaks ties by event order. Scores express relative preference within one execution.
 
 | Held-out origin check | LambdaMART | Earliest anomaly |
 | --- | ---: | ---: |

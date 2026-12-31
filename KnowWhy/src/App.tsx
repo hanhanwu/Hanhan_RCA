@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { cases, flagged, failures, workflow, type Case } from "./data";
 import logo from "../UI_design/KnowWhy_logo.png";
@@ -140,7 +140,7 @@ function Analysis({
   inspect: Inspect;
   retry: () => void;
 }) {
-  const rows = workflow(c);
+  const rows = useMemo(() => workflow(c), [c]);
   const running = page === 4 && tick < c.attempts.length;
   const winner = c.attempts.find((a) => a.outcome === "passed");
   const fallback = c.attempts.find((a) => a.outcome === "recovered");
@@ -173,7 +173,7 @@ function Analysis({
         </div>
       ))}
       {rows.map(
-        ({ title, subtitle, functionName, checks, events, suspects }, i) => {
+        ({ title, subtitle, functionName, checks, eventIds, suspects }, i) => {
           const failed = checks.some((x) => x.status === "fail");
           return (
             <div className="row" key={title}>
@@ -190,7 +190,7 @@ function Analysis({
                       title,
                       <>
                         {i === 1 ? <p>{c.requests.join(" → ")}</p> : null}
-                        <Evidence c={c} ids={events.map(([id]) => id)} />
+                        <Evidence c={c} ids={eventIds} />
                       </>,
                     )
                   }
@@ -387,10 +387,12 @@ function Analysis({
                 <em>⌄</em>
               </button>
             </div>
-          ) : fallback ? (
+          ) : c.attempts.length > 0 ? (
             <div className="retry">
               <h2>No successful attempts</h2>
-              <p>Click Next below to explore the recorded fallback.</p>
+              {fallback && (
+                <p>Click Next below to explore the recorded fallback.</p>
+              )}
               <button
                 className="link"
                 onClick={() => inspect("Recorded attempts", history)}
@@ -401,7 +403,11 @@ function Analysis({
           ) : (
             <div className="control-result">
               <h2>
-                {c.prevention ? "Prevention check passed" : c.failures ? "Recovered during review" : "Healthy control"}
+                {c.prevention
+                  ? "Prevention check passed"
+                  : c.failures
+                    ? "Recovered during review"
+                    : "Healthy control"}
               </h2>
               <p>{highlightCode(c.actual)}</p>
             </div>
@@ -421,9 +427,12 @@ function Analysis({
 const resultKey = (item: Case) => "traceshark:rca:v1:" + item.name;
 function resolved(item: Case, page: number) {
   return (
-    page === 5 ||
-    (page === 4 &&
-      (item.prevention || item.attempts.some((a) => a.outcome === "passed")))
+    page >= 4 &&
+    (item.prevention ||
+      item.attempts.some(
+        (a) =>
+          a.outcome === "passed" || (page === 5 && a.outcome === "recovered"),
+      ))
   );
 }
 function App() {
@@ -436,7 +445,9 @@ function App() {
       ),
   );
   const [page, setPage] = useState(0),
-    [c, select] = useState(cases[3]),
+    [c, select] = useState(
+      cases.find((item) => item.name === "Wrong order") ?? cases[0],
+    ),
     [tick, setTick] = useState(0);
   const [details, setDetails] = useState<ReactNode>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -494,7 +505,10 @@ function App() {
     dialog.current?.showModal();
   };
   const needsRetry =
-    page === 4 && !busy && c.attempts.length > 0 && !resolved(c, page);
+    page === 4 &&
+    !busy &&
+    !resolved(c, page) &&
+    c.attempts.some((a) => a.outcome === "recovered");
   return (
     <>
       <header>

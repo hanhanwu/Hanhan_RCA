@@ -1,7 +1,5 @@
 """Model 4. Train LightGBM on event candidates, holding out entire defect families."""
-import argparse
 from collections import defaultdict
-from pathlib import Path
 
 import lightgbm as lgb
 import numpy as np
@@ -126,8 +124,4 @@ def benchmark(root, reference):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path)
-    parser.add_argument("--reference", type=Path, default=runs.OUTPUT.parent / "reference_data/v1")
-    args = parser.parse_args()
-    print(benchmark(args.root.resolve(), args.reference.resolve()))
+    print(benchmark(*statistical.benchmark_paths(__doc__)))
