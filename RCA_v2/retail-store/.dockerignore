@@ -1,0 +1,14 @@
+# Keep local state and credentials out of the build context.
+**
+!/*.py
+!requirements.txt
+!pytest.ini
+!LICENSE
+!domains/**/*.py
+!knowledge/**/*.md
+!rca/**/*.py
+!rca/**/*.html
+!tests/**/*.py
+**/.env*
+**/*.env
+**/__pycache__/
