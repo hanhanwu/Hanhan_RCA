@@ -22,6 +22,7 @@ x-agent: &agent
 
 services:
   prod:
+    image: ${RETAIL_PROD_IMAGE:-${RETAIL_IMAGE}}
     <<: *agent
     env_file: ./prod.env
     environment:

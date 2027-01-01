@@ -86,15 +86,20 @@ class Runtime:
         return replace(order, status=data["status"], expected_delivery=data["eta"], revision=data["revision"])
 
 
+RELEASE = Path("/opt/retail/programs.json")
 active = Runtime()
 
 
 def configure(path, role):
     global active
     active = Runtime()
+    if path and role != "sandbox":
+        raise ValueError("Unreleased correction files are restricted to the sandbox")
+    if role in {"prod", "sandbox"} and RELEASE.is_file():
+        if path:
+            raise ValueError("Cannot override a packaged release")
+        path = RELEASE
     if path:
-        if role != "sandbox":
-            raise ValueError("Unreleased correction files are restricted to the sandbox")
         specs = json.loads(Path(path).read_text())
         if not isinstance(specs, list) or not specs:
             raise ValueError("Expected a nonempty list of programs")

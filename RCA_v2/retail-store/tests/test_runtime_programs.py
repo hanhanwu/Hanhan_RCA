@@ -26,6 +26,7 @@ def test_duplicate_and_conflicting_versions():
 
 
 def test_no_unreleased_program_in_prod(tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, "RELEASE", tmp_path / "absent.json")
     monkeypatch.setattr(runtime, "active", runtime.Runtime())
     path = tmp_path / "programs.json"
     runs.write(path, [POLICY])
@@ -109,3 +110,17 @@ def test_regression_classification():
     assert compare(failed, failed, False) == "existing_failure"
     assert compare(passed, failed, False) == "regression"
     assert compare(passed, passed, False) == "healthy"
+
+
+def test_packaged_programs_cannot_be_overridden(tmp_path, monkeypatch):
+    path = tmp_path / "programs.json"
+    runs.write(path, [POLICY])
+    monkeypatch.setattr(runtime, "RELEASE", path)
+    monkeypatch.setattr(runtime, "active", runtime.Runtime())
+    for role in ("prod", "sandbox"):
+        runtime.configure(None, role)
+        assert runtime.active.programs == {"Policy retrieval": POLICY}
+        with pytest.raises(ValueError):
+            runtime.configure(path, role)
+    runtime.configure(None, None)
+    assert not runtime.active.programs

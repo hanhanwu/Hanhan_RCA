@@ -390,10 +390,12 @@ The local source fingerprint identifies a sandbox comparison. Before allowing pr
 
 ### 6. Version and promote
 
+See the [local release commands](environments/README.md#step-6--local-release-operator). Rehearsals use a separate Compose project and cannot authorize a regular release.
+
 **6A · Prepare the combined release.** Recheck the approved selection and verify the exact artifact.
 
 1. Check authorization, selected fix IDs, verification records and expected PROD version. Serialize releases to prevent concurrent updates.
-2. Combine the selected program versions in a clean workspace based on that version. Block conflicts and report the affected fixes.
+2. Combine the selected programs with those already in the baseline image. Deduplicate identical programs and block conflicting versions for a stage.
 3. Build one immutable candidate artifact. Run combined workflow, safety and regression checks against it, including interactions between fixes.
 
 **6B · Deploy and monitor.** Only the authorized deployment process may change PROD.
@@ -402,6 +404,8 @@ The local source fingerprint identifies a sandbox comparison. Before allowing pr
 2. Verify deployment health and repaired workflows. Monitor recurrence and regressions. On failure, restore the previous artifact when safe or escalate for review. Record the outcome.
 
 Any failed pre-deployment check leaves PROD unchanged. After a successful release, refresh the baseline and reverify remaining candidates before promotion.
+
+The local operator checks container identity and authenticated health after deployment. Continuous recurrence monitoring and customer authorization through KnowWhy are future work.
 
 ### 7. Track evidence and release history
 
