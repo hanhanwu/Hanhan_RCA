@@ -20,7 +20,8 @@ def write(path, data):
 
 
 def read(path):
-    return json.loads(path.read_text())
+    from .storage import read_json
+    return read_json(path)
 
 
 def create(output=OUTPUT):

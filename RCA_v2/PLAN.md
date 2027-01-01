@@ -308,6 +308,8 @@ flowchart TD
     G --> H[6 · Combine, test and promote]
     H -->|Passed| I[Deploy and monitor]
     H -->|Failed| J[Block release]
+    I --> K[7 · Record history and archive idle runs]
+    J --> K
     classDef approval fill:#dbeafe,stroke:#2563eb,color:#172554
     class E,G approval
 ```
@@ -338,7 +340,7 @@ Keep Steps 1–4 and the existing benchmark intact. Implement the following work
 | --- | --- | --- |
 | M1 · Environments and versioning | `RCA_v2/environments/`, `retail-store/Dockerfile`, `config.py`, `rca/runs.py`, Git workspaces | Run both instances, reset the sandbox without changing PROD and reproduce the recorded baseline |
 | M2 · Direct verification | `retail-store/rca/repairs/`, `rca/verification/`, `tests/` | Recheck the frozen program with fresh inputs outside the fixture and record runtime limitations |
-| M3 · Release management | `retail-store/rca/releases/`, release manifests and tests | Deploy a verified batch, block conflicting or stale changes and exercise rollback |
+| M3 · Release management | `environments/releases/`, release manifests and tests | Deploy a verified batch, block conflicting or stale changes and exercise rollback |
 | M4 · KnowWhy Releases | Python API, `KnowWhy/src/App.tsx`, `data.ts`, `Releases.tsx` and browser tests | Select multiple fixes, follow deployment progress and inspect release history through the UI |
 
 ### 4. Separate simulated PROD and sandbox
@@ -409,13 +411,54 @@ The local operator checks container identity and authenticated health after depl
 
 ### 7. Track evidence and release history
 
-Extend [run manifests](retail-store/rca/runs.py) and use JSON files initially. Keep sensitive evidence private and version sanitized release metadata in Git.
+Keep local JSON records under the existing run IDs. [History](environments/releases/history.py) reads the original manifests and event logs across runs. It separates rehearsals from PROD, links each selected program to Steps 4 and 5, and compares the baseline and candidate by program digest. Missing evidence, digest mismatches and duplicate PROD versions require review. Only an explicit live check queries Docker. Keep sensitive evidence private. A future Neon adapter can expose the same history to KnowWhy.
+
+```mermaid
+flowchart TD
+    A[Finish an idle run] --> B{Experiments and checks complete?}
+    B -->|No| C[Keep working files]
+    B -->|Yes| D[Compress evidence and debug logs separately]
+    D --> E{All entries match originals?}
+    E -->|No| C
+    E -->|Yes| F[Remove verified duplicate files]
+    F --> G{Daily cleanup due?}
+    G -->|Yes| H[Check archives and expire eligible files]
+    G -->|No| I[Keep retention schedule]
+    H --> J[Append cleanup summary]
+```
+
+Call **finish** once all writers have stopped, including for a benchmark with no deployment. Each model writes its own completion flag, so a single flag cannot close the run. [Storage](retail-store/rca/storage.py) keeps the original report URLs and Steps 1–3 inputs. It packs private Step 4 and 5 JSON into `evidence.zip` with original relative paths. KnowWhy export and release verification can read it directly. Use **restore** before resuming experiments or writing new verification files. Restore cannot recover expired logs.
 
 | Under `RCA_v2/output/<run-id>/` | Records |
 | --- | --- |
 | `step5_verification/<localizer>/<attempt>/<check-id>/` | Frozen program, digest, source run and attempt, replay records, independent checks and release eligibility |
 | `step5_verification/application/<check-id>/` | Baseline fingerprint, source check IDs, combined programs, paired traces and scenario outcomes |
 | `step6_releases/<version>/` | Program digests, combined verification, approval, artifact, deployment and rollback history |
+
+[Cleanup](environments/releases/cleanup.py) runs at most once per 24 hours on successful finishes. Manual cleanup can run anytime. There is no background daemon.
+
+| Data | Retention |
+| --- | --- |
+| Research results including failures, evidence, programs, release checks, manifests and deployment logs | Permanent |
+| Successful replay server logs | 7 days from compression |
+| Failed or unclassified replay server logs | 30 days from compression |
+| `working/<id>/` with an explicit `.abandoned` marker | 7 days since last file change |
+| Rehearsal `scratch/` with an explicit `.disposable` marker | 30 days since last file change |
+| Active work, Docker images and volumes | Outside cleanup scope |
+
+Run these commands from `RCA_v2/retail-store` in the project virtual environment. Set `RUN` to the completed run directory. Inspect previews before removing local copies. `output/history.jsonl` records maintenance summaries. Each release retains its own `deployments.jsonl` for rollback.
+
+```sh
+export PYTHONPATH=../environments
+python -m releases history           # add --live to compare with healthy PROD
+python -m releases storage-stats
+python -m releases finish "$RUN" --dry-run
+python -m releases cleanup --dry-run
+python -m releases finish "$RUN"
+# Optional operator actions
+python -m releases cleanup
+python -m releases restore "$RUN"
+```
 
 ### 8. Add the KnowWhy Releases page
 

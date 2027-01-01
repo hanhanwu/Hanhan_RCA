@@ -17,7 +17,7 @@ from .decision import directory, iteration_source
 
 
 def read(path):
-    return json.loads(path.read_text())
+    return runs.read(path)
 
 
 @metrics.experiment(lambda job, **kwargs: job[0])

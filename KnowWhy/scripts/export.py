@@ -1,6 +1,7 @@
 """Export the Model 1 retail benchmark, excluding model prompts and runtime logs."""
 import argparse
 import json
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +23,7 @@ def summarize(trace, attempts):
     return {}
 
 
-def export(run, number, name):
+def export(run, number, name, evidence=None):
     key = f'execution_{number:02}'
     trace = read(run / 'step3_fault_localization/model1_llm' / (key + '.json'))
     checks = []
@@ -32,12 +33,14 @@ def export(run, number, name):
                 if item['status'] in ('fail', 'pass'):
                     checks.append(dict(judge=judge, turn=turn['turn_id'], status=item['status'],
                                        label=item.get('check') or item['criterion'], reason=item['reason']))
-    trials = run / 'step4_iterative_experiments/model1_llm' / key
+    trials = (evidence or run) / 'step4_iterative_experiments/model1_llm' / key
     if not trials.parent.is_dir():
         raise FileNotFoundError(2, 'Missing Model 1 experiments', str(trials.parent))
     resolution = trials / 'resolution.json'
     attempts = []
-    for folder in sorted(trials.glob('attempt_*')):
+    children = trials.iterdir() if trials.is_dir() else []
+    folders = [p for p in children if p.name.startswith('attempt_')]
+    for folder in sorted(folders, key=lambda p: p.name):
         proposal = read(folder / 'proposal.json')
         result = read(folder / 'result.json')
         attempts.append(dict(stage=proposal['stage'], location=proposal['location'],
@@ -55,7 +58,12 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=ROOT / 'src/cases.json')
     args = parser.parse_args()
     try:
-        cases = [export(args.run, i, name) for i, name in enumerate(names, 1)]
+        archive = args.run / 'evidence.zip'
+        if archive.exists():
+            with zipfile.ZipFile(archive) as data:
+                cases = [export(args.run, i, name, zipfile.Path(data)) for i, name in enumerate(names, 1)]
+        else:
+            cases = [export(args.run, i, name) for i, name in enumerate(names, 1)]
     except FileNotFoundError as error:
         parser.error(f'Missing local benchmark data: {error.filename}')
     args.output.write_text(json.dumps(cases, ensure_ascii=False, indent=2) + '\n')

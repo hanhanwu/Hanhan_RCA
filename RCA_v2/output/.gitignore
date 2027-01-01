@@ -11,3 +11,7 @@
 /*/step[34]_*/*/*
 !/*/step[34]_*/*/report.html
 **/metrics.json
+
+/history.jsonl
+/.maintenance.lock
+/working/
