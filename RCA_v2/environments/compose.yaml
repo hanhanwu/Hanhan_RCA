@@ -1,0 +1,49 @@
+name: retail-rca
+x-agent: &agent
+  image: ${RETAIL_IMAGE:?Set RETAIL_IMAGE to the built image ID}
+  pull_policy: never
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - >-
+        import os, urllib.request as http;
+        req = http.Request('http://127.0.0.1:8800/agents/support',
+        headers={'Authorization': 'Bearer ' + os.environ['PARLANT_ADMIN_API_KEY']});
+        http.urlopen(req, timeout=2).close()
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 90s
+
+services:
+  prod:
+    <<: *agent
+    env_file: ./prod.env
+    environment:
+      RETAIL_DEPLOYMENT: prod
+      PARLANT_HOME: /state/parlant
+    ports: ["127.0.0.1:8800:8800"]
+    volumes: [prod-state:/state]
+    networks: [prod]
+  sandbox:
+    <<: *agent
+    env_file: ./sandbox.env
+    environment:
+      RETAIL_DEPLOYMENT: sandbox
+      PARLANT_HOME: /state/parlant
+    ports: ["127.0.0.1:8801:8800"]
+    volumes: [evidence:/app/output]
+    tmpfs: ["/state:uid=10001,mode=0700"]
+    networks: [sandbox]
+
+networks:
+  prod: {}
+  sandbox: {}
+volumes:
+  prod-state: {}
+  evidence: {}

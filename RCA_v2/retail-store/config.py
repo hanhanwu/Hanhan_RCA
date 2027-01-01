@@ -23,12 +23,32 @@ EMBEDDING_DIMENSIONS = {
 }
 
 
+def deployment_role() -> str | None:
+    """Keep the local simulation independent of real service adapters."""
+    role = os.getenv("RETAIL_DEPLOYMENT")
+    if role is None:
+        return None
+    if role not in ("prod", "sandbox"):
+        raise RuntimeError("RETAIL_DEPLOYMENT must be prod or sandbox")
+    fixture = role == "sandbox" and os.getenv("RETAIL_EXPERIMENT") == "1"
+    if os.getenv("PARLANT_ENV") != ("test" if fixture else "development"):
+        raise RuntimeError("Simulated deployments require development mode except sandbox fixtures")
+    if role == "prod" and any(os.getenv(k) == "1" for k in ("RETAIL_EXPERIMENT", "RETAIL_TRACE")):
+        raise RuntimeError("Experiment and debug tracing flags are forbidden in simulated PROD")
+    if not all(os.getenv(k) for k in ("PARLANT_ADMIN_API_KEY", "PARLANT_CUSTOMER_JWT_SECRET")):
+        raise RuntimeError("Set deployment-specific admin and customer secrets")
+    return role
+
+
 @asynccontextmanager
 async def create_server() -> AsyncIterator[p.Server]:
     """Build the server for the current environment."""
     demo_dir = Path(__file__).resolve().parent
-    load_dotenv(demo_dir / ".env")
-    root_env = dotenv_values(demo_dir.parents[1] / ".env")
+    role = deployment_role()
+    root_env = {}
+    if role is None:
+        load_dotenv(demo_dir / ".env")
+        root_env = dotenv_values(demo_dir.parents[1] / ".env")
 
     api_key = (
         os.getenv("DEEPINFRA_API_KEY")
@@ -75,7 +95,7 @@ async def create_server() -> AsyncIterator[p.Server]:
     )
     with tracing as runtime:
         async with p.Server(
-            hot_reload=os.getenv("RETAIL_EXPERIMENT") != "1",
+            hot_reload=role is None and os.getenv("RETAIL_EXPERIMENT") != "1",
             models={
                 "*": "litellm",
                 "react": chat,
