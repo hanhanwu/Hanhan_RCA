@@ -150,12 +150,12 @@
 <rect x="1024" y="625" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Checking…</text>
 <rect x="1024" y="687" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Pending</text>
 </g><g><animate attributeName="visibility" values="hidden;visible" keyTimes="0;0.3" calcMode="discrete" dur="1.5s" repeatCount="indefinite"/>
-<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
+<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00ffbf" font-weight="600">Complete</text>
 <rect x="1024" y="687" width="144" height="28" fill="#42300f" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#ffda42" font-weight="600">Evaluating…</text>
 </g></g>
 <g visibility="hidden"><animate attributeName="visibility" calcMode="discrete" values="hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;hidden;visible;visible" dur="19.5s" repeatCount="indefinite"/>
-<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
-<rect x="1024" y="687" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#00f5a0" font-weight="600">Complete</text>
+<rect x="1024" y="625" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="644" text-anchor="middle" font-size="15" fill="#00ffbf" font-weight="600">Complete</text>
+<rect x="1024" y="687" width="144" height="28" fill="#083326" rx="14"/><text x="1096" y="706" text-anchor="middle" font-size="15" fill="#00ffbf" font-weight="600">Complete</text>
 </g><style>.nav:hover rect {stroke:white;stroke-width:2} .nav:hover text {fill:#fff} .nav.forward:hover text {fill:#151413}</style>
 <a class="nav " href="01-agent-selection.svg">
 <rect x="40" y="1012" width="134" height="44" rx="12" fill="#191714" stroke="#736959"/><text x="107" y="1040" font-weight="600" font-size="17" text-anchor="middle" fill="white">←  Previous</text>

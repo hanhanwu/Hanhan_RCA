@@ -64,7 +64,7 @@
 .cell:hover circle {fill:#ffea85}
 </style>
 <path d="M845 250V990 M1158 250V990 M687 846H1495" stroke="#403d39"/>
-<path d="M41 318H1495" stroke="#403d39"/><rect x="113" y="332" width="500" height="68" rx="12" fill="none" stroke="#58ccff" stroke-width="2"/>
+<path d="M41 318H1495" stroke="#403d39"/><rect x="113" y="332" width="500" height="68" rx="12" fill="none" stroke="#00ffbf" stroke-width="2"/>
 <path d="M363 401v23m-5 -5 5 5 5 -5" stroke="#ffbb55" stroke-width="2" fill="none"/>
 <text x="151" y="373" text-anchor="middle" font-weight="600" font-size="21" fill="#ffffff">01</text>
 <path d="M184 348v36" stroke="#57524e"/>
@@ -82,19 +82,19 @@
 <path d="M184 540v36" stroke="#57524e"/>
 <text x="207" y="554" text-anchor="start" font-weight="600" font-size="19" fill="white">Tool call</text>
 <text x="207" y="578" text-anchor="start" font-weight="600" font-size="16" fill="#d9d0c0">check_order_status(5678)</text>
-<path d="M41 606H1495" stroke="#403d39"/><rect x="113" y="620" width="500" height="68" rx="12" fill="none" stroke="#58ccff" stroke-width="2"/>
+<path d="M41 606H1495" stroke="#403d39"/><rect x="113" y="620" width="500" height="68" rx="12" fill="none" stroke="#00ffbf" stroke-width="2"/>
 <path d="M363 689v23m-5 -5 5 5 5 -5" stroke="#ffbb55" stroke-width="2" fill="none"/>
 <text x="151" y="661" text-anchor="middle" font-weight="600" font-size="21" fill="#ffffff">04</text>
 <path d="M184 636v36" stroke="#57524e"/>
 <text x="207" y="650" text-anchor="start" font-weight="600" font-size="19" fill="white">Tool result</text>
 <text x="207" y="674" text-anchor="start" font-weight="600" font-size="16" fill="#d9d0c0">Order 5678 · Expected Friday</text>
-<path d="M41 702H1495" stroke="#403d39"/><rect x="113" y="716" width="500" height="68" rx="12" fill="none" stroke="#58ccff" stroke-width="2"/>
+<path d="M41 702H1495" stroke="#403d39"/><rect x="113" y="716" width="500" height="68" rx="12" fill="none" stroke="#00ffbf" stroke-width="2"/>
 <path d="M363 785v23m-5 -5 5 5 5 -5" stroke="#ffbb55" stroke-width="2" fill="none"/>
 <text x="151" y="757" text-anchor="middle" font-weight="600" font-size="21" fill="#ffffff">05</text>
 <path d="M184 732v36" stroke="#57524e"/>
 <text x="207" y="746" text-anchor="start" font-weight="600" font-size="19" fill="white">Model input</text>
 <text x="207" y="770" text-anchor="start" font-weight="600" font-size="16" fill="#d9d0c0">Tool payload received</text>
-<path d="M41 798H1495" stroke="#403d39"/><rect x="113" y="812" width="500" height="68" rx="12" fill="none" stroke="#58ccff" stroke-width="2"/>
+<path d="M41 798H1495" stroke="#403d39"/><rect x="113" y="812" width="500" height="68" rx="12" fill="none" stroke="#00ffbf" stroke-width="2"/>
 <path d="M363 881v23m-5 -5 5 5 5 -5" stroke="#ffbb55" stroke-width="2" fill="none"/>
 <text x="151" y="853" text-anchor="middle" font-weight="600" font-size="21" fill="#ffffff">06</text>
 <path d="M184 828v36" stroke="#57524e"/>

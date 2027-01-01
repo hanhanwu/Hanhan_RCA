@@ -266,7 +266,7 @@ footer button {
   width: 135rem;
   border-radius: 12rem;
 }
-footer button + button {
+footer button:not(:first-child) {
   background: linear-gradient(#ffda68, #dfa948 55%, #b17a3c);
   color: #151413;
 }
@@ -502,7 +502,7 @@ progress {
 }
 .gold,
 .link,
-.replay,
+.explore,
 strong,
 .option span {
   color: var(--yellow);
@@ -528,7 +528,19 @@ strong,
   padding: 16rem;
   line-height: 1.45;
 }
-.replay {
+footer .passed {
+  margin-left: auto;
+  margin-right: 20rem;
+}
+footer .prepare {
+  width: auto;
+  padding: 0 16rem;
+}
+.explore {
+  background: #282319;
+  border: 1px solid #756031;
+  border-radius: 12rem;
+  padding: 12rem 18rem;
   position: absolute;
   bottom: 24rem;
   right: 24rem;
@@ -690,7 +702,7 @@ pre {
     margin: 6rem;
   }
   .retry .link {
-    margin: 0;
+    margin: 0 8rem;
   }
 }
 @media (max-width: 1099px) {
@@ -777,6 +789,18 @@ pre {
     min-height: 300px;
     border: none;
     padding: 12px;
+  }
+  .explore {
+    position: static;
+    margin-top: 14px;
+  }
+  footer .passed {
+    display: none;
+  }
+  footer:has(.prepare) button {
+    width: auto;
+    padding: 0 8px;
+    font-size: 14px;
   }
   .panel:has(.retry) {
     background: none;

@@ -41,6 +41,7 @@ try {
   await p.keyboard.press("Escape");
   await next();
   await shot("run");
+  assert.equal(await p.locator(".prepare").count(), 0);
   await p.locator(".summary").waitFor({ timeout: 7000 });
   const badges = () => p.locator("nav .resolved").count();
   await shot("result");
@@ -60,18 +61,25 @@ try {
   assert.ok(await p.locator(".bad").count());
   await next();
   assert.ok(await p.locator(".summary").isVisible());
-  await click(".replay");
-  await p.locator(".running").waitFor();
-  await click("footer button");
-  await next();
-  assert.ok(await p.locator(".summary").isVisible());
+  assert.equal(
+    await p.getByText(/Replay attempts|Explore new fault locations/).count(),
+    0,
+  );
+  await click(".prepare");
+  assert.deepEqual(await p.locator("dialog li").allTextContents(), [
+    "Wrong order",
+  ]);
+  await click("dialog .close");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.getByRole("button", { name: /Timeout/ }).click();
   await p.getByText("No successful attempts").waitFor();
   await shot("retry");
-  assert.ok(await nextButton.isVisible());
+  assert.equal(await nextButton.count(), 0);
   assert.equal(await badges(), 1);
+  await click(".explore");
+  await p.getByText(/Suspected Fault Locations/).waitFor();
   await next();
+  await p.getByRole("button", { name: "View recorded fallback" }).click();
   await p.getByText(/Fallback at Location/).waitFor();
   assert.equal(await p.locator(".bad").count(), 0);
   await p.getByRole("button", { name: /Wrong order/ }).click();
@@ -79,6 +87,7 @@ try {
   await p.getByRole("button", { name: /Timeout/ }).click();
   assert.ok(await p.getByText(/Fallback at Location/).isVisible());
   assert.equal(await badges(), 2);
+  assert.equal(await p.locator("footer .passed").textContent(), "1 fix passed");
   for (let i = 0; i < 11; i++) {
     await click(".agent");
     await p.locator(".option").nth(i).click();
@@ -90,7 +99,10 @@ try {
   }
   // The detector missed Follow-up. Recovery has no prevention trial in this run.
   assert.equal(await badges(), 8);
-  await p.getByRole("button", { name: /Recovery/ }).first().click();
+  await p
+    .getByRole("button", { name: /Recovery/ })
+    .first()
+    .click();
   await p.getByText("Recovered during review", { exact: true }).waitFor();
   assert.equal(await badges(), 8);
   for (const width of [1280, 390]) {

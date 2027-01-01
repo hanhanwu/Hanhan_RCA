@@ -132,13 +132,13 @@ function Analysis({
   page,
   tick,
   inspect,
-  retry,
+  navigate,
 }: {
   c: Case;
   page: number;
   tick: number;
   inspect: Inspect;
-  retry: () => void;
+  navigate: (page: 3 | 5) => void;
 }) {
   const rows = useMemo(() => workflow(c), [c]);
   const running = page === 4 && tick < c.attempts.length;
@@ -390,8 +390,11 @@ function Analysis({
           ) : c.attempts.length > 0 ? (
             <div className="retry">
               <h2>No successful attempts</h2>
+              <p>Try a different location in this workflow.</p>
               {fallback && (
-                <p>Click Next below to explore the recorded fallback.</p>
+                <button className="link" onClick={() => navigate(5)}>
+                  View recorded fallback
+                </button>
               )}
               <button
                 className="link"
@@ -412,9 +415,9 @@ function Analysis({
               <p>{highlightCode(c.actual)}</p>
             </div>
           )}
-          {!running && c.attempts.length > 0 && (
-            <button className="replay" onClick={retry}>
-              ↻ Replay attempts
+          {!running && !success && c.attempts.length > 0 && (
+            <button className="explore" onClick={() => navigate(3)}>
+              Explore new fault locations →
             </button>
           )}
         </div>
@@ -439,7 +442,7 @@ function App() {
   const [fixed, setFixed] = useState(
     () =>
       new Set(
-        flagged.filter((item) =>
+        cases.filter((item) =>
           resolved(item, Number(sessionStorage.getItem(resultKey(item)))),
         ),
       ),
@@ -478,10 +481,10 @@ function App() {
     )
       sessionStorage.setItem(resultKey(c), String(page));
   }, [page, c, busy]);
-  function go(p: number, item = c, complete = false, replay = false) {
+  function go(p: number, item = c, complete = false) {
     if (p === 1 && sessionStorage.getItem("traceshark:detection"))
       complete = true;
-    if (p === 4 && !complete && !replay) {
+    if (p === 4 && !complete) {
       const saved = sessionStorage.getItem(resultKey(item));
       if (saved) {
         complete = true;
@@ -504,11 +507,9 @@ function App() {
     );
     dialog.current?.showModal();
   };
-  const needsRetry =
-    page === 4 &&
-    !busy &&
-    !resolved(c, page) &&
-    c.attempts.some((a) => a.outcome === "recovered");
+  const passed = [...fixed].filter((item) =>
+    item.attempts.some((attempt) => attempt.outcome === "passed"),
+  );
   return (
     <>
       <header>
@@ -588,16 +589,44 @@ function App() {
               </nav>
               <Analysis
                 {...{ c, page, tick, inspect }}
-                retry={() => go(4, c, false, true)}
+                navigate={(target) => go(target)}
               />
             </>
           )}
           <footer>
             <button onClick={() => go(page - 1, c, true)}>← Previous</button>
-            {(page < 4 || needsRetry) && (
+            {page < 4 && (
               <button disabled={busy} onClick={() => go(page + 1)}>
                 Next →
               </button>
+            )}
+            {page >= 4 && passed.length > 0 && (
+              <>
+                <span className="passed">
+                  {passed.length} {passed.length === 1 ? "fix" : "fixes"} passed
+                </span>
+                <button
+                  className="prepare"
+                  onClick={() =>
+                    inspect(
+                      "Prepare PROD Update",
+                      <>
+                        <p>
+                          Offline benchmark · Verification and PROD updates are
+                          unavailable.
+                        </p>
+                        <ul>
+                          {passed.map((item) => (
+                            <li key={item.name}>{item.name}</li>
+                          ))}
+                        </ul>
+                      </>,
+                    )
+                  }
+                >
+                  Prepare PROD Update →
+                </button>
+              </>
             )}
           </footer>
         </main>
