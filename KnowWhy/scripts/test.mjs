@@ -62,7 +62,7 @@ try {
   await next();
   assert.ok(await p.locator(".summary").isVisible());
   assert.equal(
-    await p.getByText(/Replay attempts|Explore new fault locations/).count(),
+    await p.getByText(/Replay Attempts|Explore New Fault Locations/).count(),
     0,
   );
   await click(".prepare");
@@ -72,17 +72,17 @@ try {
   await click("dialog .close");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.getByRole("button", { name: /Timeout/ }).click();
-  await p.getByText("No successful attempts").waitFor();
+  await p.getByText("No Successful Attempts").waitFor();
   await shot("retry");
   assert.equal(await nextButton.count(), 0);
   assert.equal(await badges(), 1);
   await click(".explore");
   await p.getByText(/Suspected Fault Locations/).waitFor();
   await next();
-  await p.getByRole("button", { name: "View recorded fallback" }).click();
+  await p.getByRole("button", { name: "View Recorded Fallback" }).click();
   await p.getByText(/Fallback at Location/).waitFor();
   assert.equal(await p.locator(".bad").count(), 0);
-  await p.getByRole("button", { name: /Wrong order/ }).click();
+  await p.getByRole("button", { name: /Wrong Order/ }).click();
   assert.ok(await p.locator(".summary").isVisible());
   await p.getByRole("button", { name: /Timeout/ }).click();
   assert.ok(await p.getByText(/Fallback at Location/).isVisible());
@@ -103,7 +103,7 @@ try {
     .getByRole("button", { name: /Recovery/ })
     .first()
     .click();
-  await p.getByText("Recovered during review", { exact: true }).waitFor();
+  await p.getByText("Recovered During Review", { exact: true }).waitFor();
   assert.equal(await badges(), 8);
   for (const width of [1280, 390]) {
     await p.setViewportSize({ width, height: 800 });

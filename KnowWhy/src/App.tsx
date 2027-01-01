@@ -4,6 +4,14 @@ import { cases, flagged, failures, workflow, type Case } from "./data";
 import logo from "../UI_design/KnowWhy_logo.png";
 import "./style.css";
 
+function titleCase(label: string) {
+  return label.replace(/\b[a-z]+/g, (word, index) =>
+    index > 0 && /^(a|an|the|and|at|for|in|of|on|per|to)$/.test(word)
+      ? word
+      : word[0].toUpperCase() + word.slice(1),
+  );
+}
+
 function highlightCode(text: string) {
   // Match JSON field names, snake_case identifiers and dotted paths.
   const tokens = /("[a-zA-Z_]\w*"(?=\s*:)|\b[a-zA-Z]\w*(?:[._]\w+)+\b)/g;
@@ -158,7 +166,8 @@ function Analysis({
       {c.attempts.map((a, i) => (
         <article key={i}>
           <strong>
-            {i + 1} · {a.stage} · <span className={a.outcome}>{a.outcome}</span>
+            {i + 1} · {titleCase(a.stage)} ·{" "}
+            <span className={a.outcome}>{a.outcome}</span>
           </strong>
           <p>{highlightCode(describeEvents(c, a.proposal))}</p>
         </article>
@@ -218,7 +227,7 @@ function Analysis({
                     </svg>
                   )}
                   <span>
-                    {title}
+                    {titleCase(title)}
                     <small>
                       {functionName && (
                         <span className="code-token">{functionName}</span>
@@ -297,7 +306,7 @@ function Analysis({
                             )
                           }
                         >
-                          {stage}
+                          {titleCase(stage)}
                           <em>⌄</em>
                         </button>
                         <button
@@ -308,7 +317,7 @@ function Analysis({
                             )
                           }
                         >
-                          <span>View {s.evidence.length} events</span>
+                          <span>View {s.evidence.length} Events</span>
                           <em>⌄</em>
                         </button>
                       </div>
@@ -340,12 +349,12 @@ function Analysis({
             ))}
           {running ? (
             <div>
-              <h2>Running RCA attempts</h2>
+              <h2>Running RCA Attempts</h2>
               <progress value={tick} max={c.attempts.length} />
               {c.attempts.map((a, i) => (
                 <div className="attempt" key={i}>
                   <span>Attempt on Location {i + 1}</span>
-                  {a.stage}
+                  {titleCase(a.stage)}
                   <strong
                     className={i === tick ? "gold" : i > tick ? "" : a.outcome}
                   >
@@ -364,8 +373,8 @@ function Analysis({
                   ) + 1,
               }}
             >
-              <button onClick={() => inspect("Recorded attempts", history)}>
-                <strong>✓ {success.stage}</strong>
+              <button onClick={() => inspect("Recorded Attempts", history)}>
+                <strong>✓ {titleCase(success.stage)}</strong>
                 <small>
                   {winner ? "Attempt on Location" : "Fallback at Location"}{" "}
                   {c.attempts.indexOf(success) + 1}
@@ -389,35 +398,35 @@ function Analysis({
             </div>
           ) : c.attempts.length > 0 ? (
             <div className="retry">
-              <h2>No successful attempts</h2>
+              <h2>No Successful Attempts</h2>
               <p>Try a different location in this workflow.</p>
               {fallback && (
                 <button className="link" onClick={() => navigate(5)}>
-                  View recorded fallback
+                  View Recorded Fallback
                 </button>
               )}
               <button
                 className="link"
-                onClick={() => inspect("Recorded attempts", history)}
+                onClick={() => inspect("Recorded Attempts", history)}
               >
-                View attempts
+                View Attempts
               </button>
             </div>
           ) : (
             <div className="control-result">
               <h2>
                 {c.prevention
-                  ? "Prevention check passed"
+                  ? "Prevention Check Passed"
                   : c.failures
-                    ? "Recovered during review"
-                    : "Healthy control"}
+                    ? "Recovered During Review"
+                    : "Healthy Control"}
               </h2>
               <p>{highlightCode(c.actual)}</p>
             </div>
           )}
           {!running && !success && c.attempts.length > 0 && (
             <button className="explore" onClick={() => navigate(3)}>
-              Explore new fault locations →
+              Explore New Fault Locations →
             </button>
           )}
         </div>
@@ -501,7 +510,7 @@ function App() {
   const inspect: Inspect = (title, body) => {
     setDetails(
       <>
-        <h2>{title}</h2>
+        <h2>{titleCase(title)}</h2>
         {body}
       </>,
     );
@@ -531,11 +540,12 @@ function App() {
                       key={item.name}
                       onClick={() => go(2, item)}
                     >
-                      {item.name} <span>{item.failures} failed checks</span>
+                      {titleCase(item.name)}{" "}
+                      <span>{item.failures} failed checks</span>
                     </button>
                   ))}
                   <button className="link" onClick={() => go(0)}>
-                    Choose an agent
+                    Choose an Agent
                   </button>
                 </>,
               )
@@ -549,7 +559,7 @@ function App() {
       {page === 0 ? (
         <main className="home">
           <img src={logo} alt="KnowWhy" />
-          <h1>Choose an agent</h1>
+          <h1>Choose an Agent</h1>
           <button onClick={() => go(1)}>
             <Bag />
             Retail Support Agent<em>→</em>
@@ -567,7 +577,8 @@ function App() {
                   : page === 3
                     ? "Suspected Fault Locations"
                     : "Root Cause Analysis"}{" "}
-                per Case{!c.failures && " · " + c.name}
+                per Case
+                {!c.failures && " · " + titleCase(c.name)}
               </h1>
               <nav>
                 {flagged.map((item) => (
@@ -576,7 +587,7 @@ function App() {
                     aria-pressed={item === c}
                     onClick={() => go(Math.min(page, 4), item)}
                   >
-                    {item.name}
+                    {titleCase(item.name)}
                     {fixed.has(item) ? (
                       <b className="resolved" aria-label="Resolved" role="img">
                         ✓
