@@ -1,3 +1,4 @@
+import Releases from "./Releases";
 import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { cases, flagged, failures, workflow, type Case } from "./data";
@@ -141,18 +142,20 @@ function Analysis({
   tick,
   inspect,
   navigate,
+  processing,
 }: {
   c: Case;
   page: number;
   tick: number;
   inspect: Inspect;
-  navigate: (page: 3 | 5) => void;
+  navigate: (page: 3) => void;
+  processing: boolean;
 }) {
   const rows = useMemo(() => workflow(c), [c]);
   const running = page === 4 && tick < c.attempts.length;
-  const winner = c.attempts.find((a) => a.outcome === "passed");
+  const success = c.attempts.find((a) => a.outcome === "passed");
   const fallback = c.attempts.find((a) => a.outcome === "recovered");
-  const success = winner ?? (page === 5 ? fallback : undefined);
+
   const headings =
     page === 2
       ? ["Deterministic Judge", "LLM Judge"]
@@ -190,7 +193,7 @@ function Analysis({
                 <button
                   className={
                     failed &&
-                    !(page >= 4 && !running && (success || c.prevention))
+                    !(page === 4 && !running && (success || c.prevention))
                       ? "bad"
                       : ""
                   }
@@ -336,7 +339,7 @@ function Analysis({
             : "No faults detected."}
         </div>
       )}
-      {page >= 4 && (
+      {page === 4 && (
         <div className={"panel " + (running ? "running" : "")}>
           {!running &&
             rows.map((row, i) => (
@@ -376,8 +379,7 @@ function Analysis({
               <button onClick={() => inspect("Recorded Attempts", history)}>
                 <strong>✓ {titleCase(success.stage)}</strong>
                 <small>
-                  {winner ? "Attempt on Location" : "Fallback at Location"}{" "}
-                  {c.attempts.indexOf(success) + 1}
+                  Attempt on Location {c.attempts.indexOf(success) + 1}
                 </small>
               </button>
               <button
@@ -400,8 +402,25 @@ function Analysis({
             <div className="retry">
               <h2>No Successful Attempts</h2>
               <p>Try a different location in this workflow.</p>
-              {fallback && (
-                <button className="link" onClick={() => navigate(5)}>
+              {fallback && !processing && (
+                <button
+                  className="link"
+                  onClick={() =>
+                    inspect(
+                      "Recorded Fallback",
+                      <>
+                        <strong>
+                          Fallback at Location{" "}
+                          {c.attempts.indexOf(fallback) + 1} ·{" "}
+                          {titleCase(fallback.stage)}
+                        </strong>
+                        <p>
+                          {highlightCode(describeEvents(c, fallback.proposal))}
+                        </p>
+                      </>,
+                    )
+                  }
+                >
                   View Recorded Fallback
                 </button>
               )}
@@ -424,7 +443,7 @@ function Analysis({
               <p>{highlightCode(c.actual)}</p>
             </div>
           )}
-          {!running && !success && c.attempts.length > 0 && (
+          {!processing && !running && !success && c.attempts.length > 0 && (
             <button className="explore" onClick={() => navigate(3)}>
               Explore New Fault Locations →
             </button>
@@ -437,25 +456,19 @@ function Analysis({
 
 // The outcomes already live in cases.json. Only remember which replay finished.
 const resultKey = (item: Case) => "traceshark:rca:v1:" + item.name;
-function resolved(item: Case, page: number) {
-  return (
-    page >= 4 &&
-    (item.prevention ||
-      item.attempts.some(
-        (a) =>
-          a.outcome === "passed" || (page === 5 && a.outcome === "recovered"),
-      ))
-  );
-}
 function App() {
-  const [fixed, setFixed] = useState(
-    () =>
-      new Set(
-        cases.filter((item) =>
-          resolved(item, Number(sessionStorage.getItem(resultKey(item)))),
-        ),
-      ),
-  );
+  const [preparing, setPreparing] = useState(false);
+  const [completed, setCompleted] = useState(() => {
+    const saved = new Set<Case>();
+    for (const item of cases) {
+      const result = Number(sessionStorage.getItem(resultKey(item)));
+      if (result === 4 || result === 5) saved.add(item);
+    }
+    return saved;
+  });
+  const [queue, setQueue] = useState<Case[]>([]);
+  const processing = queue.length > 0;
+  const activeTab = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(0),
     [c, select] = useState(
       cases.find((item) => item.name === "Wrong order") ?? cases[0],
@@ -478,28 +491,55 @@ function App() {
     return () => clearTimeout(timer);
   }, [busy, tick, page, c]);
   useEffect(() => {
-    if (!busy && resolved(c, page))
-      setFixed((previous) =>
-        previous.has(c) ? previous : new Set(previous).add(c),
-      );
-    if (page === 1 && !busy)
-      sessionStorage.setItem("traceshark:detection", "done");
-    if (
-      page === 5 ||
-      (page === 4 && !busy && !sessionStorage.getItem(resultKey(c)))
-    )
+    if (busy) return;
+    if (page === 1) sessionStorage.setItem("traceshark:detection", "done");
+    if (page !== 4) return;
+    if (!completed.has(c)) {
       sessionStorage.setItem(resultKey(c), String(page));
-  }, [page, c, busy]);
+      setCompleted((prev) => new Set(prev).add(c));
+    }
+  }, [page, c, busy, completed]);
+
+  useEffect(() => {
+    if (page === 4)
+      activeTab.current?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+  }, [page, c]);
+
+  useEffect(() => {
+    if (!processing || busy) return;
+    const timer = setTimeout(
+      () => {
+        const remaining = queue.slice(1);
+        setQueue(remaining);
+        if (remaining.length) {
+          select(remaining[0]);
+          setTick(0);
+        }
+      },
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100,
+    );
+    return () => clearTimeout(timer);
+  }, [queue, processing, busy]);
+
   function go(p: number, item = c, complete = false) {
     if (p === 1 && sessionStorage.getItem("traceshark:detection"))
       complete = true;
-    if (p === 4 && !complete) {
-      const saved = sessionStorage.getItem(resultKey(item));
-      if (saved) {
-        complete = true;
-        p = saved === "5" ? 5 : 4;
-      }
+    // Run only unfinished tabs. Keep explicitly opened non-tab cases accessible.
+    const pending =
+      p === 4 && !complete
+        ? [...flagged, ...(flagged.includes(item) ? [] : [item])].filter(
+            (candidate) => !completed.has(candidate),
+          )
+        : [];
+    setQueue(pending);
+    if (pending.length) item = pending[0];
+    else if (p === 4 && !complete && completed.has(item)) {
+      complete = true;
     }
+    setPreparing(false);
     select(item);
     setPage(p);
     setTick(complete ? (p === 1 ? cases.length : item.attempts.length) : 0);
@@ -516,7 +556,7 @@ function App() {
     );
     dialog.current?.showModal();
   };
-  const passed = [...fixed].filter((item) =>
+  const passed = [...completed].filter((item) =>
     item.attempts.some((attempt) => attempt.outcome === "passed"),
   );
   return (
@@ -556,7 +596,14 @@ function App() {
           </button>
         )}
       </header>
-      {page === 0 ? (
+      {preparing ? (
+        <Releases
+          passed={passed}
+          titleCase={titleCase}
+          inspect={inspect}
+          back={() => setPreparing(false)}
+        />
+      ) : page === 0 ? (
         <main className="home">
           <img src={logo} alt="KnowWhy" />
           <h1>Choose an Agent</h1>
@@ -584,13 +631,48 @@ function App() {
                 {flagged.map((item) => (
                   <button
                     key={item.name}
+                    ref={item === c ? activeTab : null}
+                    disabled={processing}
                     aria-pressed={item === c}
-                    onClick={() => go(Math.min(page, 4), item)}
+                    onClick={() => go(page, item)}
                   >
                     {titleCase(item.name)}
-                    {fixed.has(item) ? (
+                    {processing && item === c && busy ? (
+                      <b
+                        className="processing"
+                        role="img"
+                        aria-label="Processing"
+                      >
+                        ◌
+                      </b>
+                    ) : page === 4 &&
+                      completed.has(item) &&
+                      !item.prevention &&
+                      (!item.attempts.length ||
+                        (item.attempts.some((a) => a.outcome === "recovered") &&
+                          !item.attempts.some(
+                            (a) => a.outcome === "passed",
+                          ))) ? (
+                      <b
+                        className="recovered"
+                        role="img"
+                        aria-label="Recovered"
+                      >
+                        ↺
+                      </b>
+                    ) : completed.has(item) &&
+                      (item.prevention ||
+                        item.attempts.some((a) => a.outcome === "passed")) ? (
                       <b className="resolved" aria-label="Resolved" role="img">
                         ✓
+                      </b>
+                    ) : page === 4 && completed.has(item) ? (
+                      <b
+                        className="unsuccessful"
+                        role="img"
+                        aria-label="Failed"
+                      >
+                        ×
                       </b>
                     ) : (
                       <b>{item.failures}</b>
@@ -599,7 +681,7 @@ function App() {
                 ))}
               </nav>
               <Analysis
-                {...{ c, page, tick, inspect }}
+                {...{ c, page, tick, inspect, processing }}
                 navigate={(target) => go(target)}
               />
             </>
@@ -611,30 +693,12 @@ function App() {
                 Next →
               </button>
             )}
-            {page >= 4 && passed.length > 0 && (
+            {page === 4 && !processing && passed.length > 0 && (
               <>
                 <span className="passed">
                   {passed.length} {passed.length === 1 ? "fix" : "fixes"} passed
                 </span>
-                <button
-                  className="prepare"
-                  onClick={() =>
-                    inspect(
-                      "Prepare PROD Update",
-                      <>
-                        <p>
-                          Offline benchmark · Verification and PROD updates are
-                          unavailable.
-                        </p>
-                        <ul>
-                          {passed.map((item) => (
-                            <li key={item.name}>{item.name}</li>
-                          ))}
-                        </ul>
-                      </>,
-                    )
-                  }
-                >
+                <button className="prepare" onClick={() => setPreparing(true)}>
                   Prepare PROD Update →
                 </button>
               </>

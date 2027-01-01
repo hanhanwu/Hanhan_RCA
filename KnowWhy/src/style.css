@@ -312,8 +312,7 @@ nav [aria-pressed="true"] b {
 .p3 {
   grid-template-columns: 44.4% 10.8% 21.6% 23.2%;
 }
-.p4,
-.p5 {
+.p4 {
   grid-template-columns: 44.4% 19.6% auto;
 }
 .heading,
@@ -838,7 +837,6 @@ pre {
 }
 @media (max-width: 800px) {
   .p4,
-  .p5,
   .p3:has(.panel) {
     display: flex;
     flex-direction: column;
@@ -854,4 +852,25 @@ nav button b.resolved {
   background: #008653;
   color: white;
   font-size: 19rem;
+}
+nav button:disabled {
+  opacity: 1;
+}
+nav button b.recovered {
+  background: #523c16;
+  color: #ffd36c;
+}
+nav button b.unsuccessful {
+  background: #621d2a;
+  color: #ff9ba8;
+}
+@keyframes rcaSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav b.processing {
+    animation: rcaSpin 1s linear infinite;
+  }
 }

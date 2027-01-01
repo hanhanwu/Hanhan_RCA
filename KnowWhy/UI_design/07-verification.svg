@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1080" viewBox="0 0 1536 1080" font-family="Arial, sans-serif"><title>Verifying Fixes · Design Preview</title><defs><linearGradient id="nextGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffda68"/><stop offset="55%" stop-color="#dfa948"/><stop offset="100%" stop-color="#b17a3c"/></linearGradient><linearGradient id="sun" x2="30%" y2="100%"><stop stop-color="#ffea52"/><stop offset="1" stop-color="#ffab20"/></linearGradient>
+<filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#30291e"/></pattern><image id="logo" width="100" height="100" xlink:href="KnowWhy_logo.png"/></defs>
+<rect x="0" y="0" width="1536" height="1080" fill="#0b0907" rx="0" stroke="none"/>
+<rect x="0" y="0" width="1536" height="80" fill="#000000" rx="0" stroke="none"/>
+<use xlink:href="#logo" transform="translate(34 0) scale(.8)"/>
+<text x="124" y="49" text-anchor="start" font-size="26" fill="white" font-weight="700">KnowWhy</text>
+<rect x="1210" y="17" width="286" height="46" fill="#27221a" rx="10" stroke="none"/>
+<g transform="translate(1221 25) scale(.36)" aria-label="Retail support">
+<rect width="84" height="84" rx="20" fill="url(#sun)"/>
+<path d="M31 33V26a11 11 0 0 1 22 0v7" fill="none" stroke="#241608" stroke-width="5"/>
+<path d="M21 29H63L66 60Q66 68 58 68H26Q18 68 18 60Z" fill="#241608"/>
+<path d="M31 48Q42 62 53 48" fill="none" stroke="#ffda42" stroke-width="4" stroke-linecap="round"/></g><text x="1264" y="46" text-anchor="start" font-size="17" fill="white" font-weight="600">Retail Support Agent</text>
+<text x="1460" y="45" text-anchor="start" font-size="21" fill="white" font-weight="400">⌄</text><style>
+a:hover rect {stroke:white}
+@keyframes reveal {from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+@keyframes hide {to{visibility:hidden;opacity:0}}
+@keyframes progress {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes pulse {50%{opacity:.35}}
+.later {animation:reveal .2s var(--start) both}
+.until {animation:hide .001s var(--end) forwards}
+.ring {animation:progress 8s linear both}
+.dot {animation:pulse .8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){
+.later,.until,.ring,.dot{animation:none}
+.until{visibility:hidden}
+}
+</style>
+<g class="until" style="--end:8s"><text x="40" y="148" font-size="36" fill="#faf7f1" font-weight="700" text-anchor="start" >Verifying Fixes</text></g>
+<g class="later" style="--start:8s"><text x="40" y="148" font-size="36" fill="#faf7f1" font-weight="700" text-anchor="start" >Verification Complete</text></g>
+
+
+
+<text x="895" y="153" font-size="17" fill="#74dfac" font-weight="600" text-anchor="start" >✓   Select</text>
+<rect x="994" y="147" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="until" style="--end:8s"><text x="1051" y="153" font-size="17" fill="#ffd36c" font-weight="600" text-anchor="start" >2   Verify</text></g>
+<g class="later" style="--start:8s"><text x="1051" y="153" font-size="17" fill="#74dfac" font-weight="600" text-anchor="start" >✓   Verify</text></g>
+
+<rect x="1150" y="147" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1207" y="153" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >3   Approve</text>
+<rect x="1306" y="147" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1363" y="153" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >4   Deploy</text>
+<rect x="40" y="990" width="1456" height="1" rx="0" fill="#322e27" stroke="none"/>
+<rect x="40" y="234" width="558" height="704" rx="14" fill="#191713" stroke="#322e27"/>
+<rect x="622" y="234" width="874" height="704" rx="14" fill="#191713" stroke="#322e27"/>
+<text x="664" y="299" font-size="25" fill="#faf7f1" font-weight="700" text-anchor="start" >Sandbox Checks</text>
+<circle cx="319" cy="522" r="155" fill="#211d14" stroke="#393226" stroke-width="12"/><circle class="ring" cx="319" cy="522" r="155" pathLength="100" transform="rotate(-90 319 522)" fill="none" stroke="#ffd36c" stroke-width="12" stroke-linecap="round" stroke-dasharray="100 100"/>
+<text x="319" y="575" font-size="19" fill="#ffd36c" text-anchor="middle">fixes checked</text>
+<text x="319" y="763" font-size="24" fill="white" font-weight="600" text-anchor="middle">Retail Support Agent</text>
+<g class="later" style="--start:8s"><text x="319" y="806" font-size="18" fill="#bcb6ab" text-anchor="middle">6 verified · 1 needs review · 1 failed</text></g>
+<g class="later" style="--start:0s"><g class="until" style="--end:1s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">0 / 8</text></g>
+</g>
+<g class="later" style="--start:1s"><g class="until" style="--end:2s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">1 / 8</text></g>
+</g>
+<g class="later" style="--start:2s"><g class="until" style="--end:3s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">2 / 8</text></g>
+</g>
+<g class="later" style="--start:3s"><g class="until" style="--end:4s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">3 / 8</text></g>
+</g>
+<g class="later" style="--start:4s"><g class="until" style="--end:5s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">4 / 8</text></g>
+</g>
+<g class="later" style="--start:5s"><g class="until" style="--end:6s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">5 / 8</text></g>
+</g>
+<g class="later" style="--start:6s"><g class="until" style="--end:7s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">6 / 8</text></g>
+</g>
+<g class="later" style="--start:7s"><g class="until" style="--end:8s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">7 / 8</text></g>
+</g>
+<g class="later" style="--start:8s"><text x="319" y="531" font-size="58" fill="white" font-weight="700" text-anchor="middle">8 / 8</text></g>
+<g class="until" style="--end:1.2s"><g class="later" style="--start:0s"><rect x="646" y="338" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="385" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="385" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="385" font-size="20" fill="#faf7f1" font-weight="600">Replay the original failure</text>
+<g class="later" style="--start:1.2s"><text x="680" y="385" fill="#74dfac" font-size="24">✓</text><text x="1436" y="385" fill="#74dfac" text-anchor="end" font-size="17" font-weight="600">Complete</text></g>
+<g class="until" style="--end:1.2s"><text x="680" y="475" fill="#bcb6ab" font-size="24">○</text><text x="1436" y="475" fill="#bcb6ab" text-anchor="end" font-size="17" font-weight="600">Pending</text></g>
+<g class="until" style="--end:2.6s"><g class="later" style="--start:1.2s"><rect x="646" y="428" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="475" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="475" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="475" font-size="20" fill="#faf7f1" font-weight="600">Test independent inputs</text>
+<g class="later" style="--start:2.6s"><text x="680" y="475" fill="#ffd36c" font-size="24">!</text><text x="1436" y="475" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">1 needs review</text></g>
+<g class="until" style="--end:2.6s"><text x="680" y="565" fill="#bcb6ab" font-size="24">○</text><text x="1436" y="565" fill="#bcb6ab" text-anchor="end" font-size="17" font-weight="600">Pending</text></g>
+<g class="until" style="--end:4s"><g class="later" style="--start:2.6s"><rect x="646" y="518" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="565" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="565" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="565" font-size="20" fill="#faf7f1" font-weight="600">Replay healthy controls</text>
+<g class="later" style="--start:4s"><text x="680" y="565" fill="#ff9588" font-size="24">×</text><text x="1436" y="565" fill="#ff9588" text-anchor="end" font-size="17" font-weight="600">1 failed</text></g>
+<g class="until" style="--end:4s"><text x="680" y="655" fill="#bcb6ab" font-size="24">○</text><text x="1436" y="655" fill="#bcb6ab" text-anchor="end" font-size="17" font-weight="600">Pending</text></g>
+<g class="until" style="--end:5.6s"><g class="later" style="--start:4s"><rect x="646" y="608" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="655" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="655" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="655" font-size="20" fill="#faf7f1" font-weight="600">Run regression tests</text>
+<g class="later" style="--start:5.6s"><text x="680" y="655" fill="#74dfac" font-size="24">✓</text><text x="1436" y="655" fill="#74dfac" text-anchor="end" font-size="17" font-weight="600">Complete</text></g>
+<g class="until" style="--end:5.6s"><text x="680" y="745" fill="#bcb6ab" font-size="24">○</text><text x="1436" y="745" fill="#bcb6ab" text-anchor="end" font-size="17" font-weight="600">Pending</text></g>
+<g class="until" style="--end:7s"><g class="later" style="--start:5.6s"><rect x="646" y="698" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="745" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="745" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="745" font-size="20" fill="#faf7f1" font-weight="600">Compare with the PROD baseline</text>
+<g class="later" style="--start:7s"><text x="680" y="745" fill="#74dfac" font-size="24">✓</text><text x="1436" y="745" fill="#74dfac" text-anchor="end" font-size="17" font-weight="600">Complete</text></g>
+<g class="until" style="--end:7s"><text x="680" y="835" fill="#bcb6ab" font-size="24">○</text><text x="1436" y="835" fill="#bcb6ab" text-anchor="end" font-size="17" font-weight="600">Pending</text></g>
+<g class="until" style="--end:8s"><g class="later" style="--start:7s"><rect x="646" y="788" width="824" height="78" rx="10" fill="#302719"/><text x="680" y="835" fill="#ffd36c" font-size="24"><tspan class="dot">◉</tspan></text><text x="1436" y="835" fill="#ffd36c" text-anchor="end" font-size="17" font-weight="600">In progress</text></g>
+</g>
+<text x="728" y="835" font-size="20" fill="#faf7f1" font-weight="600">Summarize verification results</text>
+<g class="later" style="--start:8s"><text x="680" y="835" fill="#74dfac" font-size="24">✓</text><text x="1436" y="835" fill="#74dfac" text-anchor="end" font-size="17" font-weight="600">Complete</text></g>
+<g class="later" style="--start:8.25s"><a href="06-prepare-prod-update.svg" ><rect x="40" y="1012" width="188" height="44" rx="12" fill="#191714" stroke="#736959"/>
+<text x="134.0" y="1040" font-size="17" fill="#faf7f1" font-weight="700" text-anchor="middle">←  Back to Review</text>
+</a><a href="08-ready-for-release.svg" id="advance"><rect x="1246" y="1012" width="250" height="44" rx="12" fill="url(#nextGold)" stroke="#d5ae69"/>
+<text x="1371.0" y="1040" font-size="17" fill="#17130c" font-weight="700" text-anchor="middle">Ready for Release</text>
+</a></g>
+</svg>

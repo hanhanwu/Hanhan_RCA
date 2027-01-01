@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1080" viewBox="0 0 1536 1080" font-family="Arial, sans-serif"><title>Prepare PROD Update · Design Preview</title><defs><linearGradient id="nextGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffda68"/><stop offset="55%" stop-color="#dfa948"/><stop offset="100%" stop-color="#b17a3c"/></linearGradient><linearGradient id="sun" x2="30%" y2="100%"><stop stop-color="#ffea52"/><stop offset="1" stop-color="#ffab20"/></linearGradient>
+<filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#30291e"/></pattern><image id="logo" width="100" height="100" xlink:href="KnowWhy_logo.png"/></defs>
+<rect x="0" y="0" width="1536" height="1080" fill="#0b0907" rx="0" stroke="none"/>
+<rect x="0" y="0" width="1536" height="80" fill="#000000" rx="0" stroke="none"/>
+<use xlink:href="#logo" transform="translate(34 0) scale(.8)"/>
+<text x="124" y="49" text-anchor="start" font-size="26" fill="white" font-weight="700">KnowWhy</text>
+<rect x="1210" y="17" width="286" height="46" fill="#27221a" rx="10" stroke="none"/>
+<g transform="translate(1221 25) scale(.36)" aria-label="Retail support">
+<rect width="84" height="84" rx="20" fill="url(#sun)"/>
+<path d="M31 33V26a11 11 0 0 1 22 0v7" fill="none" stroke="#241608" stroke-width="5"/>
+<path d="M21 29H63L66 60Q66 68 58 68H26Q18 68 18 60Z" fill="#241608"/>
+<path d="M31 48Q42 62 53 48" fill="none" stroke="#ffda42" stroke-width="4" stroke-linecap="round"/></g><text x="1264" y="46" text-anchor="start" font-size="17" fill="white" font-weight="600">Retail Support Agent</text>
+<text x="1460" y="45" text-anchor="start" font-size="21" fill="white" font-weight="400">⌄</text><style>a,.pick{cursor:pointer}a:hover rect,.pick:hover rect{stroke:#ffd36c}.pick.off .mark{opacity:0}.pick.off .cb{fill:#191713;stroke:#aaa}@keyframes spin{to{transform:rotate(360deg)}}.spin{transform-box:fill-box;transform-origin:center;animation:spin 2s linear infinite}@keyframes pop{from{opacity:0;transform:scale(.65)}}.pop{transform-box:fill-box;transform-origin:center;animation:pop .55s ease-out}@media(prefers-reduced-motion:reduce){.spin,.pop{animation:none}}</style>
+<text x="40" y="167" font-size="36" fill="#faf7f1" font-weight="700" text-anchor="start" >Prepare PROD Update</text>
+<text x="895" y="163" font-size="17" fill="#ffd36c" font-weight="600" text-anchor="start" >1   Select</text>
+<rect x="994" y="157" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1051" y="163" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >2   Verify</text>
+<rect x="1150" y="157" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1207" y="163" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >3   Approve</text>
+<rect x="1306" y="157" width="38" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1363" y="163" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >4   Deploy</text>
+<rect x="40" y="990" width="1456" height="1" rx="0" fill="#322e27" stroke="none"/>
+<rect x="40" y="232" width="990" height="720" rx="14" fill="#191713" stroke="#322e27"/>
+<text x="122" y="280" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Scenario</text>
+<text x="380" y="280" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Correction</text>
+<text x="866" y="280" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Step 4</text>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Select All"><rect x="62" y="254" width="44" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="263" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 274l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/></g><rect x="64" y="302" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Stale Policy"><rect x="62" y="320" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="329" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 340l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="346" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >02</text>
+<text x="164" y="346" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Stale Policy</text>
+<text x="380" y="346" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Use the policy effective on the request date.</text>
+<rect x="850" y="324" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="346" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="378" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Stale Memory"><rect x="62" y="396" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="405" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 416l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="422" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >03</text>
+<text x="164" y="422" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Stale Memory</text>
+<text x="380" y="422" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Restore the last confirmed preference.</text>
+<rect x="850" y="400" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="422" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="454" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Wrong Order"><rect x="62" y="472" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="481" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 492l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="498" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >04</text>
+<text x="164" y="498" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Wrong Order</text>
+<text x="380" y="498" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Match the order ID before calling the tool.</text>
+<rect x="850" y="476" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="498" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="530" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Backend Result"><rect x="62" y="548" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="557" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 568l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="574" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >05</text>
+<text x="164" y="574" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Backend Result</text>
+<text x="380" y="574" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Prefer the latest matching order revision.</text>
+<rect x="850" y="552" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="574" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="606" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Missing Result"><rect x="62" y="624" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="633" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 644l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="650" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >07</text>
+<text x="164" y="650" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Missing Result</text>
+<text x="380" y="650" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Restore the missing order details.</text>
+<rect x="850" y="628" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="650" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="682" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Wrong Draft"><rect x="62" y="700" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="709" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 720l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="726" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >08</text>
+<text x="164" y="726" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Wrong Draft</text>
+<text x="380" y="726" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Check the draft against the tool response.</text>
+<rect x="850" y="704" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="726" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="758" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Follow-Up"><rect x="62" y="776" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="785" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 796l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="802" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >10</text>
+<text x="164" y="802" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Follow-Up</text>
+<text x="380" y="802" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Compare estimates for the last order mentioned.</text>
+<rect x="850" y="780" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="802" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="64" y="834" width="942" height="1" rx="0" fill="#322e27" stroke="none"/>
+<g class="pick" tabindex="0" role="checkbox" aria-checked="true" aria-label="Stale Version"><rect x="62" y="852" width="942" height="42" rx="6" fill="transparent" stroke="none"/>
+<rect class="cb" x="74" y="861" width="22" height="22" rx="5" fill="#ffd36c"/><path class="mark" d="M79 872l4 4 8 -9" fill="none" stroke="#241804" stroke-width="2.8"/><text x="122" y="878" font-size="16" fill="#ffd36c" font-weight="600" text-anchor="start" >11</text>
+<text x="164" y="878" font-size="19" fill="#faf7f1" font-weight="600" text-anchor="start" >Stale Version</text>
+<text x="380" y="878" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >Check the latest write across sessions.</text>
+<rect x="850" y="856" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="918.0" y="878" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >✓  Passed</text>
+</g><rect x="1054" y="232" width="442" height="258" rx="14" fill="#191713" stroke="#322e27"/>
+<text x="1084" y="276" font-size="22" fill="#faf7f1" font-weight="700" text-anchor="start" >Selected Fixes</text>
+<text x="1084" y="365" font-size="42" fill="#ffd36c" font-weight="700" text-anchor="start" id="count">8 of 8</text>
+<rect x="1084" y="408" width="382" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="1084" y="454" font-size="17" fill="#bcb6ab" font-weight="400" text-anchor="start" >PROD Version</text>
+<text x="1464" y="454" font-size="20" fill="#faf7f1" font-weight="600" text-anchor="end" >v1.3.0</text>
+<rect x="1054" y="510" width="442" height="242" rx="14" fill="#191713" stroke="#322e27"/>
+<text x="1084" y="554" font-size="22" fill="#faf7f1" font-weight="700" text-anchor="start" >Other Outcomes</text>
+<text x="1084" y="608" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >Timeout</text>
+<text x="1466" y="608" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="end" >Recovered</text>
+<text x="1084" y="659" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >Healthy Control</text>
+<text x="1466" y="659" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="end" >No fix needed</text>
+<text x="1084" y="710" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >Recovery</text>
+<text x="1466" y="710" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="end" >No fix needed</text>
+<a href="04-fault-localization-success.svg#result" ><rect x="40" y="1012" width="170" height="44" rx="12" fill="#191714" stroke="#736959"/>
+<text x="125.0" y="1040" font-size="17" fill="#faf7f1" font-weight="700" text-anchor="middle" >←  Previous</text>
+</a><a href="07-verification.svg" id="advance"><rect x="1196" y="1012" width="300" height="44" rx="12" fill="url(#nextGold)" stroke="#d5ae69"/>
+<text x="1346.0" y="1040" font-size="17" fill="#17130c" font-weight="700" text-anchor="middle" id="action">Verify in Sandbox  →</text>
+</a><script><![CDATA[
+const [all,...items]=document.querySelectorAll('.pick');
+function set(e,on){e.classList.toggle('off',!on);e.setAttribute('aria-checked',String(on))}
+for(const e of [all,...items]){
+e.onkeydown=k=>{if([' ','Enter'].includes(k.key)){k.preventDefault();e.onclick()}}
+e.onclick=()=>{let on=e.getAttribute('aria-checked')!='true';for(const r of e==all?items:[e])set(r,on);
+let n=items.filter(r=>!r.classList.contains('off')).length;
+set(all,n==items.length);if(n&&n<items.length)all.setAttribute('aria-checked','mixed');
+document.querySelector('#count').textContent=n+' of '+items.length;
+let a=document.querySelector('#advance');a.style.opacity=n?1:.35;a.onclick=k=>{if(!n)k.preventDefault()}
+}}]]></script></svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1080" viewBox="0 0 1536 1080" font-family="Arial, sans-serif"><title>Release History · Design Preview</title><defs><linearGradient id="nextGold" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffda68"/><stop offset="55%" stop-color="#dfa948"/><stop offset="100%" stop-color="#b17a3c"/></linearGradient><linearGradient id="sun" x2="30%" y2="100%"><stop stop-color="#ffea52"/><stop offset="1" stop-color="#ffab20"/></linearGradient>
+<filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#30291e"/></pattern><image id="logo" width="100" height="100" xlink:href="KnowWhy_logo.png"/></defs>
+<rect x="0" y="0" width="1536" height="1080" fill="#0b0907" rx="0" stroke="none"/>
+<rect x="0" y="0" width="1536" height="80" fill="#000000" rx="0" stroke="none"/>
+<use xlink:href="#logo" transform="translate(34 0) scale(.8)"/>
+<text x="124" y="49" text-anchor="start" font-size="26" fill="white" font-weight="700">KnowWhy</text>
+<rect x="1210" y="17" width="286" height="46" fill="#27221a" rx="10" stroke="none"/>
+<g transform="translate(1221 25) scale(.36)" aria-label="Retail support">
+<rect width="84" height="84" rx="20" fill="url(#sun)"/>
+<path d="M31 33V26a11 11 0 0 1 22 0v7" fill="none" stroke="#241608" stroke-width="5"/>
+<path d="M21 29H63L66 60Q66 68 58 68H26Q18 68 18 60Z" fill="#241608"/>
+<path d="M31 48Q42 62 53 48" fill="none" stroke="#ffda42" stroke-width="4" stroke-linecap="round"/></g><text x="1264" y="46" text-anchor="start" font-size="17" fill="white" font-weight="600">Retail Support Agent</text>
+<text x="1460" y="45" text-anchor="start" font-size="21" fill="white" font-weight="400">⌄</text><style>a,.pick{cursor:pointer}a:hover rect,.pick:hover rect{stroke:#ffd36c}.pick.off .mark{opacity:0}.pick.off .cb{fill:#191713;stroke:#aaa}@keyframes spin{to{transform:rotate(360deg)}}.spin{transform-box:fill-box;transform-origin:center;animation:spin 2s linear infinite}@keyframes pop{from{opacity:0;transform:scale(.65)}}.pop{transform-box:fill-box;transform-origin:center;animation:pop .55s ease-out}@media(prefers-reduced-motion:reduce){.spin,.pop{animation:none}}</style>
+<text x="40" y="167" font-size="36" fill="#faf7f1" font-weight="700" text-anchor="start" >Release History</text>
+<rect x="40" y="990" width="1456" height="1" rx="0" fill="#322e27" stroke="none"/>
+<rect x="40" y="235" width="1456" height="166" rx="14" fill="#191713" stroke="#322e27"/>
+<rect x="76" y="269" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="144.0" y="291" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >●  Healthy</text>
+<text x="76" y="359" font-size="32" fill="#faf7f1" font-weight="700" text-anchor="start" >v1.4.0   ·   Current PROD</text>
+<text x="1456" y="333" font-size="21" fill="#bcb6ab" font-weight="600" text-anchor="end" >Previous Version   v1.3.0</text>
+<rect x="40" y="430" width="1456" height="506" rx="14" fill="#191713" stroke="#322e27"/>
+<text x="80" y="489" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Version</text>
+<text x="310" y="489" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Outcome</text>
+<text x="620" y="489" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Changes</text>
+<text x="920" y="489" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Baseline</text>
+<text x="1220" y="489" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Action</text>
+<rect x="76" y="517" width="1384" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="80" y="572" font-size="21" fill="#faf7f1" font-weight="600" text-anchor="start" >v1.4.0</text>
+<rect x="310" y="550" width="136" height="32" rx="16" fill="#182b22" stroke="none"/>
+<text x="378.0" y="572" font-size="15" fill="#74dfac" font-weight="600" text-anchor="middle" >Deployed</text>
+<text x="620" y="572" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >6 fixes</text>
+<text x="920" y="572" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >v1.3.0</text>
+<a href="09-updating-prod-success.svg#result" ><text x="1220" y="572" font-size="17" fill="#ffd36c" font-weight="600" text-anchor="start" >View Result  ↗</text>
+</a><rect x="76" y="617" width="1384" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="80" y="672" font-size="21" fill="#faf7f1" font-weight="600" text-anchor="start" >v1.4.0</text>
+<rect x="310" y="650" width="136" height="32" rx="16" fill="#36211f" stroke="none"/>
+<text x="378.0" y="672" font-size="15" fill="#ff9588" font-weight="600" text-anchor="middle" >Blocked</text>
+<text x="620" y="672" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >Stage conflict</text>
+<text x="920" y="672" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >v1.3.0</text>
+<a href="09-updating-prod-blocked.svg#result" ><text x="1220" y="672" font-size="17" fill="#ffd36c" font-weight="600" text-anchor="start" >View Conflict  ↗</text>
+</a><rect x="76" y="717" width="1384" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="80" y="772" font-size="21" fill="#faf7f1" font-weight="600" text-anchor="start" >v1.3.0</text>
+<rect x="310" y="750" width="136" height="32" rx="16" fill="#302819" stroke="none"/>
+<text x="378.0" y="772" font-size="15" fill="#ffd36c" font-weight="600" text-anchor="middle" >Previous</text>
+<text x="620" y="772" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >3 fixes</text>
+<text x="920" y="772" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >v1.2.0</text>
+<text x="1220" y="772" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Rollback requires approval</text>
+<rect x="76" y="817" width="1384" height="1" rx="0" fill="#322e27" stroke="none"/>
+<text x="80" y="872" font-size="21" fill="#faf7f1" font-weight="600" text-anchor="start" >v1.2.0</text>
+<rect x="310" y="850" width="136" height="32" rx="16" fill="#302819" stroke="none"/>
+<text x="378.0" y="872" font-size="15" fill="#ffd36c" font-weight="600" text-anchor="middle" >Archived</text>
+<text x="620" y="872" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >2 fixes</text>
+<text x="920" y="872" font-size="18" fill="#faf7f1" font-weight="400" text-anchor="start" >v1.1.0</text>
+<text x="1220" y="872" font-size="17" fill="#bcb6ab" font-weight="600" text-anchor="start" >Read only</text>
+<a href="04-fault-localization-success.svg#result" ><rect x="40" y="1012" width="222" height="44" rx="12" fill="#191714" stroke="#736959"/>
+<text x="151.0" y="1040" font-size="17" fill="#faf7f1" font-weight="700" text-anchor="middle" id="action">←  Back to Analysis</text>
+</a></svg>
