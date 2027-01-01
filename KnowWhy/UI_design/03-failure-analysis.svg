@@ -147,7 +147,7 @@ a:hover rect, a:focus rect {stroke:#ffda42;stroke-width:2} a:hover circle {fill:
 <a class="nav " href="02-detection-progress.svg">
 <rect x="40" y="1012" width="134" height="44" rx="12" fill="#191714" stroke="#736959"/><text x="107" y="1040" font-weight="600" font-size="17" text-anchor="middle" fill="white">←  Previous</text>
 </a>
-<a class="nav forward" href="04-fault-localization.svg">
+<a class="nav forward" href="04-fault-localization-success.svg">
 <rect x="1362" y="1012" width="134" height="44" rx="12" fill="url(#nextGold)" stroke="#d5ae69"/><text x="1429" y="1040" font-weight="600" font-size="17" text-anchor="middle" fill="#151413">Next  →</text>
 </a>
 </svg>
