@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --open",
+    "live": "npm run build && ../RCA_v2/retail-store/.venv/bin/python -m backend.serve",
+    "test:live": "node scripts/test-live.mjs",
+    "dev": "npm run build && ../RCA_v2/retail-store/.venv/bin/python -m backend.serve --open",
+    "demo": "vite --open",
     "build": "tsc --noEmit && vite build",
     "data": "python3 scripts/export.py",
     "test": "node scripts/test.mjs"

@@ -55,7 +55,7 @@ export function workflow(c: Case) {
   };
   const turn = c.requests.length;
   const checks = c.checks.filter((x) => x.turn === turn);
-  const entries = Object.entries(c.events);
+  const entries = Object.entries(c.events).filter(([id]) => !id.includes(":"));
   const current = entries.filter(([, e]) =>
     e.path.startsWith("turns[" + (turn - 1) + "]"),
   );

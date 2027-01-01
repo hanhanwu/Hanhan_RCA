@@ -1,7 +1,7 @@
+import type { Session } from "./Live";
 import Releases from "./Releases";
 import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
-import { cases, flagged, failures, workflow, type Case } from "./data";
+import { cases as recorded, workflow, type Case } from "./data";
 import logo from "../UI_design/KnowWhy_logo.png";
 import "./style.css";
 
@@ -48,9 +48,18 @@ function Bag() {
   );
 }
 
-function Detection({ count }: { count: number }) {
-  const checked = cases.slice(0, count),
-    done = count === cases.length;
+function Detection({ count, live }: { count: number; live?: Session }) {
+  const cases = live?.rows.length ? live.rows : recorded;
+  const done = live ? !!live.rows.length : count === cases.length;
+  const collecting = live && !done && !live.job?.deterministic;
+  const captured = live?.job?.captured ?? 0;
+  const checked =
+    live && !done
+      ? (live.job?.failures ?? [])
+      : cases.slice(0, count).map((c) => c.failures);
+  const deterministic =
+    done ||
+    (live ? (live.job?.deterministic ?? 0) === cases.length : count >= 5);
   return (
     <section className="detection">
       <h1>{done ? "Detection Complete" : "Detecting Failures"}</h1>
@@ -70,14 +79,14 @@ function Detection({ count }: { count: number }) {
           Scenarios checked
         </div>
         <div>
-          <b>{checked.filter((c) => c.failures).length}</b>Scenarios flagged
+          <b>{checked.filter(Boolean).length}</b>Scenarios flagged
         </div>
         <div>
-          <b>{failures(checked)}</b>Failed checks
+          <b>{checked.reduce((sum, n) => sum + n, 0)}</b>Failed checks
         </div>
       </div>
       {["Deterministic checks", "LLM judge"].map((label, i) => {
-        const complete = i ? done : count >= 5;
+        const complete = i ? done : deterministic;
         return (
           <div className="status" key={label}>
             {label}
@@ -85,10 +94,12 @@ function Detection({ count }: { count: number }) {
               {complete
                 ? "Complete"
                 : i
-                  ? count < 5
+                  ? !deterministic
                     ? "Pending"
                     : "Evaluating…"
-                  : "Checking…"}
+                  : collecting
+                    ? "Collecting traces · " + captured + " / " + cases.length
+                    : "Checking…"}
             </span>
           </div>
         );
@@ -111,7 +122,7 @@ function describeEvents(c: Case, text: string) {
     .replace(/\bE\d+(?:\/E\d+)*\b/g, (refs) =>
       refs
         .split("/")
-        .map((id) => "the " + c.events[id].stage.toLowerCase())
+        .map((id) => "the " + (c.events[id]?.stage.toLowerCase() ?? id))
         .join(" and "),
     );
 }
@@ -143,6 +154,7 @@ function Analysis({
   inspect,
   navigate,
   processing,
+  activity,
 }: {
   c: Case;
   page: number;
@@ -150,9 +162,10 @@ function Analysis({
   inspect: Inspect;
   navigate: (page: 3) => void;
   processing: boolean;
+  activity?: string;
 }) {
   const rows = useMemo(() => workflow(c), [c]);
-  const running = page === 4 && tick < c.attempts.length;
+  const running = page === 4 && (!!activity || tick < c.attempts.length);
   const success = c.attempts.find((a) => a.outcome === "passed");
   const fallback = c.attempts.find((a) => a.outcome === "recovered");
 
@@ -352,8 +365,11 @@ function Analysis({
             ))}
           {running ? (
             <div>
-              <h2>Running RCA Attempts</h2>
-              <progress value={tick} max={c.attempts.length} />
+              <h2>{activity ?? "Running RCA Attempts"}</h2>
+              <progress
+                value={activity ? undefined : tick}
+                max={c.attempts.length || 1}
+              />
               {c.attempts.map((a, i) => (
                 <div className="attempt" key={i}>
                   <span>Attempt on Location {i + 1}</span>
@@ -456,10 +472,18 @@ function Analysis({
 
 // The outcomes already live in cases.json. Only remember which replay finished.
 const resultKey = (item: Case) => "traceshark:rca:v1:" + item.name;
-function App() {
-  const [preparing, setPreparing] = useState(false);
+export default function App({ live }: { live?: Session }) {
+  const job = live?.job;
+  const cases: Case[] = live ? live.rows : recorded;
+  const flagged = cases.filter((item) => item.failures);
+  const releaseMode =
+    !!job && ["verify", "build", "approve", "rollback"].includes(job.action);
+  const correcting = job?.action === "attempts" || job?.action === "retry";
+  const [preparing, setPreparing] = useState(releaseMode);
+  const [reviewing, setReviewing] = useState(false);
   const [completed, setCompleted] = useState(() => {
     const saved = new Set<Case>();
+    if (live) return saved;
     for (const item of cases) {
       const result = Number(sessionStorage.getItem(resultKey(item)));
       if (result === 4 || result === 5) saved.add(item);
@@ -467,19 +491,42 @@ function App() {
     return saved;
   });
   const [queue, setQueue] = useState<Case[]>([]);
-  const processing = queue.length > 0;
+  const processing = live ? correcting && live.busy : queue.length > 0;
   const activeTab = useRef<HTMLButtonElement>(null);
-  const [page, setPage] = useState(0),
-    [c, select] = useState(
-      cases.find((item) => item.name === "Wrong order") ?? cases[0],
+  const [page, setPage] = useState(
+      job ? (correcting || releaseMode ? 4 : 1) : 0,
     ),
-    [tick, setTick] = useState(0);
+    [chosen, select] = useState<Case | undefined>(
+      live ? undefined : cases.find((item) => item.name === "Wrong order"),
+    ),
+    [clock, setTick] = useState(0);
+  const active = live?.rows.find((row) => row.id === job?.scenario);
+  const current =
+    cases.find((item) => item.name === chosen?.name) ??
+    (correcting ? active : undefined) ??
+    flagged[0] ??
+    cases[0] ??
+    recorded[0];
+  const c =
+    processing && active && job?.activeAttempts?.length
+      ? { ...active, attempts: job.activeAttempts }
+      : current;
+  const firstPending = c.attempts.findIndex((a) => !a.outcome);
+  const tick = live
+    ? page === 1
+      ? cases.length || job?.count || 0
+      : firstPending < 0
+        ? c.attempts.length
+        : firstPending
+    : clock;
+  const finished = (item: Case) =>
+    live ? !!item.attempts.length && !processing : completed.has(item);
   const [details, setDetails] = useState<ReactNode>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const limit = page === 1 ? cases.length : page === 4 ? c.attempts.length : 0;
-  const busy = tick < limit;
+  const busy = live ? live.busy || (page === 1 && !cases.length) : tick < limit;
   useEffect(() => {
-    if (!busy) return;
+    if (live || !busy) return;
     const timer = setTimeout(
       () => setTick((t) => t + 1),
       matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -491,7 +538,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [busy, tick, page, c]);
   useEffect(() => {
-    if (busy) return;
+    if (live || busy) return;
     if (page === 1) sessionStorage.setItem("traceshark:detection", "done");
     if (page !== 4) return;
     if (!completed.has(c)) {
@@ -509,7 +556,7 @@ function App() {
   }, [page, c]);
 
   useEffect(() => {
-    if (!processing || busy) return;
+    if (live || !processing || busy) return;
     const timer = setTimeout(
       () => {
         const remaining = queue.slice(1);
@@ -525,6 +572,28 @@ function App() {
   }, [queue, processing, busy]);
 
   function go(p: number, item = c, complete = false) {
+    if (live) {
+      dialog.current?.close();
+      if (live.busy) return;
+      if (p === 0) {
+        live.home();
+        setPage(0);
+        return;
+      }
+      if (p === 1 && !job) {
+        live.start("runs");
+        return;
+      }
+      if (p === 4 && job && !cases.some((row) => row.attempts.length)) {
+        live.start("runs/" + job.run + "/attempts");
+        return;
+      }
+      select(cases.includes(item) ? item : (flagged[0] ?? cases[0]));
+      setPreparing(false);
+      setPage(p);
+      window.scrollTo(0, 0);
+      return;
+    }
     if (p === 1 && sessionStorage.getItem("traceshark:detection"))
       complete = true;
     // Run only unfinished tabs. Keep explicitly opened non-tab cases accessible.
@@ -556,24 +625,55 @@ function App() {
     );
     dialog.current?.showModal();
   };
-  const passed = [...completed].filter((item) =>
-    item.attempts.some((attempt) => attempt.outcome === "passed"),
-  );
+  const passed = live
+    ? live.rows.filter((r) => r.fix)
+    : [...completed].filter((item) =>
+        item.attempts.some((attempt) => attempt.outcome === "passed"),
+      );
   return (
     <>
       <header>
-        <button onClick={() => go(0)}>
+        <button
+          disabled={live?.busy}
+          title={page === 0 && live?.pending ? "Review Candidate" : undefined}
+          onClick={() =>
+            page === 0 && live?.pending
+              ? inspect(
+                  "Ready for Release",
+                  <button
+                    className="option"
+                    onClick={() => live.resume(live.pending!.id)}
+                  >
+                    Review Candidate <span>{live.pending.version}</span>
+                  </button>,
+                )
+              : go(0)
+          }
+        >
           <img src={logo} alt="" />
           KnowWhy
         </button>
         {page > 0 && (
           <button
+            disabled={live?.busy}
             className="agent"
             onClick={() =>
               inspect(
                 "Retail Support Agent",
                 <>
-                  <p>Recorded benchmark · All scenarios</p>
+                  <p>
+                    {live
+                      ? "All scenarios"
+                      : "Recorded benchmark · All scenarios"}
+                  </p>
+                  {live?.pending && (
+                    <button
+                      className="option"
+                      onClick={() => live.resume(live.pending!.id)}
+                    >
+                      Review Candidate <span>{live.pending.version}</span>
+                    </button>
+                  )}
                   {cases.map((item) => (
                     <button
                       className="option"
@@ -596,8 +696,12 @@ function App() {
           </button>
         )}
       </header>
+      {live?.error && !preparing && <p role="alert">{live.error}</p>}
       {preparing ? (
         <Releases
+          key={job?.state + String(live?.busy) + String(job?.ids?.length)}
+          reviewing={reviewing}
+          live={live}
           passed={passed}
           titleCase={titleCase}
           inspect={inspect}
@@ -607,7 +711,7 @@ function App() {
         <main className="home">
           <img src={logo} alt="KnowWhy" />
           <h1>Choose an Agent</h1>
-          <button onClick={() => go(1)}>
+          <button disabled={live?.busy} onClick={() => go(1)}>
             <Bag />
             Retail Support Agent<em>→</em>
           </button>
@@ -615,7 +719,7 @@ function App() {
       ) : (
         <main>
           {page === 1 ? (
-            <Detection count={tick} />
+            <Detection count={tick} live={live} />
           ) : (
             <>
               <h1>
@@ -631,13 +735,13 @@ function App() {
                 {flagged.map((item) => (
                   <button
                     key={item.name}
-                    ref={item === c ? activeTab : null}
+                    ref={item === current ? activeTab : null}
                     disabled={processing}
-                    aria-pressed={item === c}
+                    aria-pressed={item === current}
                     onClick={() => go(page, item)}
                   >
                     {titleCase(item.name)}
-                    {processing && item === c && busy ? (
+                    {processing && item === current && busy ? (
                       <b
                         className="processing"
                         role="img"
@@ -646,7 +750,7 @@ function App() {
                         ◌
                       </b>
                     ) : page === 4 &&
-                      completed.has(item) &&
+                      finished(item) &&
                       !item.prevention &&
                       (!item.attempts.length ||
                         (item.attempts.some((a) => a.outcome === "recovered") &&
@@ -660,13 +764,13 @@ function App() {
                       >
                         ↺
                       </b>
-                    ) : completed.has(item) &&
+                    ) : finished(item) &&
                       (item.prevention ||
                         item.attempts.some((a) => a.outcome === "passed")) ? (
                       <b className="resolved" aria-label="Resolved" role="img">
                         ✓
                       </b>
-                    ) : page === 4 && completed.has(item) ? (
+                    ) : page === 4 && finished(item) ? (
                       <b
                         className="unsuccessful"
                         role="img"
@@ -682,12 +786,26 @@ function App() {
               </nav>
               <Analysis
                 {...{ c, page, tick, inspect, processing }}
-                navigate={(target) => go(target)}
+                activity={
+                  processing && live && !job?.activeAttempts?.length
+                    ? job?.message
+                    : undefined
+                }
+                navigate={(target) =>
+                  live && job
+                    ? live.start("runs/" + job.run + "/retry", {
+                        scenario: live.rows.find((row) => row.name === c.name)
+                          ?.id,
+                      })
+                    : go(target)
+                }
               />
             </>
           )}
           <footer>
-            <button onClick={() => go(page - 1, c, true)}>← Previous</button>
+            <button disabled={live?.busy} onClick={() => go(page - 1, c, true)}>
+              ← Previous
+            </button>
             {page < 4 && (
               <button disabled={busy} onClick={() => go(page + 1)}>
                 Next →
@@ -698,7 +816,13 @@ function App() {
                 <span className="passed">
                   {passed.length} {passed.length === 1 ? "fix" : "fixes"} passed
                 </span>
-                <button className="prepare" onClick={() => setPreparing(true)}>
+                <button
+                  className="prepare"
+                  onClick={() => {
+                    setReviewing(true);
+                    setPreparing(true);
+                  }}
+                >
                   Prepare PROD Update →
                 </button>
               </>
@@ -726,4 +850,3 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);

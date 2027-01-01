@@ -1,5 +1,6 @@
+import type { Session } from "./Live";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cases, type Case } from "./data";
+import { cases as recorded, type Case } from "./data";
 import {
   candidates,
   checks,
@@ -24,6 +25,8 @@ const titles = {
 };
 type Page = keyof typeof titles;
 type Props = {
+  reviewing: boolean;
+  live?: Session;
   passed: Case[];
   titleCase: (s: string) => string;
   inspect: (title: string, content: ReactNode) => void;
@@ -64,19 +67,57 @@ function Progress({
   total,
   release,
   issues,
+  live,
 }: {
+  live?: Session;
   step: number;
   total: number;
   release?: Release;
   issues: string[];
 }) {
   const needsReview = issues.filter((issue) => issue === "Needs review").length;
-  const stages = release ? deployment : checks;
+  const job = live?.job;
+  const stages = live
+    ? release
+      ? [job?.message ?? "Updating PROD"]
+      : job?.action === "build"
+        ? [
+            "Verify selected fixes",
+            "Compare workflows",
+            "Bind the baseline",
+            "Test the combined image",
+          ]
+        : [
+            "Replay failures, independent inputs and healthy controls",
+            "Summarize verification results",
+          ]
+    : release
+      ? deployment
+      : checks;
   const blocked = release?.blocked && step >= 2;
-  const completed = blocked ? 1 : step;
-  const amount = release
-    ? completed
-    : Math.floor((total * step) / stages.length);
+  const completed = live
+    ? step === checks.length
+      ? stages.length
+      : release
+        ? 0
+        : job?.action === "build"
+          ? job.message.startsWith("Building")
+            ? 3
+            : job.message.startsWith("Binding")
+              ? 2
+              : 1
+          : 0
+    : blocked
+      ? 1
+      : step;
+  const amount =
+    live && !release
+      ? step === checks.length || job?.action === "build"
+        ? total
+        : (job?.count ?? 0)
+      : release
+        ? completed
+        : Math.floor((total * step) / stages.length);
   const max = release ? stages.length : total;
   return (
     <div className="progressGrid">
@@ -97,7 +138,7 @@ function Progress({
               r="94"
               pathLength="100"
               strokeDasharray="100"
-              strokeDashoffset={100 - (100 * amount) / max}
+              strokeDashoffset={100 - (100 * amount) / (max || 1)}
             />
           </svg>
           <strong>
@@ -167,22 +208,123 @@ function Progress({
   );
 }
 
-export default function Releases({ passed, titleCase, inspect, back }: Props) {
-  const [history, setHistory] = useState(readHistory);
-  const [page, setPage] = useState<Page>("prepare");
-  const [choices, setSelected] = useState(() => candidates(passed, history));
-  const [batch, setBatch] = useState<Case[]>([]);
-  const [release, setRelease] = useState<Release>();
-  const [step, setStep] = useState(0);
+export default function Releases({
+  reviewing,
+  live,
+  passed,
+  titleCase,
+  inspect,
+  back,
+}: Props) {
+  const cases: Case[] = live?.rows ?? recorded;
+  const job = live?.job;
+  const verification = job?.action === "verify" ? job : live?.verification;
+  const fix = (c: Case) => live?.rows.find((row) => row.name === c.name)?.fix;
+  const current = live?.history.find(
+    (r) => r.image && r.image === live.prod.image,
+  );
+  const changes = current?.changes;
+  const active = new Set([
+    ...(changes?.added ?? []),
+    ...(changes?.retained ?? []),
+  ]);
+  const [offlineHistory, setHistory] = useState(() =>
+    live ? [] : readHistory(),
+  );
+  const history: Release[] = live
+    ? live.history.map((r) => ({
+        baseline: r.baseline.slice(7, 19),
+        version: r.version,
+        blocked: r.status === "blocked",
+        fixes: r.lineage.map(
+          (line) =>
+            cases.find((c) => line.step4.endsWith("/" + fix(c)?.id))?.name ??
+            line.step4,
+        ),
+      }))
+    : offlineHistory;
+  const available = live
+    ? passed.filter((c) => !active.has(fix(c)!.programDigest))
+    : candidates(passed, history);
+  const { baseline, version, installed } = live
+    ? {
+        baseline:
+          current?.version ?? live.prod.image?.slice(7, 19) ?? "Unavailable",
+        version: job?.version ?? "Pending",
+        installed: active,
+      }
+    : production(history);
+  const progress = job?.state === "running" || live?.busy;
+  const initial: Page = reviewing
+    ? "prepare"
+    : job?.action === "rollback"
+      ? progress
+        ? "deploy"
+        : "history"
+      : job?.action === "approve"
+        ? progress
+          ? "deploy"
+          : "result"
+        : job?.action === "build"
+          ? progress
+            ? "verify"
+            : job.state === "done"
+              ? "approve"
+              : "result"
+          : job?.action === "verify" && job.state !== "failed"
+            ? "verify"
+            : "prepare";
+  const [page, setPage] = useState<Page>(initial);
+  const ids = job?.ids ?? job?.checks?.map((r) => r.id);
+  const included = passed.filter((c) => ids?.includes(fix(c)?.id ?? ""));
+  const [choices, setSelected] = useState(() =>
+    initial === "approve" || initial === "verify" ? included : available,
+  );
+  const [batch, setBatch] = useState<Case[]>(() =>
+    live
+      ? passed.filter(
+          (c) =>
+            verification?.checks?.some((r) => r.id === fix(c)?.id) ||
+            included.includes(c),
+        )
+      : [],
+  );
+  const [release, setRelease] = useState<Release | undefined>(() =>
+    live
+      ? {
+          baseline: job?.baseline?.slice(7, 19) ?? baseline,
+          version,
+          fixes: included.map((c) => c.name),
+          blocked: job?.state === "failed",
+        }
+      : undefined,
+  );
+  const [step, setStep] = useState(
+    live && !progress && job?.action === "verify" ? checks.length : 0,
+  );
   const heading = useRef<HTMLHeadingElement>(null);
-  const available = candidates(passed, history);
-  const { baseline, version, installed } = production(history);
+  function outcome(c: Case) {
+    if (!live) return simulateVerification(c);
+    const status = verification?.checks?.find(
+      (r) => r.id === fix(c)?.id,
+    )?.status;
+    return status === "benchmark_passed"
+      ? "Verified"
+      : status === "review" || status === "needs_review"
+        ? "Needs review"
+        : "Failed";
+  }
   const approving = page === "approve";
   const items = approving
-    ? batch.filter((c) => simulateVerification(c) === "Verified")
+    ? batch.filter((c) => outcome(c) === "Verified")
     : available;
-  const excluded = batch.filter((c) => simulateVerification(c) !== "Verified");
+  const excluded = batch.filter((c) => outcome(c) !== "Verified");
   const selected = items.filter((item) => choices.includes(item));
+  const changed =
+    !!live &&
+    approving &&
+    (selected.length !== job?.ids?.length ||
+      selected.some((item) => !job?.ids?.includes(fix(item)!.id)));
   const all = items.length > 0 && selected.length === items.length;
   const done = page === "verify" && step === checks.length;
   const stage =
@@ -208,6 +350,7 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
     heading.current?.focus({ preventScroll: true });
   }, [page]);
   useEffect(() => {
+    if (live) return;
     if (page !== "deploy" && page !== "verify") return;
     const deploying = page === "deploy";
     const end = deploying
@@ -235,6 +378,13 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
     return () => clearTimeout(timer);
   }, [page, step, release, history]);
   function verify() {
+    if (live && job) {
+      live.start("fixes/prepare", {
+        run: job.run,
+        ids: selected.map((c) => fix(c)!.id),
+      });
+      return;
+    }
     setBatch(selected);
     navigate("verify");
   }
@@ -278,6 +428,7 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
   );
   return (
     <main className="releases">
+      {live?.error && <p role="alert">{live.error}</p>}
       <div className="releaseHeading">
         <h1 aria-live="polite" ref={heading} tabIndex={-1}>
           {title}
@@ -340,7 +491,11 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
                   </small>
                   {titleCase(item.name)}
                 </button>
-                <span>{corrections[item.name] ?? item.solution}</span>
+                <span className={live ? "proposal" : undefined}>
+                  {live
+                    ? fix(item)?.proposal
+                    : (corrections[item.name] ?? item.solution)}
+                </span>
                 <Badge text={approving ? "Verified" : "Passed"} />
               </div>
             ))}
@@ -353,11 +508,13 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
                       {titleCase(item.name)}
                     </button>
                     <span>
-                      {simulateVerification(item) === "Failed"
-                        ? "Healthy control failed."
-                        : "Independent replay was inconclusive."}
+                      {live
+                        ? outcome(item)
+                        : outcome(item) === "Failed"
+                          ? "Healthy control failed."
+                          : "Independent replay was inconclusive."}
                     </span>
-                    <Badge text={simulateVerification(item)} />
+                    <Badge text={outcome(item)} />
                   </div>
                 ))}
               </>
@@ -370,18 +527,39 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
               </strong>
               <Pair
                 label="PROD Version"
-                value={approving ? baseline + " → " + version : baseline}
+                value={
+                  approving && !changed ? baseline + " → " + version : baseline
+                }
               />
             </Card>
             {approving ? (
               <Card title="Verification Results">
-                <Pair label="Baseline" value="Current" />
+                <Pair
+                  label="Baseline"
+                  value={
+                    live && job?.baseline !== live.prod.image
+                      ? "Changed"
+                      : "Current"
+                  }
+                />
+                {live &&
+                  job?.existingFailures?.map((id) => (
+                    <Pair
+                      key={id}
+                      label={titleCase(
+                        live.rows.find((r) => r.id === id)?.name ?? id,
+                      )}
+                      value={<span className="badResult">Still failing</span>}
+                    />
+                  ))}
                 <Pair
                   label="New Regressions"
                   value={
-                    excluded.some((c) => simulateVerification(c) === "Failed")
-                      ? "0 in verified fixes"
-                      : "0"
+                    changed
+                      ? "Pending"
+                      : excluded.some((c) => outcome(c) === "Failed")
+                        ? "0 in verified fixes"
+                        : "0"
                   }
                 />
                 <Pair label="Restore Point" value={baseline} />
@@ -399,7 +577,9 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
                       value={
                         c.attempts.some((a) => a.outcome === "recovered")
                           ? "Recovered"
-                          : "No fix needed"
+                          : live && c.failures
+                            ? "Unresolved"
+                            : "No fix needed"
                       }
                     />
                   ))}
@@ -410,10 +590,13 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
       )}
       {(page === "verify" || page === "deploy") && (
         <Progress
+          live={live}
           step={step}
-          total={batch.length}
+          total={
+            live && job?.action === "build" ? included.length : batch.length
+          }
           release={page === "deploy" ? release : undefined}
-          issues={excluded.map(simulateVerification)}
+          issues={excluded.map(outcome)}
         />
       )}
       {result && (
@@ -424,7 +607,9 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
             </span>
             <h2>
               {result.blocked
-                ? "Two Fixes Conflict"
+                ? live
+                  ? "Release Check Failed"
+                  : "Two Fixes Conflict"
                 : result.version + " Is Healthy"}
             </h2>
           </section>
@@ -437,7 +622,16 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
                   " of " +
                   result.fixes.length,
               ],
-              ["Deployment Health", result.blocked ? "Unchanged" : "Healthy"],
+              [
+                "Deployment Health",
+                live
+                  ? live.prod.healthy
+                    ? "Healthy"
+                    : "Unavailable"
+                  : result.blocked
+                    ? "Unchanged"
+                    : "Healthy",
+              ],
             ].map(([label, value]) => (
               <Card key={label} title={label}>
                 <strong>{value}</strong>
@@ -449,8 +643,13 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
       {page === "history" && (
         <div className="ledger">
           <Card title={baseline + " · Current PROD"}>
-            <Badge text="Healthy" />{" "}
-            <span> {installed.size} fixes deployed</span>
+            <Badge
+              text={live && !live.prod.healthy ? "Unavailable" : "Healthy"}
+            />{" "}
+            <span>
+              {" "}
+              {installed.size} {live ? "programs" : "fixes"} deployed
+            </span>
           </Card>
           <section className="card">
             <div className="record labels">
@@ -463,16 +662,38 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
             {history.map((r, i) => (
               <div className="record" key={i}>
                 <strong>{r.version}</strong>
-                <Badge text={r.blocked ? "Blocked" : "Deployed"} />
+                <Badge
+                  text={
+                    live
+                      ? titleCase(
+                          live.history[i].events.at(-1)?.status ??
+                            live.history[i].status,
+                        )
+                      : r.blocked
+                        ? "Blocked"
+                        : "Deployed"
+                  }
+                />
                 <span>
-                  {r.blocked ? "Stage conflict" : r.fixes.length + " fixes"}
+                  {r.blocked
+                    ? live
+                      ? "Check failed"
+                      : "Stage conflict"
+                    : r.fixes.length + " fixes"}
                 </span>
                 <span>{r.baseline}</span>
                 <button
                   className="textLink"
                   onClick={() =>
                     inspect(
-                      r.version + " · " + (r.blocked ? "Blocked" : "Deployed"),
+                      r.version +
+                        " · " +
+                        (live
+                          ? (live.history[i].events.at(-1)?.status ??
+                            live.history[i].status)
+                          : r.blocked
+                            ? "Blocked"
+                            : "Deployed"),
                       <>
                         <p>
                           {r.baseline} → {r.version}
@@ -482,20 +703,48 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
                             <li key={f}>{titleCase(f)}</li>
                           ))}
                         </ul>
-                        <p>
-                          {r.blocked
-                            ? "The combined release check failed. PROD stayed unchanged."
-                            : r.version === baseline
-                              ? "Rollback to " +
-                                r.baseline +
-                                " requires authorization."
-                              : "Superseded release · Read only"}
-                        </p>
+                        {live ? (
+                          current === live.history[i] &&
+                          current.candidate &&
+                          current.events.at(-1)?.status === "deployed" && (
+                            <button
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    "Roll back simulated PROD to " +
+                                      current.baseline +
+                                      "?",
+                                  )
+                                ) {
+                                  document.querySelector("dialog")?.close();
+                                  live.start(
+                                    "releases/" +
+                                      current.candidate +
+                                      "/rollback",
+                                    { image: current.baseline },
+                                  );
+                                }
+                              }}
+                            >
+                              Roll Back PROD
+                            </button>
+                          )
+                        ) : (
+                          <p>
+                            {r.blocked
+                              ? "The combined release check failed. PROD stayed unchanged."
+                              : r.version === baseline
+                                ? "Rollback to " +
+                                  r.baseline +
+                                  " requires authorization."
+                                : "Superseded release · Read only"}
+                          </p>
+                        )}
                       </>,
                     )
                   }
                 >
-                  {r.blocked ? "View Conflict" : "View Result"} ↗
+                  {r.blocked && !live ? "View Conflict" : "View Result"} ↗
                 </button>
               </div>
             ))}
@@ -516,10 +765,22 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
               {primary(
                 "Ready for Release",
                 () => {
+                  if (live && job) {
+                    live.start("releases/prepare", {
+                      run: job.run,
+                      verification: job.id,
+                      baseline: live.prod.image,
+                      ids: batch
+                        .filter((c) => !excluded.includes(c))
+                        .map((c) => fix(c)!.id),
+                    });
+                    return;
+                  }
                   setSelected(batch.filter((item) => !excluded.includes(item)));
                   navigate("approve");
                 },
-                excluded.length === batch.length,
+                excluded.length === batch.length ||
+                  (!!live && !live.prod.healthy),
               )}
             </>
           )}
@@ -527,12 +788,29 @@ export default function Releases({ passed, titleCase, inspect, back }: Props) {
             <>
               {previous("Previous", review)}
               {primary(
-                "Approve & Update PROD",
+                changed ? "Ready for Release" : "Approve & Update PROD",
                 () => {
+                  if (live && job) {
+                    if (changed) {
+                      live.start("releases/prepare", {
+                        run: job.run,
+                        verification: job.verification,
+                        baseline: live.prod.image,
+                        ids: selected.map((item) => fix(item)!.id),
+                      });
+                      return;
+                    }
+                    live.start("releases/" + job.id + "/approve", {
+                      image: job.image,
+                    });
+                    return;
+                  }
                   setRelease(simulateRelease(history, selected));
                   navigate("deploy");
                 },
-                !selected.length,
+                !selected.length ||
+                  (!!live &&
+                    (job?.baseline !== live.prod.image || !live.prod.healthy)),
               )}
             </>
           )}
