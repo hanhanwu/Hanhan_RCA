@@ -8,9 +8,8 @@ CAPTURE = "step1_execution_traces"
 DETECTION = "step2_failure_detection"
 LOCALIZATION = "step3_fault_localization"
 EXPERIMENTS = "step4_iterative_experiments"
-REPAIRS = "step5_persistent_fixes"
-VERIFICATION = "step6_verification"
-RELEASES = "step7_releases"
+VERIFICATION = "step5_verification"
+RELEASES = "step6_releases"
 LLM = "model1_llm"
 
 

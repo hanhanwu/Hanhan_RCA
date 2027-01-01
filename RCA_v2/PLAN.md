@@ -293,30 +293,26 @@ The compiler made 129 attempts to implement the proposals. Its final critique or
 
 ## Iteration 2 — Continuous repair and PROD releases
 
-**Approved design, pending implementation.** Run RCA in a sandbox based on the current PROD release. Let an authorized KnowWhy user select one or more verified fixes and click **Update PROD**. Test the selected changes together before deploying them as one versioned release.
-
 ### 1. End-to-end workflow
+
+**Reuse the exact program that passed Step 4.** Step 5 verifies that program without generating Python or asking an LLM to reinterpret the solution. Step 6 versions and promotes the verified release.
 
 ```mermaid
 flowchart TD
-    prod[Current PROD release] -->|Version and sanitized evidence| base
-    subgraph Sandbox
-        base[Reproduce the PROD baseline] --> collect[Step 1 · Execute and collect traces]
-        collect --> detect[Step 2 · Detect failures]
-        detect --> locate[Step 3 · Localize with Model 4 · LambdaMART]
-        locate --> test[Step 4 · Test corrections]
-        test -->|Passed| implement[Step 5 · Implement persistent fix]
-        implement --> verify[Step 6 · Verify individual fix]
-        verify -->|Failed within retry budget| implement
-    end
-    verify -->|Verified| select[KnowWhy · Select fixes and click Update PROD]
-    select --> combine[Step 7 · Combine selected commits and verify release]
-    combine -->|Conflict or failed check| block[Block release and report evidence]
-    combine -->|Passed and authorized| deploy[Deploy exact tested artifact]
-    deploy --> check[Verify deployment and monitor recurrence]
-    check -->|Healthy| prod
-    check -->|Failed| rollback[Restore previous release if safe or escalate]
+    A[1 · Execute and collect traces] --> B[2 · Detect failures]
+    B --> C[3 · Localize with LambdaMART]
+    C --> D[4 · Test corrections]
+    D -->|Eligible passes| E([Prepare Fixes])
+    E --> F[5 · Verify unchanged programs]
+    F -->|Ready for release| G([Update PROD])
+    G --> H[6 · Combine, test and promote]
+    H -->|Passed| I[Deploy and monitor]
+    H -->|Failed| J[Block release]
+    classDef approval fill:#dbeafe,stroke:#2563eb,color:#172554
+    class E,G approval
 ```
+
+KnowWhy will preselect eligible items at both approvals. Users can adjust the selection before each click. [Step 5](#5-verify-corrections) describes how to handle failed checks. [Step 6](#6-version-and-promote) describes release and rollback.
 
 Use **Model 4 (LambdaMART)** as the sole localizer throughout Iteration 2. This keeps the repair workflow focused while we build and verify it. Iteration 3 will test which method generalizes best to unseen scenarios.
 
@@ -328,11 +324,11 @@ Read Step 4 attempt records under `step4_iterative_experiments/model4_lambdamart
 
 | Scenarios | Step 4 outcome | Next action |
 | --- | --- | --- |
-| 02–05, 07, 08, 10, 11 | Passed | Assess all eight for persistent implementation |
+| 02–05, 07, 08, 10, 11 | Passed | Verify the eight original programs |
 | 06 | Recovered | Review the timeout mitigation separately |
 | 01, 09 | No correction needed | Retain as controls |
 
-A Step 4 pass qualifies a correction for investigation. Only a persistent fix verified against the current baseline can be selected for release. Record cases where an injected fault exposes no repairable application weakness.
+A Step 4 pass qualifies a correction for investigation. Only a correction verified against the current baseline can be selected for release. Record cases where an injected fault exposes no repairable application weakness.
 
 ### 3. Extend the current repository
 
@@ -341,7 +337,7 @@ Keep Steps 1–4 and the existing benchmark intact. Implement the following work
 | Milestone | Affected areas | Completion check |
 | --- | --- | --- |
 | M1 · Environments and versioning | `RCA_v2/environments/`, `retail-store/Dockerfile`, `config.py`, `rca/runs.py`, Git workspaces | Run both instances, reset the sandbox without changing PROD and reproduce the recorded baseline |
-| M2 · Persistent repairs | `retail-store/rca/repairs/`, `rca/verification/`, `tests/` | Demonstrate a durable fix without the Step 4 adapter and reject a fixture-only workaround |
+| M2 · Direct verification | `retail-store/rca/repairs/`, `rca/verification/`, `tests/` | Recheck the frozen program with fresh inputs outside the fixture and record runtime limitations |
 | M3 · Release management | `retail-store/rca/releases/`, release manifests and tests | Deploy a verified batch, block conflicting or stale changes and exercise rollback |
 | M4 · KnowWhy Releases | Python API, `KnowWhy/src/App.tsx`, `data.ts`, `Releases.tsx` and browser tests | Select multiple fixes, follow deployment progress and inspect release history through the UI |
 
@@ -353,45 +349,55 @@ Use Docker Compose locally with separate networks, credentials, state volumes an
 
 Pin PROD to an immutable release. Give RCA read-only access to sanitized evidence and record differences in models, knowledge, data and tools that affect replay. Allow fault injection only in the sandbox. Prevent real transactions and access to PROD secrets. Keep the restricted interpreter for Step 4. Require stronger isolation before running untrusted generated code, with no host mounts, Docker socket or unrestricted network access.
 
-### 5. Implement persistent fixes — RCA Step 5
+### 5. Verify corrections
 
-For each selected passing intervention, inspect the underlying application behavior in an isolated Git checkout of the recorded baseline. Produce a minimal source, prompt, knowledge or configuration change with regression tests. Save the diff and candidate commit separately for each fix.
+**Prepare Fixes** selects passing attempts. Validate the frozen proposal, generated program, stage, relation, original fault and healthy control. Save only the executable stage and program in `program.json`. Keep evidence and provenance separately. Never execute the proposal text.
 
-Protect the evaluator, existing tests, expected answers, fault definitions, release rules and credentials from the repair agent. Reject hardcoded replies and changes that bypass the injected fault. Record unsuccessful attempts and stop when the retry budget runs out.
+| Check | What it establishes |
+| --- | --- |
+| Original injected scenario | Replay the same program at the same turn. Confirm the fault fired and inspect the response, intervention and deterministic workflow checks. |
+| Independent reproduction | Use fresh inputs with the same restricted interpreter outside the test adapter. Check the correction, healthy behavior and missing evidence. |
+| Regression protection | Replay a healthy control. Before release, also compare the complete scenario suite, held-out cases and previous fixes against the recorded baseline. |
 
-### 6. Verify each fix — RCA Step 6
+```mermaid
+flowchart TD
+    A{Verification evidence} -->|Solution disproved| B[Invalidate and return to Step 4]
+    A -->|Inconclusive| C[Manual review]
+    A -->|Benchmark passed| D{Application verified on current baseline?}
+    D -->|No| E[Block promotion]
+    D -->|Yes, regression checks passed| F[Ready for release]
+```
 
-Reproduce the failure on the baseline. Replay the persistent change without the temporary Step 4 intervention. Confirm the fault still fires where applicable, inspect the workflow and verify the healthy control. Run the 11 scenarios, held-out related cases and previously deployed regression tests. Compare with baseline outcomes so unrelated existing failures remain visible.
+Preserve the original Step 4 pass and record any subsequent invalidation separately. Missing stage access, interference from fault injection or an incomplete reproduction requires review. There is no Step 5 coding or implementation retry loop.
 
-Mark a fix **Ready for release** only when independent checks confirm the intended repair and no new regressions. Block missing or inconclusive evidence. Record the tested commit and baseline so a later PROD update invalidates stale verification.
+**Current scope.** The [verification runner](retail-store/rca/verification/run.py) checks benchmark programs only. The fixture supplies authorization, conversation context and timing. A permanent application integration must independently provide those inputs, bind the correct stage and verify end-to-end behavior before promotion. The historical benchmark lacks a recorded deployment commit.
 
-### 7. Combine, version and promote — RCA Step 7
+### 6. Version and promote
 
 1. Check authorization, selected fix IDs, verification records and expected PROD version. Serialize releases to prevent concurrent updates.
-2. Combine the selected commits in a clean workspace based on that version. Block conflicts and report the affected fixes.
+2. Combine the selected program versions in a clean workspace based on that version. Block conflicts and report the affected fixes.
 3. Build one immutable candidate artifact. Run combined workflow, safety and regression checks against it, including interactions between fixes.
 4. Recheck the PROD version and required approvals. Record the Git tag, commit list, artifact digest and previous release. Deploy the exact tested artifact through the authorized deployment process.
 5. Verify deployment health and repaired workflows. Monitor recurrence and regressions. On failure, restore the previous artifact when safe or escalate for review. Record the outcome.
 
-Any failed pre-deployment check leaves PROD unchanged. After a successful release, rebase and reverify remaining candidates before promotion.
+Any failed pre-deployment check leaves PROD unchanged. After a successful release, refresh the baseline and reverify remaining candidates before promotion.
 
-### 8. Track evidence and release history
+### 7. Track evidence and release history
 
 Extend [run manifests](retail-store/rca/runs.py) and use JSON files initially. Keep sensitive evidence private and version sanitized release metadata in Git.
 
 | Under `RCA_v2/output/<run-id>/` | Records |
 | --- | --- |
-| `step5_persistent_fixes/<execution-id>/` | Source attempt, baseline, implementation, patch and candidate commit |
-| `step6_verification/<execution-id>/` | Replay, healthy control, regression results and eligibility per candidate |
-| `step7_releases/<version>/` | Selected fix IDs, source runs, combined verification, approval, artifact, deployment and rollback history |
+| `step5_verification/<localizer>/<attempt>/<check-id>/` | Frozen program, digest, source run and attempt, replay records, independent checks and release eligibility |
+| `step6_releases/<version>/` | Program digests, combined verification, approval, artifact, deployment and rollback history |
 
-### 9. Add the KnowWhy Releases page
+### 8. Add the KnowWhy Releases page
 
-Show the current PROD version, eligible fix count, scenarios, Steps 4–6 status, evidence and diffs. Offer **Prepare fixes** for Step 4 passes. Enable multi-selection and **Select all eligible** only for verified fixes. Show the selected batch and target version before **Update PROD**.
+Show the current PROD version, eligible fix count, scenarios, Steps 4–5 status, evidence and program changes. Offer **Prepare Fixes** for Step 4 passes. Allow multi-selection at both gates. Only verified fixes can enter a release. Show the selected batch and target version before **Update PROD**.
 
 Display live progress, conflicts, failed checks and deployment results. Include release history and an authorized rollback action. Keep the existing static benchmark available offline with deployment actions disabled.
 
-### 10. Connect KnowWhy to the release backend
+### 9. Connect KnowWhy to the release backend
 
 Expose the tested Python workflow through a small FastAPI service. The server must authenticate the caller, enforce permissions and validate eligibility against trusted records. Never use the browser snapshot as deployment authority.
 
@@ -399,8 +405,8 @@ Expose the tested Python workflow through a small FastAPI service. The server mu
 | --- | --- |
 | `GET /api/production` | Current release and health |
 | `GET /api/fixes`, `GET /api/fixes/{id}` | Eligibility, evidence and diffs |
-| `POST /api/fixes/prepare` | Start Steps 5 and 6 for selected attempts |
-| `POST /api/releases` | Start Step 7 with selected fix IDs and expected PROD version |
+| `POST /api/fixes/prepare` | Start Step 5 verification for selected attempts |
+| `POST /api/releases` | Start Step 6 with selected fix IDs and expected PROD version |
 | `GET /api/releases`, `GET /api/releases/{id}` | History, progress and outcomes |
 | `POST /api/releases/{id}/rollback` | Request authorized restoration of a previous release |
 
@@ -408,20 +414,20 @@ Test duplicate submissions, unauthorized requests, stale baselines, failed combi
 
 ## Iteration 3 — Compare RCA methods on expanded scenarios
 
-Reuse the repair workflow in an isolated research sandbox. Freeze one agent version, model configuration, knowledge snapshot and dataset for each comparison. Give each trial independent state, data copies and a clean workspace. Keep deployment credentials out of research runs and disable Step 7.
+Reuse the repair workflow in an isolated research sandbox. Freeze one agent version, model configuration, knowledge snapshot and dataset for each comparison. Give each trial independent state, data copies and a clean workspace. Keep deployment credentials out of research runs and disable Step 6.
 
 | Decision | Iteration 2 · Continuous repair | Iteration 3 · Research benchmark |
 | --- | --- | --- |
 | Objective | Improve the deployed agent | Compare methods on unseen scenarios |
 | Localizer | Model 4 | Models 1–4 and future methods |
 | Baseline | Latest approved PROD release | Same frozen version for every method |
-| Workflow | Steps 1–7 with cumulative fixes | Steps 1–6 with a reset between trials |
+| Workflow | Steps 1–6 with cumulative fixes | Steps 1–5 with a reset between trials |
 | PROD promotion | Authorized after verification | Disabled |
 
 Split LambdaMART training and evaluation data by fault family before fitting the ranker. Give every method the same held-out incidents, budgets and independent evaluator. Repeat trials to measure variability.
 
 1. **Localization quality.** Rank the same recorded evidence. Compare top-1 and top-3 accuracy, mean reciprocal rank, cost and latency.
-2. **End-to-end repair.** Run Steps 1–6 independently for each method. Measure the share of confirmed failures repaired within budget without regressions. Keep unresolved cases in the denominator and report false resolutions, regressions, attempts, cost, elapsed time and human intervention.
+2. **End-to-end repair.** Run Steps 1–5 independently for each method. Measure the share of confirmed failures repaired within budget without regressions. Keep unresolved cases in the denominator and report false resolutions, regressions, attempts, cost, elapsed time and human intervention.
 
 ### Priorities from this benchmark
 

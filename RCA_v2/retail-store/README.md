@@ -205,3 +205,26 @@ RETAIL_TRACE=1 .venv/bin/python main.py
 ```
 
 Open [the chat](http://localhost:8800/chat). Guests need a signed customer token to access orders. For an authenticated order lookup, run `.venv/bin/python -m tests.step2_smoke` in another terminal from this directory. Live requests use the configured model and may incur charges.
+
+## Step 5 — Verify selected Step 4 programs
+
+Run from this directory with the local Model 4 evidence. HTML reports alone are insufficient.
+Select explicit attempts from a completed run. The command starts local fixture servers
+using deterministic responses. It makes no repair-model requests or source edits.
+
+```sh
+LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python -m rca.verification.run \
+  ../output/2026-12-30T05-49-09.388520Z \
+  execution_02/attempt_1 execution_03/attempt_1
+```
+
+Inspect `step5_verification/model4_lambdamart/<attempt>/<check-id>/` inside the run.
+Each invocation keeps its own `program.json`, `manifest.json`, injected replay and
+healthy control. The independent checks project new synthetic rows through the same
+restricted query outside the fixture. They do not establish that the application
+can acquire or authorize those rows in real traffic.
+
+A `benchmark_passed` result remains ineligible for release. Investigate
+`needs_review` results before deciding whether the solution is incorrect.
+Return disproved solutions to Step 4. Step 6 will version and promote only
+corrections verified against the current application and regression suite.

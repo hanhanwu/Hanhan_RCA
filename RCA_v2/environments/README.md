@@ -54,9 +54,8 @@ Do not run untrusted generated code here.
 ## Run artifacts
 
 The [candidate reader](../retail-store/rca/repairs/candidates.py) reads Step 4 in place.
-After the user approves preparation, the workflow will store private artifacts under
+After the user selects eligible programs, the workflow stores private artifacts under
 `RCA_v2/output/<run-id>/` using the directory names in [runs.py](../retail-store/rca/runs.py).
 
-- `step5_persistent_fixes/` holds candidate implementations and diffs.
-- `step6_verification/` holds independent replay and regression results.
-- `step7_releases/` holds combined verification and deployment records.
+- `step5_verification/` holds the original restricted program, checks and replay results.
+- `step6_releases/` is reserved for combined verification and deployment records.
