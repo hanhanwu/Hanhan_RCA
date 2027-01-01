@@ -192,7 +192,7 @@ nav b {
   margin: 0 0 0 -28rem;
 }
 .meter {
-  margin: 72rem 0 64rem;
+  margin: 52rem 0 44rem;
   gap: 6rem;
 }
 .meter i,
@@ -226,8 +226,8 @@ progress::-webkit-progress-value {
 }
 .metrics {
   border-bottom: var(--line);
-  padding-bottom: 44rem;
-  margin-bottom: 20rem;
+  padding-bottom: 30rem;
+  margin-bottom: 12rem;
   font-size: 16rem;
 }
 .metrics div {

@@ -2,7 +2,6 @@
 
 import os
 import subprocess
-import sys
 from concurrent.futures import ProcessPoolExecutor
 
 from rca import runs
@@ -17,7 +16,7 @@ from releases.prepare import bind, embedded, prepare, require
 
 from scripts.export import names
 
-from . import ENV, RCA, STORE, WORK
+from . import ENV, RCA, WORK
 
 read, write = runs.read, runs.write
 MAX_ROUNDS = 3
@@ -151,7 +150,9 @@ def scenarios(root):
 
 
 def detect(root, emit):
-    from rca import anomalies, lambdamart, run
+    from rca import anomalies, lambdamart
+
+    from .detection import pipeline
 
     emit("Collecting sandbox traces")
     live = production()
@@ -164,20 +165,11 @@ def detect(root, emit):
     if programs:
         write(root / "baseline-programs.json", programs)
         os.environ["RETAIL_PROGRAMS"] = str(root / "baseline-programs.json")
-    run.capture(root / runs.CAPTURE)
-    os.environ.pop("RETAIL_PROGRAMS", None)
+    try:
+        pipeline(root, emit)
+    finally:
+        os.environ.pop("RETAIL_PROGRAMS", None)
     anomalies.build(root)
-    emit("Running deterministic checks and DeepInfra judge")
-    with subprocess.Popen(
-        [sys.executable, "-m", "rca.detection.run", str(root)],
-        cwd=STORE,
-        stdout=subprocess.PIPE,
-        text=True,
-    ) as process:
-        for line in process.stdout:
-            if line.startswith(("deterministic execution_", "lm_judge execution_")):
-                emit(line.strip())
-        require(process.wait() == 0, "Detection incomplete")
     emit("Ranking locations with LambdaMART")
     lambdamart.benchmark(root, RCA / "reference_data/v1")
 

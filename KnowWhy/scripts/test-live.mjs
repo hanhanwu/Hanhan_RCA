@@ -76,6 +76,10 @@ try {
   if (detection) {
     await resume(detection);
     await heading("Detection Complete");
+    assert.deepEqual(
+      await page.locator(".detection .status span").allTextContents(),
+      ["Complete", "Complete", "Complete"],
+    );
     await click(/Next/);
     await heading("Failure Detection per Case");
     await click(/Next/);

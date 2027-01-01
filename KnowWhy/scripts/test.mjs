@@ -23,8 +23,27 @@ try {
   const next = () => nextButton.click();
   await shot("home");
   await click(".home button");
+  const stages = p.locator(".detection .status");
+  assert.deepEqual(
+    await stages.evaluateAll((rows) =>
+      rows.map((row) => row.firstChild.textContent),
+    ),
+    ["Collecting Traces", "Deterministic Checks", "LLM Judge"],
+  );
+  assert.equal(await stages.first().locator("span").innerText(), "Running");
   await shot("detect");
   await p.getByText("Detection Complete").waitFor({ timeout: 10000 });
+  assert.deepEqual(await stages.locator("span").allTextContents(), [
+    "Complete",
+    "Complete",
+    "Complete",
+  ]);
+  await p.waitForFunction(
+    () =>
+      document.querySelector(".detection").getBoundingClientRect().bottom >=
+      document.querySelector(".status:last-child").getBoundingClientRect()
+        .bottom,
+  );
   assert.deepEqual(await p.locator(".metrics b").allTextContents(), [
     "11 / 11",
     "9",

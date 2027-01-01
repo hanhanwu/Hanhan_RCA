@@ -51,15 +51,31 @@ function Bag() {
 function Detection({ count, live }: { count: number; live?: Session }) {
   const cases = live?.rows.length ? live.rows : recorded;
   const done = live ? !!live.rows.length : count === cases.length;
-  const collecting = live && !done && !live.job?.deterministic;
-  const captured = live?.job?.captured ?? 0;
+  const captured = live
+    ? (live.job?.captured ?? 0)
+    : Math.min(count + 1, cases.length);
+  const checks = live ? (live.job?.deterministic ?? 0) : count;
+  const stages = [
+    {
+      label: "Collecting Traces",
+      started: true,
+      complete: captured === cases.length,
+    },
+    {
+      label: "Deterministic Checks",
+      started: captured > 0,
+      complete: checks === cases.length,
+    },
+    {
+      label: "LLM Judge",
+      started: checks > 0,
+      complete: count === cases.length,
+    },
+  ];
   const checked =
     live && !done
       ? (live.job?.failures ?? [])
       : cases.slice(0, count).map((c) => c.failures);
-  const deterministic =
-    done ||
-    (live ? (live.job?.deterministic ?? 0) === cases.length : count >= 5);
   return (
     <section className="detection">
       <h1>{done ? "Detection Complete" : "Detecting Failures"}</h1>
@@ -85,25 +101,16 @@ function Detection({ count, live }: { count: number; live?: Session }) {
           <b>{checked.reduce((sum, n) => sum + n, 0)}</b>Failed checks
         </div>
       </div>
-      {["Deterministic checks", "LLM judge"].map((label, i) => {
-        const complete = i ? done : deterministic;
-        return (
-          <div className="status" key={label}>
-            {label}
-            <span className={complete ? "pass" : "wait"}>
-              {complete
-                ? "Complete"
-                : i
-                  ? !deterministic
-                    ? "Pending"
-                    : "Evaluating…"
-                  : collecting
-                    ? "Collecting traces · " + captured + " / " + cases.length
-                    : "Checking…"}
-            </span>
-          </div>
-        );
-      })}
+      {stages.map(({ label, started, complete }) => (
+        <div className="status" key={label}>
+          {label}
+          {done || complete ? (
+            <span className="pass">Complete</span>
+          ) : started && live?.job?.state !== "failed" ? (
+            <span className="wait">Running</span>
+          ) : null}
+        </div>
+      ))}
     </section>
   );
 }

@@ -244,6 +244,14 @@ def execute(job):
         data = {}
         if action == "detect":
             flow.detect(root, emit)
+            # Keep the final progress counts visible until the browser has loaded the cases.
+            final = snapshot(job)
+            data.update(
+                {
+                    k: final[k]
+                    for k in ("count", "total", "captured", "failures", "deterministic")
+                }
+            )
         elif action in ("attempts", "retry"):
             flow.attempts(root, emit, req.get("scenario"))
         elif action == "verify":
