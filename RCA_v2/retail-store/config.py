@@ -11,6 +11,7 @@ from pathlib import Path
 import litellm
 import parlant.sdk as p
 import services
+from rca.verification import runtime as corrections
 from dotenv import dotenv_values, load_dotenv
 from domains.disputes.service import DisputesAPI, FakeDisputes
 from domains.orders.service import FakeOrders, OrdersAPI
@@ -45,6 +46,7 @@ async def create_server() -> AsyncIterator[p.Server]:
     """Build the server for the current environment."""
     demo_dir = Path(__file__).resolve().parent
     role = deployment_role()
+    corrections.configure(os.getenv("RETAIL_PROGRAMS"), role)
     root_env = {}
     if role is None:
         load_dotenv(demo_dir / ".env")
@@ -86,6 +88,13 @@ async def create_server() -> AsyncIterator[p.Server]:
         },
     )
 
+    react = chat
+    if corrections.active.programs:
+        from rca.verification.react import STAGES, provider
+
+        if STAGES.intersection(corrections.active.programs):
+            react = p.ModelConfig(provider(chat.model.split(":", 1)[1], corrections.active.programs))
+
     environment = p.resolve_environment()
     services.use(_services_for(environment))
     tracing = (
@@ -98,7 +107,7 @@ async def create_server() -> AsyncIterator[p.Server]:
             hot_reload=role is None and os.getenv("RETAIL_EXPERIMENT") != "1",
             models={
                 "*": "litellm",
-                "react": chat,
+                "react": react,
                 "matching.*": chat,
                 "review.*": chat,
                 "indexing": chat,

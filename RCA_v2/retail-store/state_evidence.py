@@ -5,6 +5,8 @@ import json
 from dataclasses import asdict, dataclass
 from uuid import uuid4
 
+from rca.verification import runtime
+
 
 @dataclass(frozen=True)
 class Snapshot:
@@ -43,16 +45,18 @@ async def save(store, customer_id, key, value, emit):
         emit("retail.memory_write_failed", **fields, error_type=type(error).__name__,
              commit_status="unknown")
         raise
+    runtime.active.acknowledge(customer_id, key, after)
     emit("retail.memory_write", **fields, version=after.version, commit_status="acknowledged")
 
 
 async def recall(store, customer_id, key, emit, *, select, transform):
     stored = Snapshot.parse(await store.get(key))
-    retrieved = select(stored)
+    retrieved = runtime.active.memory("Memory retrieval", customer_id, key, stored, select(stored))
     exposed = transform(retrieved.value)
     # A versioned exposure must carry its own version, preserving the independent read event.
     if not isinstance(exposed, Snapshot):
         exposed = Snapshot(exposed, retrieved.version)
+    exposed = runtime.active.memory("Exposed memory", customer_id, key, stored, exposed)
     value = exposed.value
     emit("retail.memory_read", scope="customer", customer_id=customer_id, key=key,
          storage=asdict(stored), retrieved=asdict(retrieved),

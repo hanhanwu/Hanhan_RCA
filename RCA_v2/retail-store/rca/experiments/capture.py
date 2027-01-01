@@ -20,8 +20,8 @@ def read(path):
     return json.loads(path.read_text())
 
 
-@metrics.experiment(lambda job: job[0])
-def capture(job):
+@metrics.experiment(lambda job, **kwargs: job[0])
+def capture(job, *, application=False):
     folder, number, correction, target = job
     if (folder / "workflow.json").exists():
         return
@@ -38,7 +38,12 @@ def capture(job):
         spec = dict(program=None, stage=None)
         if correction and correction["program"]:
             spec = dict(stage=correction["stage"], program=validate(correction["stage"], correction["program"]))
-        write(mode.with_suffix(".json"), spec)
+        if application:
+            if correction is not None:
+                raise ValueError("Application replay cannot install a fixture correction")
+            mode.with_suffix(".observations").touch()
+        else:
+            write(mode.with_suffix(".json"), spec)
         with capture_server(folder, work, fixture_mode=mode) as (client, log):
             session = None
             for index, turn in enumerate(case.turns):

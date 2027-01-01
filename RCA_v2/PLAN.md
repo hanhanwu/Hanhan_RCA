@@ -303,7 +303,7 @@ flowchart TD
     B --> C[3 · Localize with LambdaMART]
     C --> D[4 · Test corrections]
     D -->|Eligible passes| E([Prepare Fixes])
-    E --> F[5 · Verify unchanged programs]
+    E --> F[5 · Integrate and verify programs]
     F -->|Ready for release| G([Update PROD])
     G --> H[6 · Combine, test and promote]
     H -->|Passed| I[Deploy and monitor]
@@ -312,7 +312,7 @@ flowchart TD
     class E,G approval
 ```
 
-KnowWhy will preselect eligible items at both approvals. Users can adjust the selection before each click. [Step 5](#5-verify-corrections) describes how to handle failed checks. [Step 6](#6-version-and-promote) describes release and rollback.
+KnowWhy will preselect eligible items at both approvals. Users can adjust the selection before each click. [Step 5](#5-integrate-and-verify-corrections) describes how to handle failed checks. [Step 6](#6-version-and-promote) describes release and rollback.
 
 Use **Model 4 (LambdaMART)** as the sole localizer throughout Iteration 2. This keeps the repair workflow focused while we build and verify it. Iteration 3 will test which method generalizes best to unseen scenarios.
 
@@ -349,7 +349,7 @@ Use Docker Compose locally with separate networks, credentials, state volumes an
 
 Pin PROD to an immutable release. Give RCA read-only access to sanitized evidence and record differences in models, knowledge, data and tools that affect replay. Allow fault injection only in the sandbox. Prevent real transactions and access to PROD secrets. Keep the restricted interpreter for Step 4. Require stronger isolation before running untrusted generated code, with no host mounts, Docker socket or unrestricted network access.
 
-### 5. Verify corrections
+### 5. Integrate and verify corrections
 
 **Prepare Fixes** selects passing attempts. Validate the frozen proposal, generated program, stage, relation, original fault and healthy control. Save only the executable stage and program in `program.json`. Keep evidence and provenance separately. Never execute the proposal text.
 
@@ -370,15 +370,36 @@ flowchart TD
 
 Preserve the original Step 4 pass and record any subsequent invalidation separately. Missing stage access, interference from fault injection or an incomplete reproduction requires review. There is no Step 5 coding or implementation retry loop.
 
-**Current scope.** The [verification runner](retail-store/rca/verification/run.py) checks benchmark programs only. The fixture supplies authorization, conversation context and timing. A permanent application integration must independently provide those inputs, bind the correct stage and verify end-to-end behavior before promotion. The historical benchmark lacks a recorded deployment commit.
+#### 5A · Bind the programs to the retail application
+
+Use the [runtime bindings](retail-store/rca/verification/runtime.py) and the [Parlant provider](retail-store/rca/verification/react.py) to run unchanged programs in the sandbox. The default application has no active corrections. Reject conflicting programs for a stage. Preserve links to every selected check when identical programs share a binding.
+
+| Stage | Application input and boundary |
+| --- | --- |
+| Policy retrieval | Applicable documents for the selected topic and date |
+| Memory retrieval and exposure | Acknowledged write matching the customer, preference key and persisted version |
+| Tool request | Unambiguous customer order reference in this conversation, subject to the tool's normal authorization |
+| Tool result | Higher revision for the same customer and order from a fresh open-order lookup |
+| Model input and draft | Successful status result for the requested order, matched to the tool call or current turn |
+
+#### 5B · Compare against the baseline
+
+The [application replay](retail-store/rca/verification/application.py) runs all 11 scenarios twice on the same source snapshot, with programs disabled and enabled. Use deterministic model responses and retain the original fault injection. Omit the experimental correction adapter on both sides. Check every reply, deterministic detector findings and fault events. Track pre-existing failures separately from regressions.
+
+The local source fingerprint identifies a sandbox comparison. Before allowing promotion, link the tested source and program versions to an immutable deployed image and Git commit, verify against the current simulated PROD baseline and run held-out tests. The historical benchmark lacks a deployment commit. Sandbox results alone remain ineligible.
 
 ### 6. Version and promote
+
+**6A · Prepare the combined release.** Recheck the approved selection and verify the exact artifact.
 
 1. Check authorization, selected fix IDs, verification records and expected PROD version. Serialize releases to prevent concurrent updates.
 2. Combine the selected program versions in a clean workspace based on that version. Block conflicts and report the affected fixes.
 3. Build one immutable candidate artifact. Run combined workflow, safety and regression checks against it, including interactions between fixes.
-4. Recheck the PROD version and required approvals. Record the Git tag, commit list, artifact digest and previous release. Deploy the exact tested artifact through the authorized deployment process.
-5. Verify deployment health and repaired workflows. Monitor recurrence and regressions. On failure, restore the previous artifact when safe or escalate for review. Record the outcome.
+
+**6B · Deploy and monitor.** Only the authorized deployment process may change PROD.
+
+1. Recheck the PROD version and required approvals. Record the Git tag, commit list, artifact digest and previous release. Deploy the exact tested artifact through the authorized deployment process.
+2. Verify deployment health and repaired workflows. Monitor recurrence and regressions. On failure, restore the previous artifact when safe or escalate for review. Record the outcome.
 
 Any failed pre-deployment check leaves PROD unchanged. After a successful release, refresh the baseline and reverify remaining candidates before promotion.
 
@@ -389,6 +410,7 @@ Extend [run manifests](retail-store/rca/runs.py) and use JSON files initially. K
 | Under `RCA_v2/output/<run-id>/` | Records |
 | --- | --- |
 | `step5_verification/<localizer>/<attempt>/<check-id>/` | Frozen program, digest, source run and attempt, replay records, independent checks and release eligibility |
+| `step5_verification/application/<check-id>/` | Baseline fingerprint, source check IDs, combined programs, paired traces and scenario outcomes |
 | `step6_releases/<version>/` | Program digests, combined verification, approval, artifact, deployment and rollback history |
 
 ### 8. Add the KnowWhy Releases page

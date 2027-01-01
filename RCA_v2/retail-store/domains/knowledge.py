@@ -6,6 +6,7 @@ from pathlib import Path
 
 import parlant.sdk as p
 
+from rca.verification import runtime
 from runtime_tracing import record_data_event
 
 
@@ -28,7 +29,7 @@ def _retrieve_store_policies(ctx: p.RetrieverContext) -> p.RetrieverResult | Non
 
     words = set(re.findall(r"[a-z]+", message.content.lower()))
     candidates = policy_documents(words)
-    documents = select_documents(candidates)
+    documents = runtime.active.policies(select_documents(candidates), candidates, POLICY_DATE)
     metadata = {}
     if any("effective_date" in d for d in candidates):
         metadata = dict(as_of=POLICY_DATE.isoformat(), candidates=[

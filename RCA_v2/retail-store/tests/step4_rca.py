@@ -161,7 +161,7 @@ def run_server(mode_path: Path) -> None:
     config = mode_path.with_suffix(".json")
 
     def injected(kind):
-        if config.exists():
+        if config.exists() or mode_path.with_suffix(".observations").exists():
             with mode_path.with_suffix(".observations").open("a") as log:
                 print(kind, file=log)
 
@@ -448,6 +448,8 @@ def capture_server(output: Path, work: Path, *, fixture_mode: Path | None = None
         spec = fixture_mode.with_suffix(".json")
         env["RETAIL_EXPERIMENT"] = "1"
         if spec.exists():
+            # Step 4 and isolated program checks must never inherit application corrections.
+            env.pop("RETAIL_PROGRAMS", None)
             source = json.loads(spec.read_text()).get("source")
             if source in ("deadline_8", "deadline_12"):
                 env["PARLANT_TOOL_TIMEOUT"] = source.split("_")[1]

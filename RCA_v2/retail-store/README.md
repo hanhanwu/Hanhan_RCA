@@ -228,3 +228,29 @@ A `benchmark_passed` result remains ineligible for release. Investigate
 `needs_review` results before deciding whether the solution is incorrect.
 Return disproved solutions to Step 4. Step 6 will version and promote only
 corrections verified against the current application and regression suite.
+
+### Step 5A and 5B — Application replay
+
+From the same directory, pass the exact check directories printed above. For example,
+set `CHECK_02` and `CHECK_03` to the two check paths under the run and run this command.
+
+```sh
+LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python -m rca.verification.application \
+  ../output/2026-12-30T05-49-09.388520Z "$CHECK_02" "$CHECK_03" --workers 2
+```
+
+Use the same path prefix for the run and checks. Select one record per scenario.
+Omit `--cases` for a complete comparison. Partial runs remain in review.
+The runner starts fresh fixture servers with the experimental correction adapter
+disabled. It compares all turns and deterministic checks with and without the
+selected programs. The original faults remain active. Read the application
+manifest and results under `step5_verification/application/<check-id>/`.
+
+The sandbox loads `RETAIL_PROGRAMS` at startup from a JSON file containing an
+array of validated stage/program objects. Leave it unset to preserve the original
+agent. Local files are rejected in PROD. Duplicate programs share one binding.
+The ReAct integration targets Parlant 4.0.9 and handles unambiguous order IDs,
+the immediately preceding order for “that order”, and simple delivery estimates.
+Memory corrections require a matching persisted version and a write acknowledged
+by this process. The order-revision check performs an additional authorized list
+lookup. These constraints limit what the synthetic comparison can establish.

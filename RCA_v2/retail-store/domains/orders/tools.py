@@ -6,6 +6,7 @@ Keep them thin — the logic worth testing belongs in service.py.
 import parlant.sdk as p
 import services
 
+from rca.verification import runtime
 from runtime_tracing import record_data_event
 
 # What the customer allows when they sign in; the tools check it in code.
@@ -35,7 +36,9 @@ async def check_order_status(order_id: str) -> p.ToolResult:
 
     orders = services.orders()
 
-    order = await orders.find(p.Customer.current.id, order_id)
+    customer = p.Customer.current.id
+    order = await orders.find(customer, order_id)
+    order = await runtime.active.reconcile(orders, customer, order_id, order)
 
     if order is None:
         # The same answer whether it doesn't exist or belongs to someone else.
