@@ -1,5 +1,6 @@
 # KnownWhy
 
+Launch live website:
 
 ```sh
 cd KnowWhy
@@ -12,11 +13,14 @@ Kill any running processes:
 lsof -tiTCP:5173 -sTCP:LISTEN | xargs kill -9
 ```
 
+Launch demo website:
 
 ```sh
 cd KnowWhy
 npm run demo -- --host 127.0.0.1
 ```
+
+Reset live data or clean up docker:
 
 ```sh
 npm run reset
