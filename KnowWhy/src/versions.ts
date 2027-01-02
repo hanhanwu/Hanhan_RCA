@@ -1,5 +1,9 @@
 import type { RecordRow } from "./liveApi";
 
+export function isDeployed(row: RecordRow) {
+  return row.events.at(-1)?.status === "deployed";
+}
+
 export function prodVersion(index: number) {
   return `v${Math.floor(index / 10)}.${index % 10}`;
 }

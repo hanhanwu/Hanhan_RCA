@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { prodVersion, releaseVersions } from "../src/versions.ts";
+import { isDeployed, prodVersion, releaseVersions } from "../src/versions.ts";
 
 assert.deepEqual([0, 1, 8, 9, 10, 11, 19, 20, 21, 99, 100].map(prodVersion), [
   "v0.0",
@@ -30,6 +30,7 @@ const history = [
   row(2, "approved", "deployed"),
   row(1, "deployed"),
 ];
+assert.deepEqual(history.filter(isDeployed), [history[3], history[4]]);
 const versions = releaseVersions(history);
 assert.equal(versions.image("image-0"), "v0.0");
 assert.equal(versions.image(history[2].baseline), "v0.2");

@@ -227,7 +227,7 @@ try {
         sessionStorage.setItem("knowwhy:live:job", "combined"),
       );
       await page.reload();
-      await heading("Testing Combined Release");
+      await heading("Verifying Fixes");
       assert.ok(
         (await page.locator(".check.active").innerText()).includes(
           buildProgress.join(" / "),

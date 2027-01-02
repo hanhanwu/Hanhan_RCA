@@ -1,3 +1,4 @@
+import { isDeployed } from "./versions";
 import type { Session } from "./Live";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cases as recorded, type Case } from "./data";
@@ -155,15 +156,7 @@ function Progress({
           </span>
         )}
       </section>
-      <Card
-        title={
-          release
-            ? "Deployment Progress"
-            : building
-              ? "Combined Release Checks"
-              : "Sandbox Checks"
-        }
-      >
+      <Card title={release ? "Deployment Progress" : "Sandbox Checks"}>
         {stages.map((label, i) => {
           const state = perFix
             ? live
@@ -239,8 +232,9 @@ export default function Releases({
   const [offlineHistory, setHistory] = useState(() =>
     live ? [] : readHistory(),
   );
-  const history: Release[] = live
-    ? live.history.map((r) => ({
+  const deployments = live?.history.filter(isDeployed);
+  const history: Release[] = live && deployments
+    ? deployments.map((r) => ({
         baseline: live.versions.image(r.baseline),
         version: live.versions.builds.get(r.version) ?? "—",
         blocked: r.status === "blocked",
@@ -251,6 +245,7 @@ export default function Releases({
         ),
       }))
     : offlineHistory;
+  const visibleHistory = live ? history : history.filter((r) => !r.blocked);
   const available = live
     ? passed.filter((c) => !active.has(fix(c)!.programDigest))
     : candidates(passed, history);
@@ -458,7 +453,7 @@ export default function Releases({
   const result = page === "result" ? release : undefined;
   const title =
     page === "verify" && job?.action === "build"
-      ? "Testing Combined Release"
+      ? titles.verify
       : page === "deploy" && job?.action === "rollback"
         ? "Rolling Back PROD"
         : result?.blocked
@@ -743,41 +738,17 @@ export default function Releases({
               <span>Baseline</span>
               <span>Action</span>
             </div>
-            {history.map((r, i) => (
-              <div className="record" key={i}>
+            {visibleHistory.map((r, i) => (
+              <div className="record" key={r.version}>
                 <strong>{r.version}</strong>
-                <Badge
-                  text={
-                    live
-                      ? titleCase(
-                          live.history[i].events.at(-1)?.status ??
-                            live.history[i].status,
-                        )
-                      : r.blocked
-                        ? "Blocked"
-                        : "Deployed"
-                  }
-                />
-                <span>
-                  {r.blocked
-                    ? live
-                      ? "Check failed"
-                      : "Stage conflict"
-                    : r.fixes.length + " fixes"}
-                </span>
+                <Badge text="Deployed" />
+                <span>{r.fixes.length} fixes</span>
                 <span>{r.baseline}</span>
                 <button
                   className="textLink"
                   onClick={() =>
                     inspect(
-                      r.version +
-                        " · " +
-                        (live
-                          ? (live.history[i].events.at(-1)?.status ??
-                            live.history[i].status)
-                          : r.blocked
-                            ? "Blocked"
-                            : "Deployed"),
+                      r.version + " · Deployed",
                       <>
                         <p>
                           {r.baseline} → {r.version}
@@ -788,9 +759,8 @@ export default function Releases({
                           ))}
                         </ul>
                         {live ? (
-                          current === live.history[i] &&
-                          current.candidate &&
-                          current.events.at(-1)?.status === "deployed" && (
+                          current === deployments?.[i] &&
+                          current?.candidate && (
                             <button
                               onClick={() => {
                                 if (
@@ -815,20 +785,16 @@ export default function Releases({
                           )
                         ) : (
                           <p>
-                            {r.blocked
-                              ? "The combined release check failed. PROD stayed unchanged."
-                              : r.version === baseline
-                                ? "Rollback to " +
-                                  r.baseline +
-                                  " requires authorization."
-                                : "Superseded release · Read only"}
+                            {r.version === baseline
+                              ? "Rollback to " + r.baseline + " requires authorization."
+                              : "Superseded release · Read only"}
                           </p>
                         )}
                       </>,
                     )
                   }
                 >
-                  {r.blocked && !live ? "View Conflict" : "View Result"} ↗
+                  View Result ↗
                 </button>
               </div>
             ))}
