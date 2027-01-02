@@ -68,7 +68,7 @@ def test_compile_retries_safely_and_freezes_proposal(tmp_path, monkeypatch):
     path = folder/"proposal.json"
     agent.run.save(path, dict(stage="Draft", proposal="Use the loaded estimate.", location="E2",
                               reason="secret"))
-    responses = iter([program(emit=["hardcoded"]), program(), dict(gap="")])
+    responses = iter([program(emit=["hardcoded"]), program(), {}, program(), dict(gap="")])
 
     def ask(prompt, data, *args):
         assert "secret" not in json.dumps(data)
@@ -78,10 +78,19 @@ def test_compile_retries_safely_and_freezes_proposal(tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "ask", ask)
     agent.compile_one(path, None, None)
     assert agent.read(folder/"correction.json")["program"] == program()
-    assert len(agent.read(folder/"compilation.json")) == 2
+    attempts = agent.read(folder/"compilation.json")
+    assert len(attempts) == 3
+    assert attempts[1]["error"] == "Invalid review response"
     agent.run.save(path, dict(proposal="another idea"))
     with pytest.raises(ValueError):
         agent.compile_one(path, None, None)
+
+
+@pytest.mark.parametrize("response", [None, [], {"gap": None}, {"gap": False}])
+def test_invalid_review_is_retryable(monkeypatch, response):
+    monkeypatch.setattr(agent, "ask", lambda *args: json.dumps(response))
+    with pytest.raises(ValueError, match="Invalid review response"):
+        agent.critique({"stage": "Draft", "proposal": "Check estimate"}, program(), None, None)
 
 
 def test_no_effect_retries_without_passing_scores(tmp_path, monkeypatch):

@@ -63,10 +63,9 @@ Only assess the proposed change at the named stage. Interface schema """ + REVIE
 def critique(frozen, program, model, key):
     data = dict(stage=frozen["stage"], binding_instruction=frozen["proposal"], candidate_query=program)
     result = json.loads(ask(REVIEW, data, model, key))
-    gap = result["gap"]
-    if not isinstance(gap, str):
+    if not isinstance(result, dict) or not isinstance(result.get("gap"), str):
         raise ValueError("Invalid review response")
-    return gap[:500]
+    return result["gap"][:500]
 
 
 def capabilities(events, location):
