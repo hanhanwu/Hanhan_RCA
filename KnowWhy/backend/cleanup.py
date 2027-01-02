@@ -1,15 +1,14 @@
 """Remove only disposable KnowWhy Docker resources, never volumes or build cache."""
 
 import argparse
-import fcntl
 import json
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from releases import deploy
 from releases.prepare import IMAGE, command, require
 
+from .maintenance import maintenance_lock
 from . import ENV, STATE, STORE, WORK, jobs
 from .workflow import project, read, releases
 
@@ -178,9 +177,7 @@ def current_image():
 
 
 def cleanup(dry_run=False):
-    STATE.mkdir(mode=0o700, exist_ok=True)
-    with (STATE / "operator.lock").open("a") as lock, deploy.lock(ENV):
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with maintenance_lock(STATE, ENV):
         containers, images = plan(current_image())
         try:
             refs = build_history()

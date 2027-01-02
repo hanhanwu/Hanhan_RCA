@@ -141,7 +141,10 @@ def test_retry_only_ranks_unused_locations(tmp_path, monkeypatch):
         workflow.retry_ranking(tmp_path, key, "test", "test")
 
 
-def test_local_browser_session():
+def test_local_browser_session(tmp_path, monkeypatch):
+    monkeypatch.setattr(serve, "UI", tmp_path)
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist/index.html").write_text("<title>KnowWhy</title>")
     client = TestClient(serve.app)
     response = client.get("/live")
     assert "HttpOnly" in response.headers["set-cookie"]

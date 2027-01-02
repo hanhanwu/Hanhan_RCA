@@ -1,11 +1,10 @@
 """Recover missing local baseline resources under the release lock."""
 
-import fcntl
 import subprocess
 
-from releases import deploy
 from releases.prepare import IMAGE, command, embedded
 
+from .maintenance import maintenance_lock
 from . import ENV, STATE, STORE
 from .readiness import StartupError, ensure_docker
 from .workflow import project, releases
@@ -58,11 +57,9 @@ def recover(prod):
 
 
 if __name__ == "__main__":
-    STATE.mkdir(exist_ok=True, mode=0o700)
     try:
         ensure_docker(print)
-        with (STATE / "operator.lock").open("a") as lock, deploy.lock(ENV):
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with maintenance_lock(STATE, ENV):
             recover(project())
     except BlockingIOError:
         raise SystemExit("Operator busy. Retry after the active job finishes.") from None

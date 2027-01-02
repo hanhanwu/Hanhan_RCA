@@ -1,13 +1,12 @@
 """Archive local test runs and return simulated PROD to the original image."""
 
-import fcntl
 import os
 import subprocess
 from datetime import datetime, timezone
 
-from releases import deploy
 from releases.prepare import IMAGE, embedded, require
 
+from .maintenance import maintenance_lock
 from . import ENV, STATE, WORK
 from .workflow import project, releases, write
 
@@ -31,9 +30,7 @@ def original_image(current):
 
 
 def reset():
-    STATE.mkdir(mode=0o700, exist_ok=True)
-    with (STATE / "operator.lock").open("a") as lock, deploy.lock(ENV):
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with maintenance_lock(STATE, ENV):
         prod = project()
         current = prod.current()
         baseline = original_image(current)

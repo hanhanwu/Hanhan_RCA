@@ -302,21 +302,20 @@ flowchart TD
     A[1 · Execute and collect traces] --> B[2 · Detect failures]
     B --> C[3 · Localize with LambdaMART]
     C --> D[4 · Test corrections]
-    D -->|Eligible passes| E([Prepare Fixes])
+    D -->|Eligible passes| E([Review Selection])
     E --> F[5 · Integrate and verify programs]
-    F -->|Ready for release| G([Update PROD])
-    G --> H[6 · Combine, test and promote]
-    H -->|Passed| I[Deploy and monitor]
+    F -->|Verified fixes| G([Ready for Release])
+    G --> H[6 · Combine and test]
+    H -->|Passed| L([Approve and Update PROD])
+    L --> I[Deploy and check health]
     H -->|Failed| J[Block release]
     I --> K[7 · Record history and archive idle runs]
     J --> K
     classDef approval fill:#dbeafe,stroke:#2563eb,color:#172554
-    class E,G approval
+    class E,G,L approval
 ```
 
-KnowWhy will preselect eligible items at both approvals. Users can adjust the selection before each click. [Step 5](#5-integrate-and-verify-corrections) describes how to handle failed checks. [Step 6](#6-version-and-promote) describes release and rollback.
-
-Use **Model 4 (LambdaMART)** as the sole localizer throughout Iteration 2. This keeps the repair workflow focused while we build and verify it. Iteration 3 will test which method generalizes best to unseen scenarios.
+The [live KnowWhy workflow](../KnowWhy/README.md#live-workflow) uses **Model 4 (LambdaMART)**. Operators review the fixes before [sandbox verification](#5-integrate-and-verify-corrections) and approve the tested image before [deployment](#6-version-and-promote). Iteration 3 will compare methods on unseen scenarios.
 
 Keep **benchmark mode** on the frozen Iteration 1 baseline with promotion disabled. In **continuous repair mode**, start each investigation from the latest approved PROD release and retain regression tests for earlier fixes. Track both modes separately.
 
@@ -332,9 +331,9 @@ Read Step 4 attempt records under `step4_iterative_experiments/model4_lambdamart
 
 A Step 4 pass qualifies a correction for investigation. Only a correction verified against the current baseline can be selected for release. Record cases where an injected fault exposes no repairable application weakness.
 
-### 3. Extend the current repository
+### 3. Implementation map
 
-Keep Steps 1–4 and the existing benchmark intact. Implement the following work in order, with a verification checkpoint after each milestone.
+The local workflow builds on Steps 1–4. Use these checks when changing each component.
 
 | Milestone | Affected areas | Completion check |
 | --- | --- | --- |
@@ -353,7 +352,7 @@ Pin PROD to an immutable release. Give RCA read-only access to sanitized evidenc
 
 ### 5. Integrate and verify corrections
 
-**Prepare Fixes** selects passing attempts. Validate the frozen proposal, generated program, stage, relation, original fault and healthy control. Save only the executable stage and program in `program.json`. Keep evidence and provenance separately. Never execute the proposal text.
+Select passing attempts, review the selection and choose **Verify in Sandbox**. Validate the frozen proposal, generated program, stage, relation, original fault and healthy control. Save only the executable stage and program in `program.json`. Keep evidence and provenance separately. Never execute the proposal text.
 
 | Check | What it establishes |
 | --- | --- |
@@ -460,26 +459,22 @@ python -m releases cleanup
 python -m releases restore "$RUN"
 ```
 
-### 8. Add the KnowWhy Releases page
+### 8. KnowWhy releases
 
-Show the current PROD version, eligible fix count, scenarios, Steps 4–5 status, evidence and program changes. Offer **Prepare Fixes** for Step 4 passes. Allow multi-selection at both gates. Only verified fixes can enter a release. Show the selected batch and target version before **Update PROD**.
+The [Releases page](../KnowWhy/src/Releases.tsx) supports two modes. The offline benchmark simulates release actions in the browser. The live workflow uses the [local operator service](../KnowWhy/backend/OPERATIONS.md) to verify fixes, test a combined candidate and request approval. Changing the selection requires another build. Release History records deployment and rollback.
 
-Display live progress, conflicts, failed checks and deployment results. Include release history and an authorized rollback action. Keep the existing static benchmark available offline with deployment actions disabled.
+### 9. Local release API
 
-### 9. Connect KnowWhy to the release backend
+The [FastAPI routes](../KnowWhy/backend/serve.py) authenticate local requests and submit jobs to the [worker](../KnowWhy/backend/workflow.py). The worker checks saved evidence and the baseline before deployment.
 
-Expose the tested Python workflow through a small FastAPI service. The server must authenticate the caller, enforce permissions and validate eligibility against trusted records. Never use the browser snapshot as deployment authority.
-
-| API | Purpose |
+| Action | API |
 | --- | --- |
-| `GET /api/production` | Current release and health |
-| `GET /api/fixes`, `GET /api/fixes/{id}` | Eligibility, evidence and diffs |
-| `POST /api/fixes/prepare` | Start Step 5 verification for selected attempts |
-| `POST /api/releases` | Start Step 6 with selected fix IDs and expected PROD version |
-| `GET /api/releases`, `GET /api/releases/{id}` | History, progress and outcomes |
-| `POST /api/releases/{id}/rollback` | Request authorized restoration of a previous release |
-
-Test duplicate submissions, unauthorized requests, stale baselines, failed combined checks and successful deployment through the API and UI.
+| Inspect PROD and eligible fixes | `GET /api/production`, `GET /api/fixes?run={run}` |
+| Verify selected attempts | `POST /api/fixes/prepare` |
+| Build and test a candidate | `POST /api/releases/prepare` |
+| Review progress and history | `GET /api/jobs/{job}`, `GET /api/releases`, `GET /api/releases/{candidate}` |
+| Approve a tested image | `POST /api/releases/{candidate}/approve` |
+| Request rollback | `POST /api/releases/{candidate}/rollback` |
 
 ## Iteration 3 — Compare RCA methods on expanded scenarios
 

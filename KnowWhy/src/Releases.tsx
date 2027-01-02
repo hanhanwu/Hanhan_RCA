@@ -401,6 +401,15 @@ export default function Releases({
     );
     return () => clearTimeout(timer);
   }, [page, step, release, history]);
+  function prepareRelease(items: Case[], verification: string | undefined) {
+    if (!live || !job) return;
+    live.start("releases/prepare", {
+      run: job.run,
+      verification,
+      baseline: live.prod.image,
+      ids: items.map((item) => fix(item)!.id),
+    });
+  }
   function verify() {
     if (live && job) {
       live.start("fixes/prepare", {
@@ -840,18 +849,9 @@ export default function Releases({
               {ringFinished && primary(
                 "Ready for Release",
                 () => {
-                  if (live && job) {
-                    live.start("releases/prepare", {
-                      run: job.run,
-                      verification: job.id,
-                      baseline: live.prod.image,
-                      ids: batch
-                        .filter((c) => !excluded.includes(c))
-                        .map((c) => fix(c)!.id),
-                    });
-                    return;
-                  }
-                  setSelected(batch.filter((item) => !excluded.includes(item)));
+                  const verified = batch.filter((item) => !excluded.includes(item));
+                  if (live && job) return prepareRelease(verified, job.id);
+                  setSelected(verified);
                   navigate("approve");
                 },
                 excluded.length === batch.length ||
@@ -866,15 +866,7 @@ export default function Releases({
                 changed ? "Ready for Release" : "Approve & Update PROD",
                 () => {
                   if (live && job) {
-                    if (changed) {
-                      live.start("releases/prepare", {
-                        run: job.run,
-                        verification: job.verification,
-                        baseline: live.prod.image,
-                        ids: selected.map((item) => fix(item)!.id),
-                      });
-                      return;
-                    }
+                    if (changed) return prepareRelease(selected, job.verification);
                     live.start("releases/" + job.id + "/approve", {
                       image: job.image,
                     });

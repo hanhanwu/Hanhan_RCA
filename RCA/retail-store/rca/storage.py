@@ -5,9 +5,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from .runs import EXPERIMENTS, RELEASES, VERIFICATION
+
 EVIDENCE = "evidence.zip"
 LOGS = {"successful-logs.zip": 7, "failed-logs.zip": 30}
-STEPS = {"step4_iterative_experiments", "step5_verification", "step5_persistent_fixes"}
+STEPS = {EXPERIMENTS, VERIFICATION, "step5_persistent_fixes"}
 
 
 def read_json(path):
@@ -51,12 +53,12 @@ def raise_error(error):
 def validate(run):
     if run.is_symlink() or read_json(run / "manifest.json")["run_id"] != run.name:
         raise ValueError("Invalid run directory")
-    models = [p / "manifest.json" for p in (run / "step4_iterative_experiments").iterdir()
+    models = [p / "manifest.json" for p in (run / EXPERIMENTS).iterdir()
               if p.is_dir() and not p.name.startswith(".")]
-    for check in (run / "step5_verification").rglob("manifest.json"):
+    for check in (run / VERIFICATION).rglob("manifest.json"):
         if read_json(check).get("status") not in {"benchmark_passed", "needs_review", "sandbox_passed", "review"}:
             raise ValueError(f"Unfinished verification {check}")
-    for release in (run / "step6_releases").rglob("manifest.json"):
+    for release in (run / RELEASES).rglob("manifest.json"):
         if read_json(release).get("status") == "checking":
             raise ValueError(f"Release verification in progress {release}")
     if not models or any(read_json(p).get("complete") is not True for p in models):

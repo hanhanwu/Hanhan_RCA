@@ -1,6 +1,6 @@
 # Homeware Support
 
-Run the Parlant retail agent and collect traces for V2 from this directory. The agent uses simulated order and dispute services, local shipping and return policies, and customer delivery preferences. Production API clients are placeholders.
+Run the Parlant retail agent and collect [RCA benchmark](../PLAN.md) traces from this directory. The agent uses simulated order and dispute services, local shipping and return policies, and customer delivery preferences. Production API clients are placeholders.
 
 ## Setup
 
