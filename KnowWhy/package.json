@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "cleanup": "../RCA_v2/retail-store/.venv/bin/python -m backend.cleanup",
+    "reset": "../RCA_v2/retail-store/.venv/bin/python -m backend.reset && npm run build",
     "live": "npm run build && ../RCA_v2/retail-store/.venv/bin/python -m backend.serve",
     "test:live": "node scripts/test-live.mjs",
     "dev": "npm run build && ../RCA_v2/retail-store/.venv/bin/python -m backend.serve --open",
