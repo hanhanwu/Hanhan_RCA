@@ -30,6 +30,7 @@ export type Job = {
   launched?: Record<string, string[]>;
   attemptsByCase?: Record<string, Case["attempts"]>;
   deployStep?: number;
+  buildProgress?: [number, number] | null;
   verifying?: string[];
   verification?: string;
   checks?: { id: string; status: string; reason?: string; checks?: unknown }[];

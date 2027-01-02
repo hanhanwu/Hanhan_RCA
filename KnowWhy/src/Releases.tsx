@@ -109,7 +109,8 @@ function Progress({
       : live
         ? (job?.checks?.length ?? 0)
         : Math.floor((total * step) / checks.length);
-  const amount = completed;
+  const counts = building && !release ? job?.buildProgress : null;
+  const amount = completed + (counts?.[1] ? counts[0] / counts[1] : 0);
   const max = perFix ? total : stages.length;
   return (
     <div className={"progressGrid" + (perFix ? " perFix" : "")}>
@@ -134,7 +135,7 @@ function Progress({
             />
           </svg>
           <strong>
-            {amount} / {max}
+            {completed} / {max}
           </strong>
           <span>{perFix ? "fixes checked" : "steps complete"}</span>
         </div>
@@ -199,7 +200,10 @@ function Progress({
                       ? "!"
                       : "○"}
               </b>
-              <span>{label}</span>
+              <span>
+                {label}
+                {counts && i === completed && ` · ${counts[0]} / ${counts[1]}`}
+              </span>
               <strong>{state}</strong>
             </div>
           );

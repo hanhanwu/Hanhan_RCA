@@ -192,6 +192,55 @@ try {
   const candidate = jobs.find(
     (j) => !j.superseded && j.action === "build" && j.state === "done",
   );
+  const build = candidate ?? jobs.find((j) => j.action === "build");
+  if (build) {
+    for (const [message, buildProgress, amount] of [
+      ["Comparing workflows", [4, 11], 1 + 4 / 11],
+      ["Building and testing the combined candidate", [13, 22], 3 + 13 / 22],
+    ]) {
+      const job = {
+        ...build,
+        id: "combined",
+        state: "running",
+        message,
+        buildProgress,
+      };
+      await page.route("**/api/jobs/combined", (route) =>
+        route.fulfill({ json: job }),
+      );
+      let finish;
+      const hold = new Promise((resolve) => {
+        finish = resolve;
+      });
+      await page.route("**/events?job=combined", async (route) => {
+        await hold;
+        await route.fulfill({
+          contentType: "text/event-stream",
+          body: "data: " + JSON.stringify(build) + "\n\n",
+        });
+      });
+      await page.evaluate(() =>
+        sessionStorage.setItem("knowwhy:live:job", "combined"),
+      );
+      await page.reload();
+      await heading("Testing Combined Release");
+      assert.ok(
+        (await page.locator(".check.active").innerText()).includes(
+          buildProgress.join(" / "),
+        ),
+      );
+      assert.equal(
+        Number(
+          await page.getByRole("progressbar").getAttribute("aria-valuenow"),
+        ),
+        amount,
+      );
+      finish();
+      await page.waitForLoadState("networkidle");
+      await page.unroute("**/api/jobs/combined");
+      await page.unroute("**/events?job=combined");
+    }
+  }
   if (candidate) {
     await resume(candidate);
     await heading("Ready for Release");

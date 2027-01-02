@@ -1,6 +1,8 @@
 """Run mutations only in a dedicated worker process. Never accept a client path."""
 
 import os
+import sys
+from contextlib import redirect_stdout
 import subprocess
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
@@ -321,6 +323,31 @@ def check(root, ids, emit):
     return rows
 
 
+class ReplayProgress:
+    """Read the pinned replay CLI's flushed comparison lines in this job process."""
+
+    def __init__(self, emit, total):
+        self.emit = emit
+        self.total = total
+        self.stream = sys.stdout
+        self.line = ""
+        self.finished = set()
+
+    def write(self, text):
+        self.line += text
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
+        fields = self.line.split()
+        self.line = ""
+        if len(fields) == 2 and fields[0].startswith("execution_") and fields[1] in {
+            "repaired", "healthy", "existing_failure", "review", "regression"
+        }:
+            self.finished.add(fields[0])
+            self.emit("Comparing workflows", buildProgress=[len(self.finished), self.total])
+
+
 def build(root, records, image, version, emit):
     require(project().current() == image, "Stale PROD baseline")
     original = read(root / "manifest.json").get("baseline_image")
@@ -343,22 +370,29 @@ def build(root, records, image, version, emit):
         ):
             break
     else:
-        emit("Comparing all workflows with and without selected programs")
-        folder = application.replay(
-            root, records, list(range(1, len(names) + 1)), workers=worker_limit()
+        numbers = sorted(
+            range(1, len(names) + 1),
+            key=lambda i: -len(application.SCENARIOS[i - 1].turns),
         )
+        emit("Comparing workflows", buildProgress=[0, len(numbers)])
+        with redirect_stdout(ReplayProgress(emit, len(numbers))):
+            folder = application.replay(root, records, numbers, workers=worker_limit())
     require(
         read(folder / "manifest.json")["status"] == "sandbox_passed",
         "Application checks require review",
     )
-    emit("Binding verification to the running image")
+    emit("Binding verification to the running image", buildProgress=None)
     bind(folder, project(image))
-    emit("Building and testing the combined candidate")
+
+    def image_progress(done, total):
+        emit("Building and testing the combined candidate", buildProgress=[done, total])
+
+    image_progress(0, 2 * len(names))
     # Docker COPY preserves permissions. Its non-root runtime must read programs.json.
     # This is a dedicated worker, and the build context is a private temp directory.
     previous = os.umask(0o022)
     try:
-        path = prepare(folder, image, version)
+        path = prepare(folder, image, version, progress=image_progress)
     finally:
         os.umask(previous)
     return read(path / "manifest.json")

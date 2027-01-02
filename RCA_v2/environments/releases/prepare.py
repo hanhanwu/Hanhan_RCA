@@ -4,6 +4,7 @@ import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
@@ -91,11 +92,21 @@ def build(base, programs):
     return image
 
 
-def check_image(image):
-    log = command("docker", "run", "--rm", "-i", "--network", "none", "--cap-drop", "ALL",
-                  "--security-opt", "no-new-privileges", "-e", "RETAIL_DEPLOYMENT=sandbox",
-                  image, "python", "-", data=(HERE / "check_image.py").read_text())
-    return json.loads(log.splitlines()[-1].removeprefix("CHECK "))
+def check_image(image, on_checked=None):
+    args = ["docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges", "-e", "RETAIL_DEPLOYMENT=sandbox",
+            image, "python", "-c", (HERE / "check_image.py").read_text()]
+    result = None
+    with subprocess.Popen(args, stdout=subprocess.PIPE, text=True) as process:
+        for line in process.stdout:
+            if line.startswith("CHECKED ") and on_checked:
+                on_checked()
+            elif line.startswith("CHECK "):
+                result = json.loads(line.removeprefix("CHECK "))
+        if process.wait():
+            raise subprocess.CalledProcessError(process.returncode, args)
+    require(result is not None, "Missing image check results")
+    return result
 
 
 def evaluate(before, after, targets):
@@ -104,7 +115,7 @@ def evaluate(before, after, targets):
     return {k: compare(before[k], after[k], k in targets) for k in sorted(keys)}
 
 
-def prepare(folder, base, version, *, rehearsal=False):
+def prepare(folder, base, version, *, rehearsal=False, progress=None):
     require(IMAGE.fullmatch(base), "Pin the baseline image ID")
     require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version), "Invalid version")
     meta, additions, targets = selection(folder)
@@ -138,8 +149,18 @@ def prepare(folder, base, version, *, rehearsal=False):
                         "tests/test_runtime_programs.py", "tests/test_verification.py")
         manifest["runtime_tests"] = tests.splitlines()[-1]
         print(image, flush=True)
+        lock = Lock()
+        completed = 0
+
+        def checked():
+            nonlocal completed
+            with lock:
+                completed += 1
+                if progress:
+                    progress(completed, 2 * len(SCENARIOS))
+
         with ThreadPoolExecutor(max_workers=2) as pool:
-            old, new = pool.map(check_image, [base, image])
+            old, new = pool.map(check_image, [base, image], [checked, checked])
         require(old["source"] == new["source"] == source, "Source or dependency drift")
         require(old["programs"] == existing and new["programs"] == programs, "Program drift")
         results = evaluate(old["results"], new["results"], targets)
