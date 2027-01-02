@@ -1,6 +1,8 @@
 """Schedule independent Step 4 work while retaining the retail validation gates."""
 
+import json
 import os
+import re
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from multiprocessing import get_context
 from threading import Lock
@@ -78,6 +80,33 @@ def run_attempt(job, source, baseline, fixtures, evaluations, model, key, starte
     return path, checks
 
 
+def validated_job(out, meta, number, source, path, request):
+    """Apply capture.jobs checks to one completed compilation before replay."""
+    proposal = runs.read(path)
+    correction = runs.read(path.with_name("correction.json"))
+    location = request["location"]
+    event = source["events"][location]
+    if proposal["location"] != location or proposal["stage"] != event["stage"]:
+        raise ValueError("Correction target differs from the ranked event")
+    frozen = meta["frozen"][str(path.relative_to(out))]
+    if (
+        digest(proposal) != frozen
+        or correction["proposal_digest"] != frozen
+        or any(correction[k] != v for k, v in proposal.items())
+    ):
+        raise ValueError("Proposal no longer matches the frozen record")
+    program = correction["program"]
+    if program:
+        capture.validate(event["stage"], program)
+        if program["read"][0] not in capture.capabilities(source["events"], location):
+            raise ValueError("Evidence unavailable at target")
+        trials = runs.read(path.with_name("compilation.json"))
+        if not any(json.loads(t["response"]) == program for t in trials if "error" not in t):
+            raise ValueError("Missing generated query")
+    target = int(re.search(r"turns\[(\d+)\]", event["path"])[1])
+    return path.parent, number, correction, target
+
+
 def execute(out, meta, model, key, emit):
     workers = min(7, max(1, (os.cpu_count() or 2) // 2))
     groups = list(plans(out, meta))
@@ -90,6 +119,7 @@ def execute(out, meta, model, key, emit):
             max_workers=workers, mp_context=get_context("spawn")
         ) as fixtures,
         ThreadPoolExecutor(max_workers=8) as evaluations,
+        ThreadPoolExecutor(max_workers=workers) as scoring,
         ThreadPoolExecutor(max_workers=workers) as attempts,
     ):
         # Baselines are independent of proposals and never enter the model input.
@@ -107,26 +137,18 @@ def execute(out, meta, model, key, emit):
             task.result()
         freeze(out, meta, [path for path, _ in files])
         emit("Compiling correction programs")
-        compiled = [
-            evaluations.submit(compile_one, path, model, key) for path, _ in files
-        ]
+        compiled = {
+            evaluations.submit(compile_one, path, model, key): (n, source, path, request)
+            for n, source, requests in groups
+            for path, request in requests
+        }
         baselines = {
             n: evaluations.submit(
                 finish_original, replay, folder, n, source, model, key
             )
             for n, (replay, folder, source) in originals.items()
         }
-        for task in compiled:
-            task.result()
-        # Validate every frozen program, capability and target before dispatch.
         sources = {number: source for number, source, _ in groups}
-        jobs = [
-            job
-            for job in capture.jobs(out, iteration=meta["iteration"])
-            if job[2] is not None and job[1] in sources
-        ]
-        if [job[0] for job in jobs] != [path.parent for path, _ in files]:
-            raise ValueError("Incomplete correction plan")
         # Publish each scenario independently. Only the UI chooses the visible tab.
         progress_lock = Lock()
         launched = {f"execution_{n:02}": [] for n in sources}
@@ -139,32 +161,38 @@ def execute(out, meta, model, key, emit):
                     launched={k: list(v) for k, v in launched.items()},
                 )
 
-        tasks = {
-            attempts.submit(
-                run_attempt,
-                job,
-                sources[job[1]],
-                baselines.get(job[1]),
-                fixtures,
-                evaluations,
-                model,
-                key,
-                started,
-            ): job[1]
-            for job in jobs
-        }
-
         # A slow audit for one location must not hide another case's final result.
         def score(n, path, checks):
             for check in checks:
                 check.result()
             report.column(path, n, sources[n])
 
-        with ThreadPoolExecutor(max_workers=workers) as scoring:
-            results = []
-            for task in as_completed(tasks):
-                pending = task.result()
-                if pending is not None:
-                    results.append(scoring.submit(score, tasks[task], *pending))
-            for task in [*baselines.values(), *results]:
-                task.result()
+        def dispatch(job):
+            n = job[1]
+            pending = run_attempt(
+                job, sources[n], baselines.get(n), fixtures, evaluations,
+                model, key, started,
+            )
+            if pending is not None:
+                return scoring.submit(score, n, *pending)
+
+        tasks = []
+        for task in as_completed(compiled):
+            task.result()
+            job = validated_job(out, meta, *compiled[task])
+            tasks.append(attempts.submit(dispatch, job))
+        results = [task.result() for task in tasks]
+        for result in results:
+            if result is not None:
+                result.result()
+        for baseline in baselines.values():
+            baseline.result()
+
+        # Recheck the complete plan with the pinned verifier, including any
+        # program recompiled during a missing-effect retry, before publication.
+        paths = [
+            job[0] for job in capture.jobs(out, iteration=meta["iteration"])
+            if job[2] is not None and job[1] in sources
+        ]
+        if paths != [path.parent for path, _ in files]:
+            raise ValueError("Incomplete correction plan")

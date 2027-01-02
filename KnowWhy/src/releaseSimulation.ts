@@ -1,3 +1,4 @@
+import { prodVersion } from "./versions";
 import { cases, type Case } from "./data";
 
 // Offline demonstration only. The snapshot contains Step 4 evidence, not
@@ -49,13 +50,24 @@ export type Release = {
 };
 export const historyKey = "knowwhy:simulated-releases:v1";
 export function readHistory(): Release[] {
-  return JSON.parse(sessionStorage.getItem(historyKey) ?? "[]");
+  const rows: Release[] = JSON.parse(
+    sessionStorage.getItem(historyKey) ?? "[]",
+  );
+  let count = 0;
+  return rows
+    .reverse()
+    .map((row) => ({
+      ...row,
+      baseline: prodVersion(count),
+      version: row.blocked ? "—" : prodVersion(++count),
+    }))
+    .reverse();
 }
 export function production(history: Release[]) {
   const deployed = history.filter((r) => !r.blocked);
   return {
-    baseline: deployed[0]?.version ?? "v1.3.0",
-    version: `v1.${4 + deployed.length}.0`,
+    baseline: prodVersion(deployed.length),
+    version: prodVersion(deployed.length + 1),
     installed: new Set(deployed.flatMap((r) => r.fixes)),
   };
 }

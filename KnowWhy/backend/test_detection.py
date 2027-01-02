@@ -58,3 +58,39 @@ def test_pipeline_order_and_validation(tmp_path, monkeypatch, invalid):
         assert len(records) == len(pipeline.SCENARIOS)
         assert seen[0] != "execution_01"
         assert runs.read(root / runs.DETECTION / "manifest.json")["complete"]
+
+
+@pytest.mark.parametrize("reply", ["corrected", "regression"])
+def test_deployed_reply_is_evidence_not_a_fixture_constant(reply):
+    from types import SimpleNamespace
+
+    observed = SimpleNamespace(
+        final_response=[reply],
+        timeline=[
+            dict(name="retail.message_reviewed", attributes=dict(draft=reply, passed=True)),
+            dict(name="retail.messages_emitted", attributes=dict(messages=[reply])),
+        ],
+    )
+    pipeline.verify_response(observed, "execution_05")
+    observed.final_response = ["untraced"]
+    with pytest.raises(ValueError, match="Inconsistent response trace"):
+        pipeline.verify_response(observed, "execution_05")
+
+
+def test_deployed_capture_checks_recorded_faults(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    output = tmp_path / runs.CAPTURE
+    output.mkdir()
+    runs.write(tmp_path / "baseline-programs.json", [{}])
+    runs.write(tmp_path / "baseline-faults.json", {"execution_01": ["missing"]})
+    monkeypatch.setattr(pipeline, "SCENARIOS", [SimpleNamespace(name="test", turns=[])])
+
+    @contextmanager
+    def server(*args, **kwargs):
+        yield None, None
+
+    monkeypatch.setattr(pipeline, "capture_server", server)
+    with pytest.raises(ValueError, match="Fault injection mismatch"):
+        pipeline.capture_one(output, 1)

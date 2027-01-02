@@ -1,4 +1,5 @@
 import "./live.css";
+import { releaseVersions } from "./versions";
 import { useEffect, useRef, useState } from "react";
 import App from "./App";
 import {
@@ -15,6 +16,7 @@ export type Session = {
   rows: Scenario[];
   prod: Prod;
   history: RecordRow[];
+  versions: ReturnType<typeof releaseVersions>;
   job?: Job;
   verification?: Job;
   busy: boolean;
@@ -127,6 +129,7 @@ export default function Live() {
         rows,
         prod,
         history,
+        versions: releaseVersions(history),
         job,
         verification,
         busy,

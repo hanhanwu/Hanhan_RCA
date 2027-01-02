@@ -138,6 +138,7 @@ try {
   const heading = (name) =>
     p.getByRole("heading", { name, exact: true }).waitFor({ timeout: 10000 });
   await heading("Prepare PROD Update");
+  assert.equal(await p.getByText("No fix needed", { exact: true }).count(), 0);
   assert.equal(await p.locator(".scenario").count(), 7);
   await click(".scenario");
   await p.getByText(/Passed Correction/).waitFor();

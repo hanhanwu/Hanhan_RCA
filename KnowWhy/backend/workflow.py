@@ -2,16 +2,16 @@
 
 import os
 import sys
+from multiprocessing import get_context
 from contextlib import redirect_stdout
 import subprocess
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 
 from rca import runs
 from rca.experiments.agent import PROTOCOL, digest
 from rca.experiments.decision import directory, history
 from rca.repairs.candidates import LOCALIZER, candidates
 from rca.verification import application
-from rca.verification.run import verify
 from releases import deploy
 from releases.history import history as release_history
 from releases.prepare import bind, embedded, prepare, require
@@ -19,6 +19,7 @@ from releases.prepare import bind, embedded, prepare, require
 from scripts.export import names
 
 from . import ENV, RCA, WORK
+from .verification import verify
 
 read, write = runs.read, runs.write
 MAX_ROUNDS = 3
@@ -165,6 +166,20 @@ def detect(root, emit):
         root / "manifest.json", dict(read(root / "manifest.json"), baseline_image=base)
     )
     if programs:
+        # Match the immutable image, including after a rollback. releases()
+        # verifies the checks digest before exposing a verified release.
+        release = next(
+            (r for r in releases()["releases"]
+             if r.get("image") == base and r["status"] == "verified"),
+            None,
+        )
+        require(release is not None, "Missing verified PROD baseline")
+        checked = read(WORK / release["run"] / release["path"] / "checks.json")["after"]
+        require(checked["programs"] == programs, "PROD programs changed")
+        faults = {k: v["faults"] for k, v in checked["results"].items()}
+        require(set(faults) == {f"execution_{i:02}" for i in range(1, len(names)+1)},
+                "Incomplete PROD baseline")
+        write(root / "baseline-faults.json", faults)
         write(root / "baseline-programs.json", programs)
         os.environ["RETAIL_PROGRAMS"] = str(root / "baseline-programs.json")
     try:
@@ -265,9 +280,9 @@ def validate_selection(root, ids):
     return [available[i] for i in ids]
 
 
-def check_one(root, attempt):
+def check_one(root, attempt, fixtures):
     try:
-        record = verify(root, attempt)
+        record = verify(root, attempt, fixtures)
         meta = read(record / "manifest.json")
         if meta["status"] == "benchmark_passed":
             try:
@@ -296,11 +311,15 @@ def check(root, ids, emit):
     validate_selection(root, ids)
     completed = {}
     remaining = iter(ids)
-    with ProcessPoolExecutor(max_workers=min(worker_limit(), len(ids))) as pool:
+    limit = worker_limit()
+    with (
+        ProcessPoolExecutor(max_workers=min(limit, 2 * len(ids)), mp_context=get_context("spawn")) as fixtures,
+        ThreadPoolExecutor(max_workers=min(limit, len(ids))) as pool,
+    ):
         active = {}
         while len(completed) < len(ids):
-            while len(active) < worker_limit() and (attempt := next(remaining, None)):
-                active[pool.submit(check_one, root, attempt)] = attempt
+            while len(active) < limit and (attempt := next(remaining, None)):
+                active[pool.submit(check_one, root, attempt, fixtures)] = attempt
             emit(
                 "Verifying fixes",
                 count=len(completed),

@@ -148,6 +148,10 @@ try {
     await click(/Next/);
     await click(/Prepare PROD Update/);
     await heading("Prepare PROD Update");
+    assert.equal(
+      await page.getByText("No fix needed", { exact: true }).count(),
+      0,
+    );
     await shot("prepare");
     assert.ok(
       await page

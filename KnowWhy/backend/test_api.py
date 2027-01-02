@@ -190,7 +190,7 @@ def test_verification_reports_out_of_order_and_preserves_selection(
     unblock = Event()
     updates = []
 
-    def check(root, attempt):
+    def check(root, attempt, fixtures):
         if attempt == "first":
             assert unblock.wait(timeout=5)
         return {"id": attempt, "status": "benchmark_passed"}
@@ -200,7 +200,7 @@ def test_verification_reports_out_of_order_and_preserves_selection(
         if update["count"] == 1:
             unblock.set()
 
-    monkeypatch.setattr(workflow, "ProcessPoolExecutor", ThreadPoolExecutor)
+    monkeypatch.setattr(workflow, "ProcessPoolExecutor", lambda **kw: ThreadPoolExecutor(max_workers=2))
     monkeypatch.setattr(workflow, "worker_limit", lambda: 2)
     monkeypatch.setattr(workflow, "validate_selection", lambda *_: None)
     monkeypatch.setattr(workflow, "check_one", check)
@@ -219,6 +219,6 @@ def test_verify_blocks_incompatible_runtime(tmp_path, monkeypatch):
         raise ValueError("Incompatible runtime projection")
 
     monkeypatch.setattr(workflow.application, "selected", incompatible)
-    result = workflow.check_one(tmp_path, "execution_05/attempt_1")
+    result = workflow.check_one(tmp_path, "execution_05/attempt_1", None)
     assert result["status"] == "blocked"
     assert "runtime" in result["reason"]

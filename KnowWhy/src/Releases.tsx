@@ -238,8 +238,8 @@ export default function Releases({
   );
   const history: Release[] = live
     ? live.history.map((r) => ({
-        baseline: r.baseline.slice(7, 19),
-        version: r.version,
+        baseline: live.versions.image(r.baseline),
+        version: live.versions.builds.get(r.version) ?? "—",
         blocked: r.status === "blocked",
         fixes: r.lineage.map(
           (line) =>
@@ -253,9 +253,9 @@ export default function Releases({
     : candidates(passed, history);
   const { baseline, version, installed } = live
     ? {
-        baseline:
-          current?.version ?? live.prod.image?.slice(7, 19) ?? "Unavailable",
-        version: job?.version ?? "Pending",
+        baseline: live.versions.image(live.prod.image),
+        version:
+          live.versions.builds.get(job?.version ?? "") ?? live.versions.next,
         installed: active,
       }
     : production(history);
@@ -297,7 +297,9 @@ export default function Releases({
   const [release, setRelease] = useState<Release | undefined>(() =>
     live
       ? {
-          baseline: job?.baseline?.slice(7, 19) ?? baseline,
+          baseline: job?.baseline
+            ? live.versions.image(job.baseline)
+            : baseline,
           version,
           fixes: included.map((c) => c.name),
           blocked: job?.state === "failed",
@@ -403,12 +405,15 @@ export default function Releases({
     setSelected(selected);
     navigate("prepare");
   }
-  function byFailure(item: Case) {
-    const scenario = live?.rows.find((r) => r.name === item.name);
-    if (scenario && !scenario.failed)
-      return <span className="warn">Recovered</span>;
-    return <span className="badResult">Unresolved</span>;
-  }
+  const otherOutcomes = cases.flatMap((item) => {
+    if (item.attempts.some((a) => a.outcome === "passed")) return [];
+    const failed = live?.rows.find((r) => r.name === item.name)?.failed;
+    const recovered =
+      item.attempts.some((a) => a.outcome === "recovered") ||
+      (failed === false && item.failures > 0);
+    if (!recovered && !failed && !item.attempts.length) return [];
+    return [{ item, recovered }];
+  });
   function evidence(item: Case) {
     const attempt =
       fix(item) ?? item.attempts.find((a) => a.outcome === "passed")!;
@@ -594,27 +599,23 @@ export default function Releases({
                 <Pair label="Restore Point" value={baseline} />
               </Card>
             ) : (
-              <Card title="Other Outcomes">
-                {cases
-                  .filter(
-                    (c) => !c.attempts.some((a) => a.outcome === "passed"),
-                  )
-                  .map((c) => (
+              otherOutcomes.length > 0 && (
+                <Card title="Other Outcomes">
+                  {otherOutcomes.map(({ item, recovered }) => (
                     <Pair
-                      key={c.name}
-                      label={titleCase(c.name)}
+                      key={item.name}
+                      label={titleCase(item.name)}
                       value={
-                        c.attempts.some((a) => a.outcome === "recovered") ? (
+                        recovered ? (
                           <span className="warn">Recovered</span>
-                        ) : live && c.failures ? (
-                          byFailure(c)
                         ) : (
-                          "No fix needed"
+                          <span className="badResult">Unresolved</span>
                         )
                       }
                     />
                   ))}
-              </Card>
+                </Card>
+              )
             )}
           </aside>
         </div>
@@ -768,7 +769,7 @@ export default function Releases({
                                 if (
                                   window.confirm(
                                     "Roll back simulated PROD to " +
-                                      current.baseline +
+                                      r.baseline +
                                       "?",
                                   )
                                 ) {

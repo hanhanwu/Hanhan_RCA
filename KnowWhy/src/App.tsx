@@ -740,7 +740,7 @@ export default function App({ live }: { live?: Session }) {
                     className="option"
                     onClick={() => live.resume(live.pending!.id)}
                   >
-                    Review Candidate <span>{live.pending.version}</span>
+                    Review Candidate <span>{live.versions.next}</span>
                   </button>,
                 )
               : go(0)
@@ -767,7 +767,7 @@ export default function App({ live }: { live?: Session }) {
                       className="option"
                       onClick={() => live.resume(live.pending!.id)}
                     >
-                      Review Candidate <span>{live.pending.version}</span>
+                      Review Candidate <span>{live.versions.next}</span>
                     </button>
                   )}
                   {cases.map((item) => (

@@ -26,6 +26,22 @@ from rca.run import (
 )
 
 
+def verify_response(observed, name):
+    # A deployed correction can change the draft, tool inputs and final reply.
+    # Check trace consistency independently of whether the answer is correct.
+    emitted = []
+    approved = []
+    for event in observed.timeline:
+        if event["name"] == "retail.messages_emitted":
+            emitted.extend(event["attributes"]["messages"])
+        elif event["name"] == "retail.message_reviewed":
+            review = event["attributes"]
+            if review["passed"] is True:
+                approved.append(review["draft"])
+    if len(observed.final_response) != 1 or emitted != observed.final_response or approved != emitted:
+        raise ValueError(f"Inconsistent response trace in {name}")
+
+
 def capture_one(output, number):
     # capture_server patches process-wide environment variables. Never share it
     # between threads. All turns of a conversation stay in one fixture.
@@ -38,6 +54,10 @@ def capture_one(output, number):
         work = Path(directory)
         mode = work / "scenario"
         mode.write_text(case.name)
+        deployed = (output.parent / "baseline-programs.json").exists()
+        audit = mode.with_suffix(".observations")
+        if deployed:
+            audit.touch()
         try:
             with capture_server(work, work, fixture_mode=mode) as (client, log):
                 session = None
@@ -54,13 +74,22 @@ def capture_one(output, number):
                     observed = collect(turn.prompt, session, events, spans, reference)
                     check_evidence(asdict(observed))
                     metrics.fixture(observed.resource_usage)
-                    if observed.final_response != [turn.reply] or (
-                        turn.new_session and previous == session
-                    ):
-                        raise ValueError(f"Fixture mismatch in {name}")
-                    verify_turn(case, turn, spans, case.turns[:index])
+                    if turn.new_session and previous == session:
+                        raise ValueError(f"Session mismatch in {name}")
+                    if deployed:
+                        verify_response(observed, name)
+                    else:
+                        if observed.final_response != [turn.reply]:
+                            raise ValueError(f"Fixture mismatch in {name}")
+                        verify_turn(case, turn, spans, case.turns[:index])
                     verified.append("verified")
                     record.turns.append(observed)
+            if deployed:
+                expected = runs.read(output.parent / "baseline-faults.json")[name]
+                if (audit.read_text().splitlines() != expected
+                        or mode.read_text() != case.name
+                        or mode.with_suffix(".operations").exists()):
+                    raise ValueError(f"Fault injection mismatch in {name}")
         finally:
             if (work / "server.log").exists():
                 copyfile(work / "server.log", output / f"{name}.log")
@@ -157,8 +186,10 @@ def pipeline(root, emit):
                 )
             truth = dict(sorted(truth.items()))
             runs.write(source / "ground_truth.json", truth)
-            for filename, labels in build_references(truth).items():
-                runs.write(source / filename, labels)
+            # The hand-authored detector labels describe only the unpatched fixture.
+            if not (root / "baseline-programs.json").exists():
+                for filename, labels in build_references(truth).items():
+                    runs.write(source / filename, labels)
             capture["complete"] = True
             runs.write(source / "manifest.json", capture)
             for future in as_completed(pending):
