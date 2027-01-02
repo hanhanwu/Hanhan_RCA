@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 UI = Path(__file__).resolve().parents[1]
-RCA = UI.parent / "RCA_v2"
+RCA = UI.parent / "RCA"
 STORE = RCA / "retail-store"
 ENV = RCA / "environments"
 STATE = UI / ".operator"

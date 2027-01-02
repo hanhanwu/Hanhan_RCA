@@ -1,9 +1,0 @@
-{
-  "Selection": ["n2", "1234"],
-  "Request": ["n3", "1234"],
-  "Lookup": ["n4", "1234"],
-  "Delivery": ["n5", "Thursday"],
-  "Draft 1": ["n6", "Monday"],
-  "Review 1": ["n7", "Accept"],
-  "Reply": ["n8", "Monday"]
-}

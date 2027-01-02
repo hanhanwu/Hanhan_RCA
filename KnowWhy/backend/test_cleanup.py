@@ -135,11 +135,11 @@ def test_only_explicit_build_refs_removed(local, monkeypatch):
     def docker(*args):
         assert args[:2] == ("buildx", "history")
         if args[2] == "ls":
-            return json.dumps(dict(name="RCA_v2/retail-store", completed_at="done",
+            return json.dumps(dict(name="RCA/retail-store", completed_at="done",
                                    ref="builder/node/" + ref))
         if args[2] == "inspect":
             assert args[-1] == ref
-            return json.dumps(dict(Ref=ref, Context="RCA_v2/retail-store",
+            return json.dumps(dict(Ref=ref, Context="RCA/retail-store",
                                    VCSRepository="https://github.com/hanhanwu/Hanhan_RCA.git",
                                    CompletedAt="done", Status="failed"))
         removed.append(args)

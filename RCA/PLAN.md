@@ -57,7 +57,7 @@ Start in [output/2026-12-30T05-49-09.388520Z/](output/2026-12-30T05-49-09.388520
 | `step3_fault_localization/{model1_llm,model2_trace_comparison,model3_statistical,model4_lambdamart}/` | Ranked suspects, evidence and timing files |
 | `step4_iterative_experiments/<model>/` | Per-execution proposals, replays and outcomes |
 
-From `RCA_v2/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild the anomaly file from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 JSONL records. Execution 09 retains a rejected draft and execution 11 records two features at E35.
+From `RCA/retail-store`, run `python -m rca.run` for a new local fixture capture or `python -m rca.anomalies ../output/<run-id>` to rebuild the anomaly file from an existing capture. The [extractor](retail-store/rca/anomalies.py) caches by version and trace content. The measured run has 25 observations across 11 JSONL records. Execution 09 retains a rejected draft and execution 11 records two features at E35.
 
 </details>
 
@@ -152,7 +152,7 @@ The [Model 4 report](output/2026-12-30T05-49-09.388520Z/step3_fault_localization
 <details>
 <summary>Local data guide · Model 3 and Model 4 reference dataset</summary>
 
-Open `RCA_v2/reference_data/v1/` on the capture machine. Git stores the [case definitions](retail-store/tests/reference_scenarios.py), [generator](retail-store/rca/reference.py) and [ignore rules](reference_data/.gitignore). The data stays local. The benchmark in `output/` remains separate.
+Open `RCA/reference_data/v1/` on the capture machine. Git stores the [case definitions](retail-store/tests/reference_scenarios.py), [generator](retail-store/rca/reference.py) and [ignore rules](reference_data/.gitignore). The data stays local. The benchmark in `output/` remains separate.
 
 | File or directory inside v1 | How to use it |
 | --- | --- |
@@ -167,7 +167,7 @@ Open `RCA_v2/reference_data/v1/` on the capture machine. Git stores the [case de
 
 Each execution has one row in each of `executions.jsonl` and `anomalies.jsonl`. Join on `execution_id`. The generator keeps individual JSON checkpoints during capture and removes them after verifying all three JSONL files against their sources.
 
-From `RCA_v2/retail-store`, use `python -m rca.reference --version v1` to create or resume the dataset. A completed version is frozen. Choose another version for a new capture. Use `--workers 1` to limit concurrent local engines. The fixture uses deterministic model responses. A fresh capture generates new timestamps, session IDs and trace IDs. Preserve the entire local folder for exact replay of the recorded data.
+From `RCA/retail-store`, use `python -m rca.reference --version v1` to create or resume the dataset. A completed version is frozen. Choose another version for a new capture. Use `--workers 1` to limit concurrent local engines. The fixture uses deterministic model responses. A fresh capture generates new timestamps, session IDs and trace IDs. Preserve the entire local folder for exact replay of the recorded data.
 
 </details>
 
@@ -338,7 +338,7 @@ Keep Steps 1–4 and the existing benchmark intact. Implement the following work
 
 | Milestone | Affected areas | Completion check |
 | --- | --- | --- |
-| M1 · Environments and versioning | `RCA_v2/environments/`, `retail-store/Dockerfile`, `config.py`, `rca/runs.py`, Git workspaces | Run both instances, reset the sandbox without changing PROD and reproduce the recorded baseline |
+| M1 · Environments and versioning | `RCA/environments/`, `retail-store/Dockerfile`, `config.py`, `rca/runs.py`, Git workspaces | Run both instances, reset the sandbox without changing PROD and reproduce the recorded baseline |
 | M2 · Direct verification | `retail-store/rca/repairs/`, `rca/verification/`, `tests/` | Recheck the frozen program with fresh inputs outside the fixture and record runtime limitations |
 | M3 · Release management | `environments/releases/`, release manifests and tests | Deploy a verified batch, block conflicting or stale changes and exercise rollback |
 | M4 · KnowWhy Releases | Python API, `KnowWhy/src/App.tsx`, `data.ts`, `Releases.tsx` and browser tests | Select multiple fixes, follow deployment progress and inspect release history through the UI |
@@ -429,7 +429,7 @@ flowchart TD
 
 Call **finish** once all writers have stopped, including for a benchmark with no deployment. Each model writes its own completion flag, so a single flag cannot close the run. [Storage](retail-store/rca/storage.py) keeps the original report URLs and Steps 1–3 inputs. It packs private Step 4 and 5 JSON into `evidence.zip` with original relative paths. KnowWhy export and release verification can read it directly. Use **restore** before resuming experiments or writing new verification files. Restore cannot recover expired logs.
 
-| Under `RCA_v2/output/<run-id>/` | Records |
+| Under `RCA/output/<run-id>/` | Records |
 | --- | --- |
 | `step5_verification/<localizer>/<attempt>/<check-id>/` | Frozen program, digest, source run and attempt, replay records, independent checks and release eligibility |
 | `step5_verification/application/<check-id>/` | Baseline fingerprint, source check IDs, combined programs, paired traces and scenario outcomes |
@@ -446,7 +446,7 @@ Call **finish** once all writers have stopped, including for a benchmark with no
 | Rehearsal `scratch/` with an explicit `.disposable` marker | 30 days since last file change |
 | Active work, Docker images and volumes | Outside cleanup scope |
 
-Run these commands from `RCA_v2/retail-store` in the project virtual environment. Set `RUN` to the completed run directory. Inspect previews before removing local copies. `output/history.jsonl` records maintenance summaries. Each release retains its own `deployments.jsonl` for rollback.
+Run these commands from `RCA/retail-store` in the project virtual environment. Set `RUN` to the completed run directory. Inspect previews before removing local copies. `output/history.jsonl` records maintenance summaries. Each release retains its own `deployments.jsonl` for rollback.
 
 ```sh
 export PYTHONPATH=../environments

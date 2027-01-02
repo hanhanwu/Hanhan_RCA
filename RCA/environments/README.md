@@ -1,13 +1,20 @@
 # Local repair environments
 
 [Iteration 2](../PLAN.md#iteration-2--continuous-repair-and-prod-releases) uses
-two containers from one local image. Run the following from `RCA_v2/environments`
+two containers from one local image. Run the following from `RCA/environments`
 with Docker Desktop running and a recent Docker Compose supporting `!reset`.
 
 ```sh
 docker build -t hanhan-rca:local ../retail-store
 export RETAIL_IMAGE="$(docker image inspect hanhan-rca:local --format '{{.Id}}')"
 python3 smoke.py
+```
+
+To run the release and history unit tests from `RCA/environments`, include
+the sibling retail package on the Python import path.
+
+```sh
+PYTHONPATH=../retail-store ../retail-store/.venv/bin/python -m pytest -q
 ```
 
 The smoke check runs the real retail agents with deterministic model replies on
@@ -55,14 +62,14 @@ Do not run untrusted generated code here.
 
 The [candidate reader](../retail-store/rca/repairs/candidates.py) reads Step 4 in place.
 After the user selects eligible programs, the workflow stores private artifacts under
-`RCA_v2/output/<run-id>/` using the directory names in [runs.py](../retail-store/rca/runs.py).
+`RCA/output/<run-id>/` using the directory names in [runs.py](../retail-store/rca/runs.py).
 
 - `step5_verification/` holds the original restricted program, checks and replay results.
 - `step6_releases/` is reserved for combined verification and deployment records.
 
 ## Step 6 — Local release operator
 
-Run these commands from `RCA_v2/retail-store` using the Python environment from
+Run these commands from `RCA/retail-store` using the Python environment from
 the [retail README](../retail-store/README.md). The operator uses local Docker
 and Git permissions. Only trusted local operators should run it. It does not
 provide a multi-user authorization service.

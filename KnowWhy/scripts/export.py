@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT.parent / 'RCA_v2/output/2026-12-30T05-49-09.388520Z'
+OUTPUT = ROOT.parent / 'RCA/output/2026-12-30T05-49-09.388520Z'
 names = ['Healthy control', 'Stale policy', 'Stale memory', 'Wrong order', 'Backend result',
          'Timeout', 'Missing result', 'Wrong draft', 'Recovery', 'Follow-up', 'Stale version']
 

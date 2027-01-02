@@ -1,13 +1,13 @@
 # Run KnowWhy Locally
 
 Use a single local operator on macOS or Linux. Start Docker Desktop and follow
-[the environment setup](../../RCA_v2/environments/README.md) for the retail-rca
+[the environment setup](../../RCA/environments/README.md) for the retail-rca
 Compose project. Check the running PROD image before recreating containers.
 A restart with an older image can undo a deployment.
 
 From KnowWhy, install the npm dependencies and use the retail-store Python
-environment at `../RCA_v2/retail-store/.venv` with its RCA dependencies,
-FastAPI and Uvicorn installed. Keep the source under RCA_v2 clean for release
+environment at `../RCA/retail-store/.venv` with its RCA dependencies,
+FastAPI and Uvicorn installed. Keep the source under RCA clean for release
 binding. Set LLM_MODEL and DEEPINFRA_API_KEY in the repository or retail-store
 .env file. The retail-store file overrides the repository file.
 
@@ -24,7 +24,7 @@ evaluation and retries can incur DeepInfra charges and send synthetic scenario
 evidence. Keep real customer data out of this workspace. Only one operation
 can run at a time. Reload the tab to reconnect to its progress stream.
 
-New runs live under RCA_v2/output/working. The archived benchmark allows
+New runs live under RCA/output/working. The archived benchmark allows
 verification only. Review eligible fixes, verify your selection and test the
 combined release. A new verification or retry supersedes the older candidate.
 Click the KnowWhy logo on the home screen to review a pending candidate. Approval updates the local
@@ -38,5 +38,5 @@ Keep the job directory and run evidence together for approvals and history.
 Run `npm test` for the offline workflow and `npm run test:live` with the server
 running. Set CHROME_CHANNEL=chrome for system Chrome. The live test uses
 existing jobs when available and never approves a deployment.
-Run `../RCA_v2/retail-store/.venv/bin/python -m pytest -q backend/test_api.py`
+Run `../RCA/retail-store/.venv/bin/python -m pytest -q backend/test_api.py`
 for the API tests.

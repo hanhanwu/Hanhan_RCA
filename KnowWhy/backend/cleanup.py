@@ -128,7 +128,7 @@ def finished_rca_build(record):
     }:
         return False
     repository = (
-        record.get("Context") in ("RCA_v2/retail-store", str(STORE))
+        record.get("Context") in ("RCA/retail-store", str(STORE))
         and record.get("VCSRepository", "").removesuffix(".git")
         == "https://github.com/hanhanwu/Hanhan_RCA"
     )
