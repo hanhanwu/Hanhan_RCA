@@ -89,6 +89,51 @@ try {
     (j) => j.action === "attempts" && j.state === "done",
   );
   if (attempts) {
+    // Use the recorded rankings and replay the two setup phases without
+    // submitting a new correction request.
+    for (const message of [
+      "Generating and validating correction programs",
+      "Compiling correction programs",
+    ]) {
+      const setup = {
+        id: "setup",
+        run: attempts.run,
+        action: "attempts",
+        state: "running",
+        message,
+      };
+      await page.route("**/api/jobs/setup", (route) =>
+        route.fulfill({ json: setup }),
+      );
+      let finish;
+      const hold = new Promise((resolve) => {
+        finish = resolve;
+      });
+      await page.route("**/events?job=setup", async (route) => {
+        await hold;
+        await route.fulfill({
+          contentType: "text/event-stream",
+          body: "data: " + JSON.stringify(attempts) + "\n\n",
+        });
+      });
+      await page.evaluate(() =>
+        sessionStorage.setItem("knowwhy:live:job", "setup"),
+      );
+      await page.reload();
+      await heading("Running RCA Attempts");
+      assert.equal(await page.getByText(message).count(), 0);
+      assert.ok((await page.locator(".attempt").count()) > 0);
+      assert.ok(
+        (await page.locator(".attempt strong").allTextContents()).every(
+          (label) => label === "Pending",
+        ),
+      );
+      await shot("setup");
+      finish();
+      await page.waitForLoadState("networkidle");
+      await page.unroute("**/api/jobs/setup");
+      await page.unroute("**/events?job=setup");
+    }
     await resume(attempts);
     await heading("Root Cause Analysis per Case");
     await shot("results");
@@ -104,6 +149,20 @@ try {
     await click(/Prepare PROD Update/);
     await heading("Prepare PROD Update");
     await shot("prepare");
+    assert.ok(
+      await page
+        .locator(".proposal")
+        .evaluateAll((nodes) =>
+          nodes.every((node) => node.scrollHeight <= node.clientHeight + 1),
+        ),
+    );
+    for (const item of await page
+      .getByText("Unresolved", { exact: true })
+      .all()) {
+      assert.ok(
+        await item.evaluate((el) => el.classList.contains("badResult")),
+      );
+    }
     await page.getByRole("checkbox", { name: "Select All" }).click();
     assert.ok(
       await page
@@ -112,12 +171,20 @@ try {
     );
     const verify = jobs.find(
       (j) =>
-        j.run === attempts.run && j.action === "verify" && j.state === "done",
+        j.action === "verify" &&
+        j.state === "done" &&
+        jobs.some((a) => a.action === "attempts" && a.run === j.run),
     );
     if (verify) {
       await resume(verify);
       await heading("Verification Complete");
       await shot("verified");
+      assert.equal(await page.locator(".check").count(), verify.checks.length);
+      assert.equal(
+        await page.locator(".check.good").count(),
+        verify.checks.filter((item) => item.status === "benchmark_passed")
+          .length,
+      );
       await click(/Back to Review/);
       await heading("Prepare PROD Update");
     }
@@ -129,6 +196,18 @@ try {
     await resume(candidate);
     await heading("Ready for Release");
     await shot("ready");
+    assert.ok(
+      await page
+        .locator("footer .primary")
+        .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1),
+    );
+    await page.setViewportSize({ width: 390, height: 800 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.setViewportSize({ width: 1536, height: 1080 });
     assert.equal(
       await page.getByRole("checkbox", { checked: true }).count(),
       candidate.ids.length + 1,
@@ -144,6 +223,87 @@ try {
     await approval.waitFor();
     await click(/Previous/);
     await heading("Prepare PROD Update");
+  }
+  // Exercise post-approval screens using local responses only. No mutation
+  // requests leave the browser, even if the UI regresses.
+  if (candidate) {
+    const deployment = {
+      ...candidate,
+      action: "approve",
+      id: "mock-deployment",
+      state: "running",
+      deployStep: 3,
+    };
+    const event = { ...deployment, state: "done" };
+    const ledger = {
+      releases: [
+        {
+          ...candidate,
+          lineage: candidate.ids.map((id) => ({
+            step4: "model4_lambdamart/" + id,
+            program: id,
+          })),
+          changes: { added: candidate.ids, retained: [] },
+          candidate: candidate.id,
+          status: "verified",
+          events: [{ status: "deployed", time: "2027-01-01T00:00:00Z" }],
+        },
+      ],
+      issues: [],
+    };
+    let deployed = false;
+    await page.route("**/api/**", async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      assert.equal(request.method(), "GET");
+      if (path.endsWith("/jobs/mock-deployment"))
+        return route.fulfill({ json: deployment });
+      if (path.endsWith("/events")) {
+        await new Promise((resolve) => setTimeout(resolve, 1400));
+        deployed = true;
+        return route.fulfill({
+          contentType: "text/event-stream",
+          body: "data: " + JSON.stringify(event) + "\n\n",
+        });
+      }
+      if (path.endsWith("/releases") && deployed)
+        return route.fulfill({ json: ledger });
+      if (path.endsWith("/production") && deployed)
+        return route.fulfill({
+          json: { image: candidate.image, healthy: true },
+        });
+      return route.continue();
+    });
+    await page.evaluate(() =>
+      sessionStorage.setItem("knowwhy:live:job", "mock-deployment"),
+    );
+    await page.reload();
+    await heading("Updating PROD");
+    await shot("deploy");
+    assert.equal(await page.locator(".check").count(), 6);
+    await heading("Release Deployed");
+    await shot("success");
+    await click(/Release History/);
+    await heading("Release History");
+    await shot("history");
+    await click(/View Result/);
+    await page.getByRole("button", { name: /Roll Back PROD/ }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.unroute("**/api/**");
+  }
+  const blocked = jobs.find(
+    (j) => j.action === "build" && j.state === "failed",
+  );
+  if (blocked) {
+    await page.evaluate(
+      (id) => sessionStorage.setItem("knowwhy:live:job", id),
+      blocked.id,
+    );
+    await page.reload();
+    await heading("Release Blocked");
+    await page.waitForTimeout(400);
+    await shot("blocked");
+    assert.doesNotMatch(await page.locator(".stats").innerText(), /0 of 0/);
   }
   assert.deepEqual(errors, []);
   console.log("Live integration passed");

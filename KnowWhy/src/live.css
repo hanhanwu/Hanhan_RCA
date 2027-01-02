@@ -1,7 +1,57 @@
 .releases .proposal {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   overflow-wrap: anywhere;
+  padding-block: 14rem;
+}
+.releases .pair strong,
+.releases .record > *,
+.releases .stats strong,
+.releases .verdict h2,
+.releases .gauge h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.releases .pair strong {
+  text-align: right;
+}
+.releases .perFix .check {
+  min-height: 69rem;
+}
+@media (min-width: 1001px) {
+  .releases .fixList {
+    max-height: max(720rem, calc(100dvh - 330rem));
+    overflow: auto;
+  }
+  .releases .fixList .labels {
+    position: sticky;
+    top: 0;
+    background: #191713;
+    z-index: 1;
+  }
+}
+@media (max-width: 700px) {
+  .releases .perFix .check {
+    min-height: 52px;
+  }
+  .releases .check span {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .releases .check strong {
+    font-size: 13px;
+  }
+}
+.releases .stats .prodVersion {
+  font-size: 25rem;
+}
+.releases .progressGrid .check.active + .check.active {
+  border-top: 2rem solid #191713;
+}
+.releases .compactResults .pair {
+  padding-block: 7rem;
+}
+.releases .compactResults .card {
+  padding-block: 22rem;
+}
+.releases .compactResults .pair > span {
+  flex-shrink: 0;
 }

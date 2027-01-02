@@ -67,6 +67,7 @@ function Progress({
   total,
   release,
   issues,
+  items,
   live,
 }: {
   live?: Session;
@@ -74,53 +75,44 @@ function Progress({
   total: number;
   release?: Release;
   issues: string[];
+  items: { label: string; status: string }[];
 }) {
   const needsReview = issues.filter((issue) => issue === "Needs review").length;
   const job = live?.job;
-  const stages = live
-    ? release
-      ? [job?.message ?? "Updating PROD"]
-      : job?.action === "build"
-        ? [
-            "Verify selected fixes",
-            "Compare workflows",
-            "Bind the baseline",
-            "Test the combined image",
-          ]
-        : [
-            "Replay failures, independent inputs and healthy controls",
-            "Summarize verification results",
-          ]
-    : release
-      ? deployment
-      : checks;
+  const building = job?.action === "build";
+  const perFix = !release && !building;
+  const stages = release
+    ? deployment
+    : building
+      ? [
+          "Verify selected fixes",
+          "Compare workflows",
+          "Bind the baseline",
+          "Test the combined image",
+        ]
+      : items.map((item) => item.label);
   const blocked = release?.blocked && step >= 2;
-  const completed = live
-    ? step === checks.length
-      ? stages.length
-      : release
-        ? 0
-        : job?.action === "build"
-          ? job.message.startsWith("Building")
-            ? 3
-            : job.message.startsWith("Binding")
-              ? 2
-              : 1
-          : 0
-    : blocked
-      ? 1
-      : step;
-  const amount =
-    live && !release
-      ? step === checks.length || job?.action === "build"
-        ? total
-        : (job?.count ?? 0)
-      : release
-        ? completed
-        : Math.floor((total * step) / stages.length);
-  const max = release ? stages.length : total;
+  const completed = release
+    ? live
+      ? job?.state === "done"
+        ? deployment.length
+        : (job?.deployStep ?? 3)
+      : blocked
+        ? 1
+        : step
+    : building
+      ? job?.message.startsWith("Building")
+        ? 3
+        : job?.message.startsWith("Binding")
+          ? 2
+          : 1
+      : live
+        ? (job?.checks?.length ?? 0)
+        : Math.floor((total * step) / checks.length);
+  const amount = completed;
+  const max = perFix ? total : stages.length;
   return (
-    <div className="progressGrid">
+    <div className={"progressGrid" + (perFix ? " perFix" : "")}>
       <section className="card gauge">
         <div
           className="ring"
@@ -144,7 +136,7 @@ function Progress({
           <strong>
             {amount} / {max}
           </strong>
-          <span>{release ? "steps complete" : "fixes checked"}</span>
+          <span>{perFix ? "fixes checked" : "steps complete"}</span>
         </div>
         <h2>
           {release
@@ -159,28 +151,37 @@ function Progress({
           </span>
         )}
       </section>
-      <Card title={release ? "Deployment Progress" : "Sandbox Checks"}>
+      <Card
+        title={
+          release
+            ? "Deployment Progress"
+            : building
+              ? "Combined Release Checks"
+              : "Sandbox Checks"
+        }
+      >
         {stages.map((label, i) => {
-          const issue =
-            !release && i === 1 && issues.includes("Needs review")
-              ? "Needs review"
-              : !release && i === 2 && issues.includes("Failed")
-                ? "Failed"
-                : "";
-          const state =
-            i < completed
-              ? issue || "Complete"
+          const state = perFix
+            ? live
+              ? items[i].status
+              : i < completed
+                ? items[i].status
+                : i === completed
+                  ? "Running"
+                  : "Pending"
+            : i < completed
+              ? "Complete"
               : blocked
                 ? i === 1
                   ? "Blocked"
                   : "Skipped"
-                : i === step
-                  ? "In progress"
+                : i === completed
+                  ? "Running"
                   : "Pending";
           const tone =
-            state === "Complete"
+            state === "Complete" || state === "Verified"
               ? "good"
-              : state === "In progress"
+              : state === "Running"
                 ? "active"
                 : state === "Failed" || state === "Blocked"
                   ? "badResult"
@@ -398,8 +399,15 @@ export default function Releases({
     setSelected(selected);
     navigate("prepare");
   }
+  function byFailure(item: Case) {
+    const scenario = live?.rows.find((r) => r.name === item.name);
+    if (scenario && !scenario.failed)
+      return <span className="warn">Recovered</span>;
+    return <span className="badResult">Unresolved</span>;
+  }
   function evidence(item: Case) {
-    const attempt = item.attempts.find((a) => a.outcome === "passed")!;
+    const attempt =
+      fix(item) ?? item.attempts.find((a) => a.outcome === "passed")!;
     inspect(
       item.name,
       <>
@@ -413,11 +421,16 @@ export default function Releases({
     );
   }
   const result = page === "result" ? release : undefined;
-  const title = result?.blocked
-    ? "Release Blocked"
-    : done
-      ? "Verification Complete"
-      : titles[page];
+  const title =
+    page === "verify" && job?.action === "build"
+      ? "Testing Combined Release"
+      : page === "deploy" && job?.action === "rollback"
+        ? "Rolling Back PROD"
+        : result?.blocked
+          ? "Release Blocked"
+          : done
+            ? "Verification Complete"
+            : titles[page];
   const previous = (label: string, action: () => void) => (
     <button onClick={action}>← {label}</button>
   );
@@ -428,7 +441,7 @@ export default function Releases({
   );
   return (
     <main className="releases">
-      {live?.error && <p role="alert">{live.error}</p>}
+      {live?.error && !result && <p role="alert">{live.error}</p>}
       <div className="releaseHeading">
         <h1 aria-live="polite" ref={heading} tabIndex={-1}>
           {title}
@@ -509,7 +522,9 @@ export default function Releases({
                     </button>
                     <span>
                       {live
-                        ? outcome(item)
+                        ? (verification?.checks?.find(
+                            (r) => r.id === fix(item)?.id,
+                          )?.reason ?? "Sandbox checks did not pass.")
                         : outcome(item) === "Failed"
                           ? "Healthy control failed."
                           : "Independent replay was inconclusive."}
@@ -520,7 +535,13 @@ export default function Releases({
               </>
             )}
           </section>
-          <aside>
+          <aside
+            className={
+              approving && (job?.existingFailures?.length ?? 0) > 3
+                ? "compactResults"
+                : undefined
+            }
+          >
             <Card title="Selected Fixes">
               <strong className="count">
                 {selected.length} of {items.length}
@@ -537,9 +558,11 @@ export default function Releases({
                 <Pair
                   label="Baseline"
                   value={
-                    live && job?.baseline !== live.prod.image
-                      ? "Changed"
-                      : "Current"
+                    live && job?.baseline !== live.prod.image ? (
+                      <span className="warn">Changed</span>
+                    ) : (
+                      "Current"
+                    )
                   }
                 />
                 {live &&
@@ -555,11 +578,13 @@ export default function Releases({
                 <Pair
                   label="New Regressions"
                   value={
-                    changed
-                      ? "Pending"
-                      : excluded.some((c) => outcome(c) === "Failed")
-                        ? "0 in verified fixes"
-                        : "0"
+                    changed ? (
+                      <span className="warn">Pending</span>
+                    ) : excluded.some((c) => outcome(c) === "Failed") ? (
+                      "0 in verified fixes"
+                    ) : (
+                      "0"
+                    )
                   }
                 />
                 <Pair label="Restore Point" value={baseline} />
@@ -575,11 +600,13 @@ export default function Releases({
                       key={c.name}
                       label={titleCase(c.name)}
                       value={
-                        c.attempts.some((a) => a.outcome === "recovered")
-                          ? "Recovered"
-                          : live && c.failures
-                            ? "Unresolved"
-                            : "No fix needed"
+                        c.attempts.some((a) => a.outcome === "recovered") ? (
+                          <span className="warn">Recovered</span>
+                        ) : live && c.failures ? (
+                          byFailure(c)
+                        ) : (
+                          "No fix needed"
+                        )
                       }
                     />
                   ))}
@@ -596,6 +623,19 @@ export default function Releases({
             live && job?.action === "build" ? included.length : batch.length
           }
           release={page === "deploy" ? release : undefined}
+          items={batch.map((c) => {
+            const id = fix(c)?.id;
+            const checked = job?.checks?.find((r) => r.id === id);
+            return {
+              label: titleCase(c.name),
+              status:
+                !live || checked
+                  ? outcome(c)
+                  : id && job?.verifying?.includes(id)
+                    ? "Running"
+                    : "Pending",
+            };
+          })}
           issues={excluded.map(outcome)}
         />
       )}
@@ -608,10 +648,16 @@ export default function Releases({
             <h2>
               {result.blocked
                 ? live
-                  ? "Release Check Failed"
+                  ? job?.action === "approve"
+                    ? "Deployment Failed"
+                    : "Release Check Failed"
                   : "Two Fixes Conflict"
-                : result.version + " Is Healthy"}
+                : result.version +
+                  (live && !live.prod.healthy
+                    ? " · Health Unavailable"
+                    : " Is Healthy")}
             </h2>
+            {live?.error && <p role="alert">{live.error}</p>}
           </section>
           <div className="stats">
             {[
@@ -634,7 +680,13 @@ export default function Releases({
               ],
             ].map(([label, value]) => (
               <Card key={label} title={label}>
-                <strong>{value}</strong>
+                <strong
+                  className={
+                    label === "Current PROD" && live ? "prodVersion" : undefined
+                  }
+                >
+                  {value}
+                </strong>
               </Card>
             ))}
           </div>

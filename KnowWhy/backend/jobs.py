@@ -68,13 +68,27 @@ def snapshot(job):
             for key, outcome in checks["outcomes"].items()
             if outcome == "existing_failure"
         ]
-    if row["state"] != "running":
+    release_action = row["action"] in ("verify", "build", "approve", "rollback")
+    if row["state"] != "running" and not (release_action and row["state"] == "failed"):
         return row
     root = root_for(row["run"])
-    if row["action"] in ("verify", "build", "approve", "rollback"):
+    if release_action:
         request = runs.read(folder(job) / "request.json")
         if "candidate" in request:
             candidate = status(request["candidate"])
+            if row["action"] == "approve":
+                events = (
+                    root / runs.RELEASES / candidate["version"] / "deployments.jsonl"
+                )
+                row["deployStep"] = 3
+                if events.exists():
+                    lines = events.read_text().splitlines(keepends=True)
+                    if (
+                        lines
+                        and lines[-1].endswith("\n")
+                        and json.loads(lines[-1])["status"] == "deployed"
+                    ):
+                        row["deployStep"] = 6
             row.update(
                 ids=candidate["ids"],
                 version=candidate["version"],
@@ -82,6 +96,10 @@ def snapshot(job):
             )
         else:
             row.update(ids=request["ids"])
+            if row["action"] == "build":
+                row.update(
+                    baseline=request["baseline"], verification=request["verification"]
+                )
     if row["action"] == "detect":
         detection = root / runs.DETECTION
         results = []
@@ -123,28 +141,27 @@ def snapshot(job):
                     if row.get("scenario") in t.parts
                     and t.parent.parent.name == f"iteration_{manifest['iteration']:02}"
                 ]
-            results = {}
-            for target in targets:
-                file = target.with_name("result.json")
-                if file.exists():
-                    results[str(file.parent.relative_to(out))] = runs.read(file)[
-                        "outcome"
-                    ]
-            active = []
+            by_case = {}
+            finished = 0
             for target in sorted(targets):
-                if row.get("scenario") in target.parts and target.exists():
-                    proposal = runs.read(target)
-                    key = str(target.parent.relative_to(out))
-                    active.append(
-                        {
-                            "stage": proposal["stage"],
-                            "location": proposal["location"],
-                            "proposal": proposal["proposal"],
-                            "outcome": results.get(key, ""),
-                        }
-                    )
-            row["activeAttempts"] = active
-            row.update(count=len(results), total=len(targets), outcomes=results)
+                scenario = target.relative_to(out).parts[0]
+                proposal = runs.read(target)
+                result = target.with_name("result.json")
+                # report.column adds action_event after scoring and validating the target.
+                row_data = runs.read(result) if result.exists() else {}
+                outcome = (
+                    row_data.get("outcome", "") if "action_event" in row_data else ""
+                )
+                finished += bool(outcome)
+                by_case.setdefault(scenario, []).append(
+                    {
+                        "stage": proposal["stage"],
+                        "location": proposal["location"],
+                        "proposal": proposal["proposal"],
+                        "outcome": outcome,
+                    }
+                )
+            row.update(count=finished, total=len(targets), attemptsByCase=by_case)
     return row
 
 
@@ -254,6 +271,8 @@ def execute(job):
             )
         elif action in ("attempts", "retry"):
             flow.attempts(root, emit, req.get("scenario"))
+            final = snapshot(job)
+            data.update({k: final[k] for k in ("count", "total", "attemptsByCase")})
         elif action == "verify":
             data["ids"] = req["ids"]
             data["checks"] = flow.check(root, req["ids"], emit)

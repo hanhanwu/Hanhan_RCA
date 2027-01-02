@@ -61,9 +61,17 @@ try {
   await next();
   const activeTab = p.locator('nav [aria-pressed="true"]');
   assert.match(await activeTab.innerText(), /Stale Policy/);
-  assert.equal(await p.locator("nav button:disabled").count(), 9);
+  assert.equal(await p.locator("nav button:disabled").count(), 0);
   assert.equal(await p.locator("nav .processing").count(), 1);
   await shot("run");
+  assert.match(
+    await p.locator(".caseProgress").innerText(),
+    /0 \/ 9 scenarios completed/,
+  );
+  await p.locator("nav button").last().click();
+  assert.match(await activeTab.innerText(), /Stale Version/);
+  await p.getByRole("button", { name: "Resume Auto-Follow" }).click();
+  assert.match(await activeTab.innerText(), /Stale Policy/);
   assert.equal(await p.locator(".prepare").count(), 0);
   await p.locator(".summary").waitFor({ timeout: 7000 });
   const badges = () => p.locator("nav .resolved").count();

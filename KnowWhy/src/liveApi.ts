@@ -27,10 +27,12 @@ export type Job = {
   failures?: number[];
   deterministic?: number;
   total?: number;
-  activeAttempts?: Case["attempts"];
-  outcomes?: Record<string, string>;
+  launched?: Record<string, string[]>;
+  attemptsByCase?: Record<string, Case["attempts"]>;
+  deployStep?: number;
+  verifying?: string[];
   verification?: string;
-  checks?: { id: string; status: string; checks: unknown }[];
+  checks?: { id: string; status: string; reason?: string; checks?: unknown }[];
   image?: string;
   baseline?: string;
   version?: string;

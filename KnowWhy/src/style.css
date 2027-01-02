@@ -874,3 +874,43 @@ nav button b.unsuccessful {
     animation: rcaSpin 1s linear infinite;
   }
 }
+
+.caseProgress {
+  display: flex;
+  align-items: center;
+  gap: 16rem;
+  margin-bottom: 16rem;
+  font-size: 16rem;
+  color: #d5d1cb;
+}
+.caseProgress progress {
+  width: auto;
+  flex: 1;
+  min-width: 50rem;
+  height: 7rem;
+  margin: 0;
+  accent-color: var(--yellow);
+}
+.caseProgress button {color: var(--yellow);}
+nav button b.pending {color: #ccc; background: #34312d;}
+nav button b.processing {color: var(--yellow); background: #453810;}
+@media (prefers-reduced-motion:no-preference) {
+  .caseProgress ~ .table { animation: caseEnter .22s ease-out; }
+  @keyframes caseEnter { from { opacity:.45; transform:translateY(3rem); } }
+}
+.running progress:indeterminate {
+  border-radius: 10rem;
+  background: linear-gradient(90deg, #40392e 30%, #ffca44 50%, #40392e 70%) 50% 0 / 250% 100%;
+}
+.running progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running progress:indeterminate {
+    animation: preparingAttempts 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes preparingAttempts {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+}

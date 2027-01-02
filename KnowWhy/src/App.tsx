@@ -161,7 +161,8 @@ function Analysis({
   inspect,
   navigate,
   processing,
-  activity,
+  waiting,
+  startedAttempts,
 }: {
   c: Case;
   page: number;
@@ -169,10 +170,11 @@ function Analysis({
   inspect: Inspect;
   navigate: (page: 3) => void;
   processing: boolean;
-  activity?: string;
+  waiting: boolean;
+  startedAttempts?: string[];
 }) {
   const rows = useMemo(() => workflow(c), [c]);
-  const running = page === 4 && (!!activity || tick < c.attempts.length);
+  const running = page === 4 && (waiting || tick < c.attempts.length);
   const success = c.attempts.find((a) => a.outcome === "passed");
   const fallback = c.attempts.find((a) => a.outcome === "recovered");
 
@@ -372,22 +374,30 @@ function Analysis({
             ))}
           {running ? (
             <div>
-              <h2>{activity ?? "Running RCA Attempts"}</h2>
+              <h2>Running RCA Attempts</h2>
               <progress
-                value={activity ? undefined : tick}
+                aria-label="RCA attempts completed"
+                value={waiting ? undefined : tick}
                 max={c.attempts.length || 1}
               />
-              {c.attempts.map((a, i) => (
-                <div className="attempt" key={i}>
-                  <span>Attempt on Location {i + 1}</span>
-                  {titleCase(a.stage)}
-                  <strong
-                    className={i === tick ? "gold" : i > tick ? "" : a.outcome}
-                  >
-                    {i > tick ? "Pending" : i === tick ? "Running…" : a.outcome}
-                  </strong>
-                </div>
-              ))}
+              {c.attempts.map((a, i) => {
+                const finished =
+                  !waiting && (startedAttempts ? !!a.outcome : i < tick);
+                const active = startedAttempts
+                  ? startedAttempts.includes("attempt_" + (i + 1))
+                  : i === tick;
+                return (
+                  <div className="attempt" key={i}>
+                    <span>Attempt on Location {i + 1}</span>
+                    {titleCase(a.stage)}
+                    <strong
+                      className={finished ? a.outcome : active ? "gold" : ""}
+                    >
+                      {finished ? a.outcome : active ? "Running…" : "Pending"}
+                    </strong>
+                  </div>
+                );
+              })}
             </div>
           ) : success ? (
             <div
@@ -507,30 +517,107 @@ export default function App({ live }: { live?: Session }) {
       live ? undefined : cases.find((item) => item.name === "Wrong order"),
     ),
     [clock, setTick] = useState(0);
-  const active = live?.rows.find((row) => row.id === job?.scenario);
-  const current =
+  const [pinned, pin] = useState<string>();
+  const [following, followCase] = useState<string>();
+  const byName = new Map(live?.rows.map((row) => [row.name, row]));
+  function caseProgress(item: Case) {
+    const row = byName.get(item.name);
+    const target =
+      row &&
+      (job?.action === "attempts"
+        ? row.failed && row.suspects.length > 0
+        : row.id === job?.scenario);
+    const liveAttempts =
+      target && row ? job?.attemptsByCase?.[row.id] : undefined;
+    // Step 3 already identified the locations. Retry rankings are only known
+    // once the backend publishes them, so never show old attempts as new ones.
+    const attempts =
+      processing && target
+        ? (liveAttempts ??
+          (job?.action === "attempts"
+            ? item.suspects.map(({ location }) => ({
+                location,
+                stage: item.events[location]?.stage ?? "",
+                proposal: "",
+                outcome: "",
+              }))
+            : []))
+        : item.attempts;
+    const complete = live
+      ? processing && target
+        ? !!liveAttempts?.length && liveAttempts.every((a) => !!a.outcome)
+        : !!attempts.length || (page === 4 && !row?.failed)
+      : completed.has(item);
+    const started = row ? job?.launched?.[row.id] : undefined;
+    const running =
+      processing && !complete && (live ? !!started?.length : queue[0] === item);
+    return { complete, running, attempts, started, target };
+  }
+  const tracked = live
+    ? flagged.filter(
+        (item) => job?.action === "attempts" || caseProgress(item).target,
+      )
+    : flagged;
+  const countDone = tracked.filter(
+    (item) => caseProgress(item).complete,
+  ).length;
+  const nextRunning =
+    tracked.find((item) => caseProgress(item).running) ??
+    tracked.find((item) => !caseProgress(item).complete);
+  const engine =
     cases.find((item) => item.name === chosen?.name) ??
-    (correcting ? active : undefined) ??
     flagged[0] ??
     cases[0] ??
     recorded[0];
-  const c =
-    processing && active && job?.activeAttempts?.length
-      ? { ...active, attempts: job.activeAttempts }
+  const selectedName =
+    page === 4 ? (pinned ?? (live ? following : undefined)) : undefined;
+  const current =
+    cases.find((item) => item.name === selectedName) ??
+    (processing && live ? nextRunning : undefined) ??
+    engine;
+  const view = caseProgress(current);
+  // The browser owns focus. Arriving results only update the case they belong to.
+  useEffect(() => {
+    if (!processing || !live || pinned || page !== 4) return;
+    if (!following) {
+      if (nextRunning) followCase(nextRunning.name);
+      return;
+    }
+    if (!view.complete || !nextRunning) return;
+    const timer = setTimeout(() => followCase(nextRunning.name), 2000);
+    return () => clearTimeout(timer);
+  }, [
+    processing,
+    !!live,
+    pinned,
+    page,
+    following,
+    view.complete,
+    nextRunning?.name,
+  ]);
+  const winner = view.attempts.find((a) => a.outcome === "passed");
+  const c: Case =
+    processing && live && view.target
+      ? {
+          ...current,
+          attempts: view.attempts,
+          cause:
+            current.suspects.find((s) => s.location === winner?.location)
+              ?.reason ?? current.cause,
+          solution: winner?.proposal ?? current.solution,
+        }
       : current;
-  const firstPending = c.attempts.findIndex((a) => !a.outcome);
   const tick = live
     ? page === 1
       ? cases.length || job?.count || 0
-      : firstPending < 0
-        ? c.attempts.length
-        : firstPending
+      : c.attempts.filter((a) => a.outcome).length
     : clock;
-  const finished = (item: Case) =>
-    live ? !!item.attempts.length && !processing : completed.has(item);
+  const finished = (item: Case) => caseProgress(item).complete;
+  const waiting = processing && !view.complete && !view.running;
   const [details, setDetails] = useState<ReactNode>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const limit = page === 1 ? cases.length : page === 4 ? c.attempts.length : 0;
+  const limit =
+    page === 1 ? cases.length : page === 4 ? engine.attempts.length : 0;
   const busy = live ? live.busy || (page === 1 && !cases.length) : tick < limit;
   useEffect(() => {
     if (live || !busy) return;
@@ -543,16 +630,16 @@ export default function App({ live }: { live?: Session }) {
           : 1450,
     );
     return () => clearTimeout(timer);
-  }, [busy, tick, page, c]);
+  }, [busy, tick, page, engine]);
   useEffect(() => {
     if (live || busy) return;
     if (page === 1) sessionStorage.setItem("traceshark:detection", "done");
     if (page !== 4) return;
-    if (!completed.has(c)) {
-      sessionStorage.setItem(resultKey(c), String(page));
-      setCompleted((prev) => new Set(prev).add(c));
+    if (!completed.has(engine)) {
+      sessionStorage.setItem(resultKey(engine), String(page));
+      setCompleted((prev) => new Set(prev).add(engine));
     }
-  }, [page, c, busy, completed]);
+  }, [page, engine, busy, completed]);
 
   useEffect(() => {
     if (page === 4)
@@ -560,7 +647,7 @@ export default function App({ live }: { live?: Session }) {
         block: "nearest",
         inline: "nearest",
       });
-  }, [page, c]);
+  }, [page, current]);
 
   useEffect(() => {
     if (live || !processing || busy) return;
@@ -573,12 +660,14 @@ export default function App({ live }: { live?: Session }) {
           setTick(0);
         }
       },
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100,
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2000,
     );
     return () => clearTimeout(timer);
   }, [queue, processing, busy]);
 
-  function go(p: number, item = c, complete = false) {
+  function go(p: number, item = current, complete = false) {
+    pin(undefined);
+    followCase(undefined);
     if (live) {
       dialog.current?.close();
       if (live.busy) return;
@@ -738,17 +827,40 @@ export default function App({ live }: { live?: Session }) {
                 per Case
                 {!c.failures && " · " + titleCase(c.name)}
               </h1>
+              {page === 4 && processing && tracked.length > 0 && (
+                <div className="caseProgress">
+                  <progress
+                    aria-label="Scenarios completed"
+                    max={tracked.length}
+                    value={countDone}
+                  />
+                  <span aria-live="polite">
+                    {countDone} / {tracked.length} scenarios completed
+                  </span>
+                  {pinned && (
+                    <button
+                      onClick={() => {
+                        pin(undefined);
+                        followCase(nextRunning?.name);
+                      }}
+                    >
+                      Resume Auto-Follow
+                    </button>
+                  )}
+                </div>
+              )}
               <nav>
                 {flagged.map((item) => (
                   <button
                     key={item.name}
                     ref={item === current ? activeTab : null}
-                    disabled={processing}
                     aria-pressed={item === current}
-                    onClick={() => go(page, item)}
+                    onClick={() =>
+                      processing ? pin(item.name) : go(page, item)
+                    }
                   >
                     {titleCase(item.name)}
-                    {processing && item === current && busy ? (
+                    {caseProgress(item).running ? (
                       <b
                         className="processing"
                         role="img"
@@ -756,12 +868,18 @@ export default function App({ live }: { live?: Session }) {
                       >
                         ◌
                       </b>
+                    ) : processing && !finished(item) ? (
+                      <b className="pending" role="img" aria-label="Pending">
+                        ○
+                      </b>
                     ) : page === 4 &&
                       finished(item) &&
                       !item.prevention &&
-                      (!item.attempts.length ||
-                        (item.attempts.some((a) => a.outcome === "recovered") &&
-                          !item.attempts.some(
+                      (!caseProgress(item).attempts.length ||
+                        (caseProgress(item).attempts.some(
+                          (a) => a.outcome === "recovered",
+                        ) &&
+                          !caseProgress(item).attempts.some(
                             (a) => a.outcome === "passed",
                           ))) ? (
                       <b
@@ -773,7 +891,9 @@ export default function App({ live }: { live?: Session }) {
                       </b>
                     ) : finished(item) &&
                       (item.prevention ||
-                        item.attempts.some((a) => a.outcome === "passed")) ? (
+                        caseProgress(item).attempts.some(
+                          (a) => a.outcome === "passed",
+                        )) ? (
                       <b className="resolved" aria-label="Resolved" role="img">
                         ✓
                       </b>
@@ -792,12 +912,21 @@ export default function App({ live }: { live?: Session }) {
                 ))}
               </nav>
               <Analysis
-                {...{ c, page, tick, inspect, processing }}
-                activity={
-                  processing && live && !job?.activeAttempts?.length
-                    ? job?.message
+                key={c.name}
+                {...{ c, page, inspect, processing }}
+                tick={
+                  processing && view.complete
+                    ? c.attempts.length
+                    : waiting
+                      ? 0
+                      : tick
+                }
+                startedAttempts={
+                  processing && (live || waiting)
+                    ? (view.started ?? [])
                     : undefined
                 }
+                waiting={waiting}
                 navigate={(target) =>
                   live && job
                     ? live.start("runs/" + job.run + "/retry", {
@@ -810,7 +939,10 @@ export default function App({ live }: { live?: Session }) {
             </>
           )}
           <footer>
-            <button disabled={live?.busy} onClick={() => go(page - 1, c, true)}>
+            <button
+              disabled={live?.busy}
+              onClick={() => go(page - 1, current, true)}
+            >
               ← Previous
             </button>
             {page < 4 && (

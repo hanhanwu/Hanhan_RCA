@@ -2,7 +2,7 @@
 
 import os
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 
 from rca import runs
 from rca.experiments.agent import PROTOCOL, digest
@@ -215,7 +215,8 @@ def retry_ranking(out, key, model, api_key):
 
 def attempts(root, emit, retry=None):
     from rca.detection.judge import settings
-    from rca.experiments import capture, propose
+
+    from .corrections import execute
 
     model, api_key = settings()
     out = experiment(root)
@@ -245,50 +246,11 @@ def attempts(root, emit, retry=None):
     meta.update(iteration=iteration, retry=retry, complete=False)
     write(out / "manifest.json", meta)
     emit("Generating and validating correction programs")
-    # Only the requested case has a new ranking. Other completed rounds are frozen.
-    propose.generate(out, iteration)
-    jobs = [
-        job
-        for job in capture.jobs(out, iteration=iteration)
-        if not retry or f"execution_{job[1]:02}" == retry
-    ]
-    with ProcessPoolExecutor(max_workers=3) as pool:
-        # Ordered results keep the active scenario stable while subsequent
-        # independent fixture processes start in parallel.
-        groups = {}
-        for job in jobs:
-            groups.setdefault(job[1], []).append(job)
-        tasks = [(n, pool.submit(replay_group, group)) for n, group in groups.items()]
-        for n, task in tasks:
-            emit("Replaying and auditing corrections", scenario=f"execution_{n:02}")
-            task.result()
+    execute(out, meta, model, api_key, emit)
     meta = read(out / "manifest.json")
     meta["scope"] = meta.pop("initial_scope", meta["scope"])
     meta["complete"] = True
     write(out / "manifest.json", meta)
-
-
-def replay_group(group):
-    from rca.detection.judge import settings
-    from rca.experiments import audit, capture, fidelity, report
-
-    model, api_key = settings()
-    for job in group:
-        path, n, correction, _ = job
-        key = f"execution_{n:02}"
-        out = next(p for p in path.parents if p.name == LOCALIZER)
-        if (path / "result.json").exists():
-            continue
-        capture.replay(job)
-        audit.audit(path / "execution.json", model, api_key)
-        trace = read(runs.rankings(out) / (key + ".json"))
-        if correction:
-            if read(path / "workflow.json")["actual"] == trace["expected"]:
-                control = path / "regression"
-                capture.replay((control, 1, read(path / "correction.json"), 0))
-                audit.audit(control / "execution.json", model, api_key)
-            fidelity.assess(path, model, api_key)
-        report.column(path, n, trace)
 
 
 def validate_selection(root, ids):
@@ -305,6 +267,15 @@ def check_one(root, attempt):
     try:
         record = verify(root, attempt)
         meta = read(record / "manifest.json")
+        if meta["status"] == "benchmark_passed":
+            try:
+                application.selected(root, [record])
+            except ValueError:
+                return {
+                    "id": attempt,
+                    "status": "blocked",
+                    "reason": "Incompatible with the PROD runtime",
+                }
         return {
             "id": attempt,
             "record": str(record.relative_to(root)),
@@ -315,19 +286,38 @@ def check_one(root, attempt):
         return {"id": attempt, "status": "blocked"}
 
 
+def worker_limit():
+    return min(7, max(1, (os.cpu_count() or 2) // 2))
+
+
 def check(root, ids, emit):
-    requested = validate_selection(root, ids)
-    rows = []
-    with ProcessPoolExecutor(max_workers=3) as pool:
-        tasks = [pool.submit(check_one, root, fix["id"]) for fix in requested]
-        for fix, task in zip(requested, tasks):
+    validate_selection(root, ids)
+    completed = {}
+    remaining = iter(ids)
+    with ProcessPoolExecutor(max_workers=min(worker_limit(), len(ids))) as pool:
+        active = {}
+        while len(completed) < len(ids):
+            while len(active) < worker_limit() and (attempt := next(remaining, None)):
+                active[pool.submit(check_one, root, attempt)] = attempt
             emit(
-                "Checking replay, independent inputs and healthy control",
-                scenario=fix["scenario"],
-                count=len(rows),
+                "Verifying fixes",
+                count=len(completed),
                 total=len(ids),
+                verifying=list(active.values()),
+                checks=list(completed.values()),
             )
-            rows.append(task.result())
+            ready, _ = wait(active, return_when=FIRST_COMPLETED)
+            for task in ready:
+                attempt = active.pop(task)
+                completed[attempt] = task.result()
+    rows = [completed[attempt] for attempt in ids]
+    emit(
+        "Verification complete",
+        count=len(rows),
+        total=len(ids),
+        verifying=[],
+        checks=rows,
+    )
     return rows
 
 
@@ -355,7 +345,7 @@ def build(root, records, image, version, emit):
     else:
         emit("Comparing all workflows with and without selected programs")
         folder = application.replay(
-            root, records, list(range(1, len(names) + 1)), workers=3
+            root, records, list(range(1, len(names) + 1)), workers=worker_limit()
         )
     require(
         read(folder / "manifest.json")["status"] == "sandbox_passed",
