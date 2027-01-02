@@ -19,6 +19,7 @@ from releases.prepare import bind, embedded, prepare, require
 from scripts.export import names
 
 from . import ENV, RCA, WORK
+from .readiness import ensure_production
 from .verification import verify
 
 read, write = runs.read, runs.write
@@ -157,10 +158,9 @@ def detect(root, emit):
 
     from .detection import pipeline
 
+    emit("Checking PROD")
+    base = ensure_production(project(), emit)
     emit("Collecting sandbox traces")
-    live = production()
-    require(live["healthy"], "No running PROD container")
-    base = live["image"]
     programs = embedded(base)
     write(
         root / "manifest.json", dict(read(root / "manifest.json"), baseline_image=base)

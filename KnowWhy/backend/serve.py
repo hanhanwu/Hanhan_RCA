@@ -18,6 +18,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import ARCHIVE, STATE, UI, WORK, jobs, workflow
 
+from .readiness import StartupError
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
@@ -272,14 +274,22 @@ if __name__ == "__main__":
     url = "http://127.0.0.1:8787/live"
     os.umask(0o077)
     STATE.mkdir(exist_ok=True, mode=0o700)
+    reuse_server = False
     server_lock = (STATE / "server.lock").open("a")
     try:
         fcntl.flock(server_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        if args.open:
-            webbrowser.open(url)
-            raise SystemExit(0) from None
-        raise SystemExit("KnowWhy is already running") from None
+        if not args.open:
+            raise SystemExit("KnowWhy is already running") from None
+        reuse_server = True
+    print("Checking local PROD", flush=True)
+    try:
+        workflow.ensure_production(workflow.project(), lambda msg: print(msg, flush=True))
+    except StartupError as exc:
+        raise SystemExit(str(exc)) from None
+    if reuse_server:
+        webbrowser.open(url)
+        raise SystemExit(0)
     (STATE / "operator.key").write_text(TOKEN)
     print("KnowWhy", url, flush=True)
 

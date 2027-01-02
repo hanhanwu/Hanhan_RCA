@@ -348,6 +348,8 @@ def execute(job):
 
         traceback.print_exc()
         # Do not publish exception text from providers, credentials or local paths.
+        from .readiness import StartupError
+
         safe = {
             "No further rounds available",
             "No further locations available",
@@ -370,7 +372,7 @@ def execute(job):
         }
         reason = (
             str(error)
-            if str(error) in safe
+            if isinstance(error, StartupError) or str(error) in safe
             else row["message"] + " failed (" + type(error).__name__ + ")"
         )
         emit(reason, state="failed")

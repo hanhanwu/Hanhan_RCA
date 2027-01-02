@@ -1,5 +1,5 @@
 import type { Session } from "./Live";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cases as recorded, type Case } from "./data";
 import {
   candidates,
@@ -63,6 +63,7 @@ function Pair({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 function Progress({
+  ring,
   step,
   total,
   release,
@@ -70,6 +71,7 @@ function Progress({
   items,
   live,
 }: {
+  ring: React.RefObject<SVGCircleElement | null>;
   live?: Session;
   step: number;
   total: number;
@@ -129,6 +131,7 @@ function Progress({
               cx="100"
               cy="100"
               r="94"
+              ref={ring}
               pathLength="100"
               strokeDasharray="100"
               strokeDashoffset={100 - (100 * amount) / (max || 1)}
@@ -334,6 +337,20 @@ export default function Releases({
       selected.some((item) => !job?.ids?.includes(fix(item)!.id)));
   const all = items.length > 0 && selected.length === items.length;
   const done = page === "verify" && step === checks.length;
+  const ring = useRef<SVGCircleElement>(null);
+  const [ringFinished, setRingFinished] = useState(false);
+  useLayoutEffect(() => {
+    setRingFinished(false);
+    if (!done) return;
+    let active = true;
+    const transitions = ring.current?.getAnimations() ?? [];
+    Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
+      if (active) setRingFinished(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [done]);
   const stage =
     page === "result"
       ? 5
@@ -622,6 +639,7 @@ export default function Releases({
       )}
       {(page === "verify" || page === "deploy") && (
         <Progress
+          ring={ring}
           live={live}
           step={step}
           total={
@@ -819,7 +837,7 @@ export default function Releases({
           {done && (
             <>
               {previous("Back to Review", () => navigate("prepare"))}
-              {primary(
+              {ringFinished && primary(
                 "Ready for Release",
                 () => {
                   if (live && job) {

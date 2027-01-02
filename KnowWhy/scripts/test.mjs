@@ -225,6 +225,10 @@ try {
   await p.locator(".check.good").first().waitFor();
   await shot("verification");
   await heading("Verification Complete");
+  await p.locator(".primary").waitFor();
+  assert.equal(await p.locator(".ring circle:last-child").evaluate(
+    (el) => parseFloat(getComputedStyle(el).strokeDashoffset),
+  ), 0);
   await primary();
   await heading("Ready for Release");
   assert.equal(await p.locator(".excluded").count(), 2);
